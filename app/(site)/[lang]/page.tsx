@@ -72,12 +72,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <section className="manifesto dark torn">
-          <div className="wrap">
-            <span className="eyebrow">{t.manifestoLabel}</span>
-            <Reveal parts={t.manifesto} />
-          </div>
-        </section>
+        <Reveal label={<span className="eyebrow">{t.manifestoLabel}</span>} parts={t.manifesto} />
 
         <section className="band">
           <div className="wrap">

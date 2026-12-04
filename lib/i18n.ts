@@ -19,7 +19,7 @@ const sl = {
   heroLead: "Stripi, ki jih izbira",
   heroBig: "nekdo, ki jih riše.",
   manifestoLabel: "Za koga smo",
-  manifesto: [["Za ljudi, ki v stripu iščejo več kot superjunake. ", ""], ["Vsako knjigo", "hl"], [" na polici je izbral in prebral ", ""], ["risar", "hl"], [", ki vam pove, zakaj je dobra. ", ""], ["Brez algoritma, brez lestvic, samo dobri stripi in dva kavča.", "fade"]] as [string, string][],
+  manifesto: [["Za ljudi, ki v stripu iščejo več kot superjunake. ", ""], ["Vsako knjigo", "hl"], [" na polici je izbral in prebral ", ""], ["risar", "hl"], [", ki vam pove, zakaj je dobra. ", ""], ["Brez ", ""], ["algoritma", "x"], [", brez ", ""], ["lestvic", "x"], [", ", ""], ["samo dobri stripi in dva kavča.", "hl"]] as [string, string][],
   whyLabel: "Zakaj Stripolis",
   whyTitle: "Narejeno za brskanje.",
   why: [
@@ -121,7 +121,7 @@ const en: Dict = {
   heroLead: "Comics picked by",
   heroBig: "someone who draws them.",
   manifestoLabel: "Who we're for",
-  manifesto: [["For people who want more from comics than superheroes. ", ""], ["Every book", "hl"], [" on the shelf was picked and read by a ", ""], ["cartoonist", "hl"], [" who will tell you why it's good. ", ""], ["No algorithm, no charts, just good comics and two sofas.", "fade"]] as [string, string][],
+  manifesto: [["For people who want more from comics than superheroes. ", ""], ["Every book", "hl"], [" on the shelf was picked and read by a ", ""], ["cartoonist", "hl"], [" who will tell you why it's good. ", ""], ["No ", ""], ["algorithm", "x"], [", no ", ""], ["charts", "x"], [", ", ""], ["just good comics and two sofas.", "hl"]] as [string, string][],
   whyLabel: "Why Stripolis",
   whyTitle: "Made for browsing.",
   why: [
