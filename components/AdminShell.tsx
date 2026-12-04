@@ -4,7 +4,6 @@ import { cookies } from "next/headers";
 import { sql } from "@/lib/db";
 import { adict } from "@/lib/admin-i18n";
 import type { Lang } from "@/lib/types";
-import { LogoMark } from "./Logo";
 import { logout, setAdminLang } from "@/app/admin/actions";
 
 export async function adminLang(): Promise<Lang> {
@@ -27,7 +26,7 @@ export async function AdminShell({ active, children }: { active: string; childre
   return (
     <div className="adm">
       <nav className="side" aria-label="Admin">
-        <Link href="/admin" className="brand"><LogoMark /><span><b>Stripolis</b><span>{a.title}</span></span></Link>
+        <Link href="/admin" className="brand"><b>Stripolis</b><span>{a.title}</span></Link>
         {items.map(([k, label, count]) => (
           <Link key={k} href={`/admin${k ? `/${k}` : ""}`} className="item" aria-current={active === k ? "page" : undefined}>
             {label}{count > 0 && <span className="pill">{count}</span>}

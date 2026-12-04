@@ -43,7 +43,7 @@ export default async function Marketing() {
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", margin: "10px 0 14px" }}>
         <h2 style={{ margin: 0 }}>{a.cal}</h2>
-        <form action={generateIdeas}><input type="hidden" name="lang" value={lang} /><button className="sbtn">✨ {a.gen}</button></form>
+        <form action={generateIdeas}><input type="hidden" name="lang" value={lang} /><button className="sbtn">{a.gen}</button></form>
       </div>
       <p className="muted small">{lang === "sl" ? "Klik na objavo: ideja → pripravljeno → objavljeno." : "Click a post: idea → ready → posted."}</p>
       <div className="cal">

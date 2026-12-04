@@ -52,7 +52,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
             <label className="chk"><input type="checkbox" name="featured" defaultChecked={p.featured} />{a.featured}</label>
           </div>
           <div style={{ display: "flex", gap: 10, justifyContent: "space-between", flexWrap: "wrap" }}>
-            <button className="btn pink">{a.save}</button>
+            <button className="btn">{a.save}</button>
             {p.id && <button className="sbtn" formAction={deleteProduct} formNoValidate>{a.del}</button>}
           </div>
         </form>

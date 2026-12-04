@@ -37,9 +37,9 @@ export default async function Dashboard() {
     <AdminShell active="">
       <h1>{a.hi(todayH?.is_open && !closedToday ? todayH.staff : "")}</h1>
       <div className="next">
-        <span className="bubble">{a.next}</span>
+        <span className="label">{a.next}</span>
         <span className="txt">{next ? next[0] : a.nothing}</span>
-        {next && <Link className="btn" href={next[1]}>{a.open} →</Link>}
+        {next && <Link className="btn" href={next[1]}>{a.open}</Link>}
       </div>
 
       <div className="kpis">

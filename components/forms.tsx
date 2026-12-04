@@ -24,7 +24,7 @@ export function NewsletterForm({ lang, t }: { lang: string; t: { email: string; 
       <input type="hidden" name="lang" value={lang} />
       <label className="sr" htmlFor="nl-email">{t.email}</label>
       <input className="input" id="nl-email" name="email" type="email" placeholder={t.email} required />
-      <button className="btn yellow" disabled={pending}>{t.send}</button>
+      <button className="btn" disabled={pending}>{t.send}</button>
       {state.error && <p className="err">!</p>}
     </form>
   );

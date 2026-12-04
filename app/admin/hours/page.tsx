@@ -29,7 +29,7 @@ export default async function HoursPage() {
           ))}
         </div>
         <datalist id="staff"><option value="Izar" /><option value="Marc" /></datalist>
-        <button className="btn pink" style={{ marginTop: 16 }}>{a.save}</button>
+        <button className="btn" style={{ marginTop: 16 }}>{a.save}</button>
       </form>
       <div className="box" style={{ marginTop: 28, maxWidth: 640 }}>
         <h2>{a.closures}</h2>

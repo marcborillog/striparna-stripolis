@@ -7,7 +7,6 @@ import { Header, Footer } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
 import { ProductCard, teaser } from "@/components/ProductCard";
 import { Shelf } from "@/components/Shelf";
-import { Scene } from "@/components/Scene";
 import { RequestForm } from "@/components/forms";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +24,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const desc = (p: (typeof products)[number]) => (lang === "en" ? p.description_en : p.description_sl);
   const featured = products.filter(p => p.featured);
   const fan = featured.slice(0, 4);
-  const top = fan[0];
   const fresh = products.filter(p => p.badge === "new");
   const picks = products.filter(p => desc(p).length > 120 && !fresh.includes(p)).slice(0, 10);
   const made = products.filter(p => /Graščina/.test(p.title) && p.badge !== "set").slice(0, 3);
@@ -38,39 +36,45 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         <section className="hero">
           <div className="wrap">
             <div>
-              <span className="kicker">{t.heroKicker}</span>
-              <h1>{lang === "sl" ? <>Stripi, ki jih izbira nekdo, ki jih <em>riše.</em></> : <>Comics picked by someone who <em>draws them.</em></>}</h1>
+              <p className="eyebrow">{t.heroKicker}</p>
+              <h1>{t.heroTitle}</h1>
               <p>{t.heroText}</p>
               <div className="ctas">
-                <Link className="btn" href={`/${lang}/shop`}>{t.shopCta} →</Link>
+                <Link className="btn" href={`/${lang}/shop`}>{t.shopCta}</Link>
                 <Link className="btn ghost" href={`/${lang}/visit`}>{t.visitCta}</Link>
               </div>
             </div>
-            <div className="fan">
-              {fan.map((p, i) => (
+            <div className="trio">
+              {fan.slice(0, 3).map((p, i) => (
                 <Link key={p.id} href={`/${lang}/shop/${p.slug}`} aria-label={p.title}>
-                  <Cover src={p.image_url} title={p.title} author={p.author} eager={i < 2} />
+                  <Cover src={p.image_url} title={p.title} author={p.author} eager={i < 3} />
                 </Link>
               ))}
-              {top && (
-                <div className="bubble">
-                  “{teaser(desc(top), 110)}”
-                  <small>{t.fromIzar} · {top.title}</small>
-                </div>
-              )}
             </div>
           </div>
         </section>
 
-        <section className="band">
+        {fresh.length > 0 && (
+          <section className="band rule">
+            <div className="wrap">
+              <div className="sec-head">
+                <h2>{t.newTitle}</h2>
+                <Link className="link-arrow" href={`/${lang}/shop`}>{t.allBooks}</Link>
+              </div>
+              <div className="grid">{fresh.map(p => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
+            </div>
+          </section>
+        )}
+
+        <section className="band rule">
           <div className="wrap">
             <Shelf prev="←" next="→" head={<div><h2>{t.picksTitle}</h2><p>{t.picksText}</p></div>}>
               {picks.map(p => (
                 <Link key={p.id} href={`/${lang}/shop/${p.slug}`} className="pick">
                   <Cover src={p.image_url} title={p.title} author={p.author} />
                   <div>
-                    <div className="quote">“{teaser(desc(p), 170)}”</div>
-                    <div className="who">{p.author} · <b>{p.title}</b></div>
+                    <div className="quote">{teaser(desc(p), 170)}</div>
+                    <div className="who">{p.author} · {p.title}</div>
                   </div>
                 </Link>
               ))}
@@ -78,24 +82,12 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        {fresh.length > 0 && (
-          <section className="band" style={{ paddingTop: 0 }}>
-            <div className="wrap">
-              <div className="sec-head">
-                <h2>{t.newTitle}</h2>
-                <Link className="link-arrow" href={`/${lang}/shop`}>{t.allBooks} →</Link>
-              </div>
-              <div className="grid">{fresh.map(p => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
-            </div>
-          </section>
-        )}
-
-        <section className="made band">
+        <section className="split made band rule">
           <div className="wrap">
             <div>
               <h2>{t.homemadeTitle}</h2>
-              <p style={{ marginTop: 16 }}>{t.homemadeText}</p>
-              <Link className="btn" href={`/${lang}/shop?f=sl`}>{t.filters.sl} →</Link>
+              <p className="big" style={{ marginTop: 14 }}>{t.homemadeText}</p>
+              <Link className="link-arrow" href={`/${lang}/shop?f=sl`}>{t.filters.sl}</Link>
             </div>
             <div className="covers">
               {made.map(p => (
@@ -105,55 +97,56 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <section className="band">
+        <section className="band rule">
           <div className="wrap">
             <div className="sec-head">
               <h2>{t.kidsTitle}</h2>
-              <Link className="link-arrow" href={`/${lang}/shop?f=kids`}>{t.filters.kids} →</Link>
+              <Link className="link-arrow" href={`/${lang}/shop?f=kids`}>{t.filters.kids}</Link>
             </div>
             <div className="grid">{kids.map(p => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
           </div>
         </section>
 
-        <section className="ask band">
-          <div className="wrap">
-            <div>
-              <h2>{t.requestTitle}</h2>
-              <p style={{ marginTop: 14 }}>{t.requestText}</p>
-            </div>
-            <RequestForm t={{ what: t.requestWhat, contact: t.requestContact, send: t.requestSend, ok: t.requestOk }} />
-          </div>
-        </section>
-
-        <section className="visit band" id="obisk">
+        <section className="split band rule" id="obisk">
           <div className="wrap">
             <div>
               <h2>{t.visitTitle}</h2>
-              <p style={{ marginTop: 14, fontSize: 19 }}>{t.visitText}</p>
-              <p className="addr">{t.address}</p>
-              <p><a className="link-arrow" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions} →</a></p>
-              <h3 style={{ margin: "28px 0 10px" }}>{t.hoursTitle}</h3>
+              <p className="big" style={{ marginTop: 14 }}>{t.visitText}</p>
+              <p className="addr" style={{ marginTop: 24 }}>{t.address}</p>
+              <p><a className="link-arrow" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions}</a></p>
+            </div>
+            <div>
+              <h3 style={{ marginBottom: 12 }}>{t.hoursTitle}</h3>
               <ul className="hours">
                 {hours.map(h => (
                   <li key={h.dow} className={h.dow === today.dow ? "today" : ""}>
                     <span>{t.days[h.dow]}{h.dow === 5 && h.is_open && <span className="new">{t.badges.new}</span>}</span>
                     <span className="t">{h.is_open ? `${h.opens}–${h.closes}` : t.closed}</span>
-                    <span className="who"></span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="scene"><Scene /></div>
           </div>
         </section>
 
-        <section className="events band" style={{ borderTop: "2px solid var(--line)" }}>
+        <section className="split band rule">
           <div className="wrap">
-            <div className="big">Tinta<span>&amp; fest</span></div>
             <div>
-              <h2>{t.eventsTitle}</h2>
-              <p style={{ marginTop: 14, fontSize: 19 }}>{t.eventsText}</p>
-              <a className="link-arrow" href="https://www.instagram.com/stripolisstacuna">Instagram →</a>
+              <h2>{t.requestTitle}</h2>
+              <p className="big" style={{ marginTop: 14 }}>{t.requestText}</p>
+            </div>
+            <div style={{ alignSelf: "center" }}>
+              <RequestForm t={{ what: t.requestWhat, contact: t.requestContact, send: t.requestSend, ok: t.requestOk }} />
+            </div>
+          </div>
+        </section>
+
+        <section className="split band rule">
+          <div className="wrap">
+            <h2>{t.eventsTitle}</h2>
+            <div>
+              <p className="big">{t.eventsText}</p>
+              <a className="link-arrow" href="https://www.instagram.com/stripolisstacuna">Instagram</a>
             </div>
           </div>
         </section>
