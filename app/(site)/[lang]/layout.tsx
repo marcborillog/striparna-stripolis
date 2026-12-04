@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { isLang } from "@/lib/i18n";
 import { CartProvider } from "@/components/cart";
 import type { Metadata } from "next";
-import { SITE_URL } from "@/lib/site";
+import { ALLOW_INDEXING, SITE_URL } from "@/lib/site";
 import "../../site.css";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
@@ -11,6 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const sl = lang !== "en";
   return {
     metadataBase: new URL(SITE_URL),
+    robots: ALLOW_INDEXING ? undefined : { index: false, follow: false },
     title: { default: sl ? "Striparna Stripolis · stripi v Ljubljani" : "Striparna Stripolis · comic shop in Ljubljana", template: "%s · Striparna Stripolis" },
     description: sl
       ? "Štacuna s stripi na Poljanski 11 v Ljubljani. Stripe izbira Izar Lunaček, risar in festivalski organizator. Slovenski in angleški stripi, podpisane izdaje, spletna trgovina."

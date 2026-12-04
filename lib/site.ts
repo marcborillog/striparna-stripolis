@@ -1,3 +1,6 @@
+/** Search engines stay out until ALLOW_INDEXING=1 is set in Vercel (robots.txt + noindex meta). */
+export const ALLOW_INDEXING = process.env.ALLOW_INDEXING === "1";
+
 /** Public address of the website. Set SITE_URL in Vercel once the own domain is connected. */
 export const SITE_URL = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
 
