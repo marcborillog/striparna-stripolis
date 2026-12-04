@@ -162,10 +162,10 @@ p { margin: 0 0 1em; }
 .mani-pin .wrap { width: 100%; }
 .manifesto .reveal { font: 400 clamp(34px, 4.6vw, 72px)/1.14 var(--display); letter-spacing: .025em; text-transform: uppercase; max-width: 19em; margin: 0 auto; }
 .manifesto .w { opacity: .14; transition: opacity .15s linear; position: relative; z-index: 1; }
-.manifesto .mk { position: relative; padding: 0 .14em .1em; margin: 0 -.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.manifesto .mk::before { content: ""; position: absolute; inset: 0; z-index: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' preserveAspectRatio='none'%3E%3Cpath fill='%23e06d2d' d='M4 13 C2 9 6 7 11 8 C40 9 70 5 104 7 C140 9 170 4 206 6 C222 7 234 5 236 10 C239 15 235 20 237 26 C238 31 233 34 226 33 C190 32 160 36 120 34 C84 33 50 36 18 34 C9 34 3 32 4 27 C5 22 2 18 4 13 Z'/%3E%3C/svg%3E") no-repeat center / 100% 100%; clip-path: inset(0 calc((1 - var(--mp, 0)) * 100%) 0 0); }
-.manifesto .mk .w { color: var(--ink); }
-.manifesto .w--s { font-family: var(--marker); text-transform: none; letter-spacing: 0; }
+.manifesto .mk { white-space: normal; }
+.manifesto .w--s { font-family: var(--marker); text-transform: none; letter-spacing: 0; white-space: pre-wrap; padding: 0 .08em .06em; margin: 0 -.04em; opacity: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40' preserveAspectRatio='none'%3E%3Cpath fill='%23e06d2d' d='M3 12 C2 8 8 7 14 8 C60 9 120 5 180 7 C210 8 236 5 237 11 C239 17 236 22 238 28 C238 33 230 34 220 33 C160 32 100 36 40 34 C20 34 4 34 3 28 C3 22 1 17 3 12 Z'/%3E%3C/svg%3E") no-repeat left center / calc(var(--mp, 0) * 100%) 100%;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: color .2s; }
 .manifesto .w--x .x { position: relative; display: inline-block; }
 .manifesto .w--x .x::after { content: ""; position: absolute; left: -.06em; right: -.06em; top: 46%; height: .1em; border-radius: .05em; background: var(--orange); transform: rotate(-4deg); clip-path: inset(-50% calc((1 - var(--xp, 0)) * 100%) -50% 0); }
 @media (max-width: 767px) { .manifesto { height: 200vh; } .manifesto .reveal { font-size: 34px; line-height: 1.08; } }

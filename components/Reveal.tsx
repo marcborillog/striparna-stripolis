@@ -13,7 +13,6 @@ export function Reveal({ label, parts }: { label: ReactNode; parts: [string, str
     const el = sec.current;
     if (!el) return;
     const words = Array.from(el.querySelectorAll<HTMLElement>(".w"));
-    const marks = Array.from(el.querySelectorAll<HTMLElement>(".mk"));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     const update = () => {
@@ -23,17 +22,17 @@ export function Reveal({ label, parts }: { label: ReactNode; parts: [string, str
       const span = Math.max(1, r.height - vh);
       const p = reduce ? 1 : Math.min(1, Math.max(0, -r.top / span));
       const n = words.length;
-      const pos = p * (n + 4) - 1; // finish a little before the end of the section
+      const pos = p * 1.3 * (n + 1) - 1; // every word is lit by ~75% of the way through
       words.forEach((w, i) => {
         const t = Math.min(1, Math.max(0, pos - i));
-        w.style.opacity = String(0.14 + 0.86 * t);
-        if (w.classList.contains("w--x")) w.style.setProperty("--xp", Math.min(1, Math.max(0, pos - i - 0.6) * 1.6).toFixed(3));
-      });
-      marks.forEach(m => {
-        const ws = Array.from(m.querySelectorAll<HTMLElement>(".w"));
-        const first = words.indexOf(ws[0]);
-        const t = Math.min(1, Math.max(0, (pos - first) / Math.max(1, ws.length)));
-        m.style.setProperty("--mp", t.toFixed(3));
+        if (w.classList.contains("w--s")) {
+          // marker words: the brush sweeps in, then the text turns dark on top of it
+          w.style.setProperty("--mp", t.toFixed(3));
+          w.style.color = t > 0.55 ? "var(--ink)" : `rgba(240, 237, 232, ${(0.14 + 0.86 * t).toFixed(3)})`;
+        } else {
+          w.style.opacity = String(0.14 + 0.86 * t);
+        }
+        if (w.classList.contains("w--x")) w.style.setProperty("--xp", Math.min(1, Math.max(0, (pos - i - 0.5) * 1.6)).toFixed(3));
       });
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
@@ -46,6 +45,10 @@ export function Reveal({ label, parts }: { label: ReactNode; parts: [string, str
   let k = 0;
   const split = (txt: string, cls: string) =>
     txt.split(/(\s+)/).map(t => (!t || /^\s+$/.test(t) ? t : <span key={k++} className={`w ${cls}`}>{t}</span>));
+  const marker = (txt: string) => {
+    const toks = txt.trim().split(/\s+/);
+    return toks.map((t, i) => <span key={k++} className="w w--s">{i < toks.length - 1 ? `${t} ` : t}</span>);
+  };
   return (
     <section ref={sec} className="manifesto dark torn">
       <div className="mani-pin">
@@ -53,7 +56,7 @@ export function Reveal({ label, parts }: { label: ReactNode; parts: [string, str
           {label}
           <p className="reveal">
             {parts.map(([txt, kind], i) =>
-              kind === "hl" ? <span key={`m${i}`} className="mk">{split(txt, "w--s")}</span>
+              kind === "hl" ? <span key={`m${i}`} className="mk">{marker(txt)}</span>
               : kind === "x" ? <span key={`x${i}`} className="w w--x"><span className="x">{txt}</span></span>
               : split(txt, ""),
             )}
