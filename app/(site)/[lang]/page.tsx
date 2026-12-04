@@ -147,7 +147,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <section className="events band" style={{ borderTop: "1px solid var(--line)" }}>
+        <section className="events band" style={{ borderTop: "2px solid var(--line)" }}>
           <div className="wrap">
             <div className="big">Tinta<span>&amp; fest</span></div>
             <div>
