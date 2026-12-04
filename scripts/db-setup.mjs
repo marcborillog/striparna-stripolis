@@ -76,12 +76,7 @@ if (n > 0) {
     for (const [t, a] of NEW_TASKS) await sql`insert into tasks (text, area) values (${t}, ${a})`;
     console.log("Added Gardners and launch tasks.");
   });
-  // Marc (4. 12.): empty the marketing campaigns for now; they come back once stock and Instagram are ready
-  await once("migration:empty-campaigns-2026-12-04", async () => {
-    await sql`delete from posts where campaign_id is not null`;
-    await sql`delete from campaigns`;
-    console.log("Emptied marketing campaigns.");
-  });
+  await once("migration:campaign-bozic-2026", () => importCampaign("Božič 2026", "Prodati, kar je na polici, za darila (4.–31. 12.).", "bozic-2026.json"));
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();
   process.exit(0);
@@ -110,7 +105,8 @@ for (const p of catalog) {
     values (${slug}, ${p.author}, ${p.title}, ${Math.round(p.price * 100)}, ${p.lang}, ${p.kind}, ${p.badge}, ${p.sl}, ${p.en}, ${p.img}, 1, 1, ${supplier}, true, ${featured.has(p.title)})`;
 }
 console.log(`Loaded ${catalog.length} products.`);
-await sql`insert into settings values ('migration:campaign-bozic-2026', 'true'), ('migration:empty-campaigns-2026-12-04', 'true') on conflict do nothing`;
+await importCampaign("Božič 2026", "Prodati, kar je na polici, za darila (4.–31. 12.).", "bozic-2026.json");
+await sql`insert into settings values ('migration:campaign-bozic-2026', 'true') on conflict do nothing`;
 
 // Opening hours (Dec 2026): Mon–Fri 9–15, Saturday 10–18.
 const hrs = [[0, true, "09:00", "15:00", "Izar"], [1, true, "09:00", "15:00", "Izar"], [2, true, "09:00", "15:00", "Izar"], [3, true, "09:00", "15:00", "Izar"], [4, true, "09:00", "15:00", "Izar"], [5, true, "10:00", "18:00", "Marc"], [6, false, "10:00", "18:00", ""]];
