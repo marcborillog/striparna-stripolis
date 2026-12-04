@@ -6,7 +6,8 @@ import { pageBase } from "@/lib/page";
 import { SHOP, SITE_URL } from "@/lib/site";
 import { Header, Footer, statusText } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
-import { ProductCard, teaser } from "@/components/ProductCard";
+import { teaser } from "@/components/ProductCard";
+import { BookCard } from "@/components/BookCard";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
 import { Reveal } from "@/components/Reveal";
@@ -22,13 +23,14 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, state, hours, today, announcement } = await pageBase(params);
   const t = dict(lang);
-  const products = await getProducts({ onlineOnly: true });
+  // The home page only shows what is actually on the shelf
+  const products = (await getProducts({ onlineOnly: true })).filter(p => p.stock > 0);
   const desc = (p: (typeof products)[number]) => (lang === "en" ? p.description_en : p.description_sl);
-  const featured = products.filter(p => p.featured);
-  const fan = featured.slice(0, 4);
+  const withCover = products.filter(p => p.image_url);
+  const fan = [...withCover.filter(p => p.featured), ...withCover.filter(p => !p.featured && desc(p).length > 120)].slice(0, 4);
   const top = fan[0];
   const fresh = products.filter(p => p.badge === "new");
-  const picks = products.filter(p => desc(p).length > 120 && !fresh.includes(p)).slice(0, 10);
+  const picks = products.filter(p => desc(p).length > 80 && !fresh.includes(p) && p.kind !== "kids").slice(0, 12);
   const made = products.filter(p => /Graščina/.test(p.title) && p.badge !== "set").slice(0, 3);
   const kids = products.filter(p => p.kind === "kids");
 
@@ -76,16 +78,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
         <section className="band">
           <div className="wrap">
-            <Shelf prev="←" next="→" head={<div><h2>{t.picksTitle}</h2><p>{t.picksText}</p></div>}>
-              {picks.map(p => (
-                <Link key={p.id} href={`/${lang}/shop/${p.slug}`} className="pick">
-                  <Cover src={p.image_url} title={p.title} author={p.author} />
-                  <div>
-                    <div className="quote">“{teaser(desc(p), 170)}”</div>
-                    <div className="who">{p.author} · <b>{p.title}</b></div>
-                  </div>
-                </Link>
-              ))}
+            <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.picksTitle}</h2><p>{t.picksText}</p></div>}>
+              {picks.map((p, i) => <BookCard key={p.id} p={p} lang={lang} i={i} />)}
             </Shelf>
           </div>
         </section>
@@ -109,16 +103,14 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         {fresh.length > 0 && (
           <section className="band" style={{ paddingTop: 0 }}>
             <div className="wrap">
-              <div className="sec-head">
-                <h2>{t.newTitle}</h2>
-                <Link className="link-arrow" href={`/${lang}/shop`}>{t.allBooks} →</Link>
-              </div>
-              <div className="grid">{fresh.map(p => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
+              <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.newTitle}</h2><Link className="link-arrow" href={`/${lang}/shop`}>{t.allBooks} →</Link></div>}>
+                {fresh.map((p, i) => <BookCard key={p.id} p={p} lang={lang} i={i + 2} />)}
+              </Shelf>
             </div>
           </section>
         )}
 
-        <section className="made band">
+        {made.length > 0 && <section className="made band">
           <div className="wrap">
             <div>
               <h2>{t.homemadeTitle}</h2>
@@ -131,17 +123,17 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               ))}
             </div>
           </div>
-        </section>
+        </section>}
 
-        <section className="band">
-          <div className="wrap">
-            <div className="sec-head">
-              <h2>{t.kidsTitle}</h2>
-              <Link className="link-arrow" href={`/${lang}/shop?f=kids`}>{t.filters.kids} →</Link>
+        {kids.length > 0 && (
+          <section className="band">
+            <div className="wrap">
+              <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.kidsTitle}</h2><Link className="link-arrow" href={`/${lang}/shop?f=kids`}>{t.filters.kids} →</Link></div>}>
+                {kids.map((p, i) => <BookCard key={p.id} p={p} lang={lang} i={i + 4} />)}
+              </Shelf>
             </div>
-            <div className="grid">{kids.map(p => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <section className="ask band">
           <div className="wrap">

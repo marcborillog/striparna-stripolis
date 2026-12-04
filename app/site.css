@@ -307,3 +307,30 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .fan a, .covers a, .pick { text-decoration: none; }
+
+/* book carousels: tilted colour cards (home page) */
+.shelf.cards { grid-auto-columns: minmax(250px, 23%); gap: 28px; padding: 36px 12px 48px; scroll-padding-left: 12px; align-items: start; }
+.bcard { --bg: var(--orange); --fg: var(--deep); --tag: var(--deep); --tagfg: var(--paper);
+  scroll-snap-align: start; display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: var(--fg); background: var(--bg);
+  border-radius: 22px; padding: 14px 14px 18px; transform: rotate(var(--tilt, 0deg)); transition: transform .35s cubic-bezier(.34,1.57,.64,1), box-shadow .25s; }
+.bcard:nth-child(even) { margin-top: 34px; }
+.bcard:hover, .bcard:focus-visible { transform: rotate(0deg) translateY(-6px); box-shadow: 0 14px 0 -4px color-mix(in srgb, var(--deep) 25%, transparent); }
+.bcard-cover { position: relative; border-radius: 14px; overflow: hidden; }
+.bcard-cover .cover { border-radius: 14px; box-shadow: none; }
+.bcard-flag { position: absolute; z-index: 2; top: 10px; left: 10px; background: var(--paper); color: var(--deep); font: 400 15px/1 var(--display); letter-spacing: .06em; padding: 6px 10px 4px; border-radius: 999px; }
+.bcard-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.bcard-tags span { background: var(--tag); color: var(--tagfg); font: 500 11px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 6px 9px; border-radius: 999px; }
+.bcard h3 { font: 400 clamp(30px, 2.6vw, 40px)/.95 var(--display); letter-spacing: .01em; margin: 2px 0 0; color: inherit; }
+.bcard p { font: 15px/1.4 var(--text); margin: 0; opacity: .9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bcard-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: auto; padding-top: 6px; font: 500 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+.bcard-foot b { font: 400 24px/1 var(--display); letter-spacing: .02em; }
+.tone-orange { --bg: var(--orange); --fg: var(--deep); }
+.tone-sand { --bg: #e6dcc4; --fg: var(--deep); --tag: var(--orange); --tagfg: var(--deep); }
+.tone-deep { --bg: var(--deep); --fg: var(--paper); --tag: var(--orange); --tagfg: var(--deep); }
+.tone-olive { --bg: #5f6b3a; --fg: var(--paper); --tag: var(--paper); --tagfg: var(--deep); }
+.tone-paper { --bg: #f7f4ee; --fg: var(--deep); --tag: var(--deep); --tagfg: var(--paper); box-shadow: inset 0 0 0 1.5px var(--deep); }
+.tone-rust { --bg: #9c3f1e; --fg: var(--paper); --tag: var(--paper); --tagfg: var(--deep); }
+.shelf-nav button { border-radius: 50%; background: var(--deep); color: var(--paper); border-color: var(--deep); }
+.shelf-nav button:hover { background: var(--orange); color: var(--deep); border-color: var(--orange); }
+@media (max-width: 767px) { .shelf.cards { grid-auto-columns: minmax(240px, 74%); gap: 18px; } .bcard:nth-child(even) { margin-top: 18px; } }
+@media (prefers-reduced-motion: reduce) { .bcard, .bcard:hover { transform: none; transition: none; } }

@@ -1,7 +1,7 @@
 "use client";
 import { useRef, type ReactNode } from "react";
 
-export function Shelf({ head, children, prev, next }: { head: ReactNode; children: ReactNode; prev: string; next: string }) {
+export function Shelf({ head, children, prev, next, className = "" }: { head: ReactNode; children: ReactNode; prev: string; next: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const go = (dir: number) => {
     const el = ref.current;
@@ -16,7 +16,7 @@ export function Shelf({ head, children, prev, next }: { head: ReactNode; childre
           <button aria-label={next} onClick={() => go(1)}>→</button>
         </div>
       </div>
-      <div className="shelf" ref={ref} tabIndex={0}
+      <div className={`shelf ${className}`} ref={ref} tabIndex={0}
         onKeyDown={e => { if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); }}>
         {children}
       </div>
