@@ -48,7 +48,7 @@ const sl = {
     newIdea: (a: string, t: string) => `Novo na polici: ${a} – ${t}`,
     strategy: [
       "Zanesljiv urnik je najboljši marketing: isti dnevi, iste ure, vedno posodobljeno na Googlu in tu.",
-      "Sobota je dan štacune: odprto 10–14, stories v živo, ena knjiga tedna.",
+      "Sobota je dan štacune: odprto 10–18, stories v živo, ena knjiga tedna.",
       "Ritem objav: ponedeljek nova pošiljka, sreda Izarjevo priporočilo, petek vabilo na soboto.",
       "Kar Amazon nima: podpisani Lunački, Graščina (naša izdaja), domači avtorji. To poudarjaj.",
       "En dogodek na mesec (branje, delavnica, predstavitev), da se ljudje vračajo.",
@@ -114,7 +114,7 @@ const en: AD = {
     newIdea: (a: string, t: string) => `New on the shelf: ${a} – ${t}`,
     strategy: [
       "Reliable hours are the best marketing: same days, same times, always up to date on Google and here.",
-      "Saturday is shop day: open 10–14, live stories, one book of the week.",
+      "Saturday is shop day: open 10–18, live stories, one book of the week.",
       "Posting rhythm: Monday new arrivals, Wednesday Izar's pick, Friday a Saturday invite.",
       "What Amazon doesn't have: signed Lunaček books, Graščina (our own edition), local authors. Lean on that.",
       "One event a month (reading, workshop, launch) to bring people back.",

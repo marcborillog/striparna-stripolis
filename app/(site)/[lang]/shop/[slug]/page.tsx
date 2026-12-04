@@ -33,7 +33,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
       <Header lang={lang} path={`/shop/${p.slug}`} state={state} announcement={announcement} active="shop" />
       <main className="band">
         <div className="wrap">
-          <p><Link className="muted small" style={{ textDecoration: "none" }} href={`/${lang}/shop`}>← {t.back}</Link></p>
+          <p><Link className="link-arrow" href={`/${lang}/shop`}>← {t.back}</Link></p>
           <div className="prod" style={{ marginTop: 28 }}>
             <Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} eager />
             <div>
@@ -41,7 +41,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
               <h1>{p.title}</h1>
               <div className="facts">
                 <span>{t.edition}: <b>{t.langNames[p.lang] || p.lang}</b></span>
-                <span>{p.stock > 1 ? <b>{t.inStock}</b> : p.stock === 1 ? <b>{t.lastCopy}</b> : t.outOfStock}</span>
+                <span>{p.stock > 1 ? <b>● {t.inStock}</b> : p.stock === 1 ? <b>● {t.lastCopy}</b> : t.outOfStock}</span>
               </div>
               <div className="buy">
                 <span className="price">{euro(p.price_cents, lang)}</span>
@@ -49,7 +49,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
               </div>
               {text && (
                 <div className="izar">
-                  <div className="label">{t.fromIzar}</div>
+                  <div className="label">{t.fromIzar}:</div>
                   <p>{text}</p>
                   {t.translated && <p className="muted small" style={{ margin: 0 }}>{t.translated}</p>}
                 </div>
@@ -57,7 +57,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
             </div>
           </div>
           {related.length > 0 && (
-            <section className="rule" style={{ marginTop: 88, paddingTop: 48 }}>
+            <section style={{ marginTop: 80 }}>
               <div className="sec-head"><h2>{t.related}</h2></div>
               <div className="grid">{related.map(r => <ProductCard key={r.id} p={r} lang={lang} />)}</div>
             </section>

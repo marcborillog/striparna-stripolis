@@ -44,7 +44,7 @@ export function AddToCart({ product, label, added }: { product: Omit<CartItem, "
   const { add } = useCart();
   const [done, setDone] = useState(false);
   return (
-    <button className="btn" onClick={() => { add(product); setDone(true); setTimeout(() => setDone(false), 1600); }}>
+    <button className="btn pink" onClick={() => { add(product); setDone(true); setTimeout(() => setDone(false), 1600); }}>
       {done ? `✓ ${added}` : label}
     </button>
   );

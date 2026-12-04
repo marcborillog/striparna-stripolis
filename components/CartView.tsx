@@ -41,7 +41,7 @@ export function CartView({ lang, t, stripe }: { lang: "sl" | "en"; t: Record<str
       <div>
         <h1>{t.cartTitle}</h1>
         <p style={{ margin: "18px 0 24px" }}>{t.cartEmpty}</p>
-        <Link className="btn" href={`/${lang}/shop`}>{t.shopCta}</Link>
+        <Link className="btn" href={`/${lang}/shop`}>{t.shopCta} →</Link>
       </div>
     );
   }
@@ -79,7 +79,7 @@ export function CartView({ lang, t, stripe }: { lang: "sl" | "en"; t: Record<str
         {ship === "post" && <div className="field"><label htmlFor="c-addr">{t.addressField}</label><textarea className="input" id="c-addr" name="address" required autoComplete="street-address" /></div>}
         <div className="field"><label htmlFor="c-note">{t.note}</label><input className="input" id="c-note" name="note" /></div>
         <div className="total"><span>{t.subtotal}</span><span>{fmt(total)}</span></div>
-        <button className="btn block" disabled={busy}>{stripe ? t.payOnline : t.placeOrder}</button>
+        <button className="btn pink block" disabled={busy}>{stripe ? t.payOnline : t.placeOrder} →</button>
         {!stripe && <p className="muted small" style={{ marginTop: 12 }}>{t.payLaterNote}</p>}
         {error && <p className="err">{error}</p>}
       </form>

@@ -29,8 +29,22 @@ const slugify = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().re
 await sql.file(path.join(path.dirname(new URL(import.meta.url).pathname), "../db/schema.sql"));
 console.log("Tables ready.");
 
+// One-time data updates for databases seeded earlier
+const done = new Set((await sql`select key from settings where key like 'migration:%'`).map(r => r.key));
+async function once(key, fn) {
+  if (done.has(key)) return;
+  await fn();
+  await sql`insert into settings values (${key}, ${sql.json(true)}) on conflict do nothing`;
+}
 const [{ n }] = await sql`select count(*)::int as n from products`;
 if (n > 0) {
+  // Dec 2026: Mon–Fri 9–15, Saturday 10–18
+  await once("migration:hours-2026-12", async () => {
+    for (let d = 0; d < 5; d++) await sql`update hours set opens = '09:00', closes = '15:00' where dow = ${d}`;
+    await sql`update hours set is_open = true, opens = '10:00', closes = '18:00' where dow = 5`;
+    await sql`update settings set value = ${sql.json({ sl: "Novo: odprto tudi ob sobotah, 10–18.", en: "New: we're open on Saturdays too, 10–18." })} where key = 'announcement' and value::text like '%10–14%'`;
+    console.log("Updated hours to Mon–Fri 9–15, Sat 10–18.");
+  });
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();
   process.exit(0);
@@ -59,12 +73,11 @@ for (const p of catalog) {
 }
 console.log(`Loaded ${catalog.length} products.`);
 
-// Weekday hours as published on the old site (Mon–Fri 9–18); Saturday is new.
-const hrs = [[0, true, "09:00", "18:00", "Izar"], [1, true, "09:00", "18:00", "Izar"], [2, true, "09:00", "18:00", "Izar"], [3, true, "09:00", "18:00", "Izar"], [4, true, "09:00", "18:00", "Izar"], [5, true, "10:00", "14:00", "Marc"], [6, false, "10:00", "14:00", ""]];
+// Opening hours (Dec 2026): Mon–Fri 9–15, Saturday 10–18.
+const hrs = [[0, true, "09:00", "15:00", "Izar"], [1, true, "09:00", "15:00", "Izar"], [2, true, "09:00", "15:00", "Izar"], [3, true, "09:00", "15:00", "Izar"], [4, true, "09:00", "15:00", "Izar"], [5, true, "10:00", "18:00", "Marc"], [6, false, "10:00", "18:00", ""]];
 for (const [dow, open, o, c, staff] of hrs) await sql`insert into hours values (${dow}, ${open}, ${o}, ${c}, ${staff}) on conflict (dow) do nothing`;
 
 const tasks = [
-  ["Potrdi delovni čas med tednom (stara stran pravi Po–Pe 9–18)", "Urnik"],
   ["Preštej police in vpiši pravo zalogo (zdaj je povsod 1)", "Zaloga"],
   ["Vpiši prave dobavitelje: e-pošta, rabat, minimalno naročilo", "Dobava"],
   ["Google Business profil: posodobi ure, dodaj fotografije in soboto", "Marketing"],
@@ -75,6 +88,6 @@ const tasks = [
 ];
 for (const [t, a] of tasks) await sql`insert into tasks (text, area) values (${t}, ${a})`;
 
-await sql`insert into settings values ('announcement', ${sql.json({ sl: "Novo: odprto tudi ob sobotah, 10–14.", en: "New: we're open on Saturdays too, 10–14." })}) on conflict do nothing`;
+await sql`insert into settings values ('announcement', ${sql.json({ sl: "Novo: odprto tudi ob sobotah, 10–18.", en: "New: we're open on Saturdays too, 10–18." })}) on conflict do nothing`;
 console.log("Hours, suppliers, tasks and announcement loaded.");
 await sql.end();
