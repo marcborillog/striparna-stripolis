@@ -1,7 +1,6 @@
 import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
 import { Header, Footer, statusText } from "@/components/Chrome";
-import { Scene } from "@/components/Scene";
 import { RequestForm } from "@/components/forms";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +35,7 @@ export default async function Visit({ params }: { params: Promise<{ lang: string
               <h3 style={{ margin: "32px 0 8px" }}>{t.contact}</h3>
               <p>041 971 641 · <a href="mailto:stripolislovenija@gmail.com">stripolislovenija@gmail.com</a></p>
             </div>
-            <div className="scene" style={{ position: "sticky", top: 100 }}><Scene /></div>
+            <figure className="loc-photo" style={{ position: "sticky", top: 100 }}><img src="/img/tienda-estanterias.jpg" alt={lang === "sl" ? "Police s stripi v Striparni Stripolis" : "Comic shelves at Striparna Stripolis"} /><figcaption><span className="eyebrow">Poljanska 11</span><b>Striparna Stripolis</b></figcaption></figure>
           </div>
         </section>
         <section className="ask band">

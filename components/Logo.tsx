@@ -1,10 +1,15 @@
 export function LogoMark() {
-  // Speech bubble with an S: the shop talks comics.
+  // Round seal: shop name around a speech bubble with an S.
   return (
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M24 4C12.4 4 4 11.2 4 20.5c0 6 3.6 11 9.2 13.9L11 44l10.4-7.2c.9.1 1.7.2 2.6.2 11.6 0 20-7.4 20-16.5S35.6 4 24 4z" fill="#e8b04a" stroke="#1f1b16" strokeWidth="2.5" strokeLinejoin="round" />
-      <text x="24" y="29.5" textAnchor="middle" fontFamily="Caveat Brush, cursive" fontSize="26" fill="#1f1b16">S</text>
-      <circle cx="35" cy="12" r="3.2" fill="#d9542e" stroke="#1f1b16" strokeWidth="1.5" />
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><path id="seal-ring" d="M50 50 m-36 0 a36 36 0 1 1 72 0 a36 36 0 1 1 -72 0" /></defs>
+      <circle cx="50" cy="50" r="48" fill="#f0ede8" stroke="#1f1f1f" strokeWidth="3" />
+      <circle cx="50" cy="50" r="27" fill="none" stroke="#1f1f1f" strokeWidth="1.5" />
+      <text fontFamily="'DM Mono', monospace" fontSize="10.5" fontWeight="500" letterSpacing="1.6" fill="#1f1f1f">
+        <textPath href="#seal-ring">STRIPARNA · STRIPOLIS · LJUBLJANA ·</textPath>
+      </text>
+      <path d="M50 32c-10 0-17 6-17 14 0 5 3 9 8 12l-2 8 9-6h2c10 0 17-6 17-14s-7-14-17-14z" fill="#e06d2d" stroke="#1f1f1f" strokeWidth="2" strokeLinejoin="round" />
+      <text x="50" y="53" textAnchor="middle" fontFamily="'Bebas Neue', Impact, sans-serif" fontSize="20" fill="#1f1f1f">S</text>
     </svg>
   );
 }

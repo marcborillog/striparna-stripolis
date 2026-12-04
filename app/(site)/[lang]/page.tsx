@@ -4,11 +4,10 @@ import { dict } from "@/lib/i18n";
 import { getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
 import { SHOP, SITE_URL } from "@/lib/site";
-import { Header, Footer } from "@/components/Chrome";
+import { Header, Footer, statusText } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
 import { ProductCard, teaser } from "@/components/ProductCard";
 import { Shelf } from "@/components/Shelf";
-import { Scene } from "@/components/Scene";
 import { RequestForm } from "@/components/forms";
 
 export const dynamic = "force-dynamic";
@@ -44,15 +43,17 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       }) }} />
       <main>
         <section className="hero">
+          <div className="floaties" aria-hidden="true"><i>!</i><i>?</i><i>★</i><i>…</i></div>
           <div className="wrap">
             <div>
-              <span className="kicker">{t.heroKicker}</span>
-              <h1>{lang === "sl" ? <>Stripi, ki jih izbira nekdo, ki jih <em>riše.</em></> : <>Comics picked by someone who <em>draws them.</em></>}</h1>
+              <div className="chips">{t.heroTags.map(x => <span key={x} className="chip-tag">{x}</span>)}</div>
+              <h1><span className="marker">{t.heroLead}</span>{t.heroBig}</h1>
               <p>{t.heroText}</p>
               <div className="ctas">
                 <Link className="btn" href={`/${lang}/shop`}>{t.shopCta} →</Link>
-                <Link className="btn ghost" href={`/${lang}/visit`}>{t.visitCta}</Link>
+                <Link className="btn ghost" href={`/${lang}/visit`}>{t.visitCta} →</Link>
               </div>
+              <p className="status-chip"><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)}</p>
             </div>
             <div className="fan">
               {fan.map((p, i) => (
@@ -70,9 +71,11 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <section className="shopphoto">
-          <img src="/img/police.jpg" alt={lang === "sl" ? "Police s stripi v Striparni Stripolis" : "Comic shelves at Striparna Stripolis"} loading="lazy" />
-          <span className="tag">Poljanska 11</span>
+        <section className="manifesto dark torn">
+          <div className="wrap">
+            <span className="eyebrow">{t.manifestoLabel}</span>
+            <p>{t.manifesto.map(([txt, k], i) => <span key={i} className={k}>{txt}</span>)}</p>
+          </div>
         </section>
 
         <section className="band">
@@ -88,6 +91,22 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                 </Link>
               ))}
             </Shelf>
+          </div>
+        </section>
+
+        <section className="why band">
+          <div className="wrap">
+            <span className="eyebrow">{t.whyLabel}</span>
+            <h2>{t.whyTitle}</h2>
+            <div className="why-grid">
+              {t.why.map(([h, body], i) => (
+                <div key={h} className="why-card">
+                  <span className="num">{String(i + 1).padStart(2, "0")} / {String(t.why.length).padStart(2, "0")}</span>
+                  <h3>{h}</h3>
+                  <p>{body}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -144,7 +163,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               <h2>{t.visitTitle}</h2>
               <p style={{ marginTop: 14, fontSize: 19 }}>{t.visitText}</p>
               <p className="addr">{t.address}</p>
-              <p><a className="link-arrow" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions} →</a></p>
+              <div className="ctas"><a className="btn" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions} →</a><a className="btn ghost" href="tel:+38641971641">{t.call}</a></div>
               <h3 style={{ margin: "28px 0 10px" }}>{t.hoursTitle}</h3>
               <ul className="hours">
                 {hours.map(h => (
@@ -156,11 +175,14 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                 ))}
               </ul>
             </div>
-            <div className="scene"><Scene /></div>
+            <figure className="loc-photo">
+              <img src="/img/tienda-sofas.jpg" alt={lang === "sl" ? "Kavča in police v Striparni Stripolis" : "Sofas and shelves at Striparna Stripolis"} loading="lazy" />
+              <figcaption><span className="eyebrow">{t.locLabel} · 01</span><b>Poljanska 11</b></figcaption>
+            </figure>
           </div>
         </section>
 
-        <section className="events band" style={{ borderTop: "2px solid var(--line)" }}>
+        <section className="events band">
           <div className="wrap">
             <div className="big">Tinta<span>&amp; fest</span></div>
             <div>
