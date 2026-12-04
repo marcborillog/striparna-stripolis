@@ -249,3 +249,10 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .bubble { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* real shop photo (shelves with Izar's doodles) */
+.shopphoto { position: relative; border-bottom: 2px solid #141414; background: #222; }
+.shopphoto img { width: 100%; height: clamp(220px, 38vw, 520px); object-fit: cover; }
+.shopphoto .tag { position: absolute; left: var(--gutter); bottom: 18px; background: var(--yellow); color: #141414; border: 2px solid #141414; font-weight: 800; padding: 4px 12px; transform: rotate(-2deg); }
+.scene.photo { background: #222; }
+.scene.photo img { width: 100%; height: 100%; object-fit: cover; }

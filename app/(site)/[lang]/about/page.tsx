@@ -2,7 +2,6 @@ import Link from "next/link";
 import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
 import { Header, Footer } from "@/components/Chrome";
-import { Scene } from "@/components/Scene";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +22,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
                 <p>{t.about3}</p>
                 <p style={{ marginTop: 24 }}><Link className="btn" href={`/${lang}/shop`}>{t.shopCta} →</Link></p>
               </div>
-              <div className="scene"><Scene /></div>
+              <div className="scene photo"><img src="/img/police.jpg" alt={lang === "sl" ? "Police s stripi v Striparni Stripolis" : "Comic shelves at Striparna Stripolis"} /></div>
             </div>
           </div>
         </section>

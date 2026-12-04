@@ -62,6 +62,11 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
+        <section className="shopphoto">
+          <img src="/img/police.jpg" alt={lang === "sl" ? "Police s stripi v Striparni Stripolis" : "Comic shelves at Striparna Stripolis"} loading="lazy" />
+          <span className="tag">Poljanska 11</span>
+        </section>
+
         <section className="band">
           <div className="wrap">
             <Shelf prev="←" next="→" head={<div><h2>{t.picksTitle}</h2><p>{t.picksText}</p></div>}>
