@@ -9,6 +9,7 @@ import { Cover } from "@/components/Cover";
 import { ProductCard, teaser } from "@/components/ProductCard";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
+import { Reveal } from "@/components/Reveal";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +75,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         <section className="manifesto dark torn">
           <div className="wrap">
             <span className="eyebrow">{t.manifestoLabel}</span>
-            <p>{t.manifesto.map(([txt, k], i) => <span key={i} className={k}>{txt}</span>)}</p>
+            <Reveal parts={t.manifesto} />
           </div>
         </section>
 

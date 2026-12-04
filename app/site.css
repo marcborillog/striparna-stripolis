@@ -161,6 +161,11 @@ p { margin: 0 0 1em; }
 .manifesto p { font: 400 clamp(30px, 3.8vw, 52px)/1.12 var(--display); letter-spacing: .02em; text-transform: uppercase; max-width: 22em; margin: 0 auto; }
 .manifesto .hl { font-family: var(--marker); text-transform: none; color: var(--ink); background: var(--orange); padding: 0 .18em; letter-spacing: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .manifesto .fade { opacity: .28; }
+.manifesto { padding-block: clamp(110px, 16vw, 220px); }
+.reveal.live .w { opacity: .16; transition: opacity .35s ease; }
+.reveal.live .w.on { opacity: 1; }
+.reveal.live .hl { background: linear-gradient(var(--orange), var(--orange)) no-repeat left center / 0% 100%; color: var(--paper); transition: background-size .45s cubic-bezier(.2,.8,.2,1), color .3s, opacity .3s; }
+.reveal.live .hl.on { background-size: 100% 100%; color: var(--ink); }
 
 /* why cards */
 .why .wrap > h2 { margin-bottom: 36px; }
