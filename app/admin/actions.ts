@@ -28,7 +28,7 @@ export async function logout() {
   redirect("/admin/login");
 }
 export async function setAdminLang(f: FormData) {
-  (await cookies()).set("admin_lang", s(f, "lang") === "en" ? "en" : "sl", { path: "/", maxAge: 31536000 });
+  (await cookies()).set("admin_lang", s(f, "lang") === "sl" ? "sl" : "en", { path: "/", maxAge: 31536000 });
   done("/admin");
   redirect(s(f, "back") || "/admin");
 }

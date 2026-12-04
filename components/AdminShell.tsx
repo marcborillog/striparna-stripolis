@@ -8,7 +8,7 @@ import { logout, setAdminLang } from "@/app/admin/actions";
 import { COOKIE, verifySession } from "@/lib/auth";
 
 export async function adminLang(): Promise<Lang> {
-  return (await cookies()).get("admin_lang")?.value === "en" ? "en" : "sl";
+  return (await cookies()).get("admin_lang")?.value === "sl" ? "sl" : "en";
 }
 
 /** Who is logged in (Izar or Marc), from the signed session cookie. */
