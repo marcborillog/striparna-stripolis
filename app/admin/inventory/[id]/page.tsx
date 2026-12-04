@@ -38,6 +38,10 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
             <label>{a.min}<input className="ainput" name="min_stock" type="number" min="0" defaultValue={p.min_stock} /></label>
           </div>
           <div className="row">
+            <label>{a.cost}<input className="ainput" name="cost" inputMode="decimal" defaultValue={p.cost_cents != null ? (p.cost_cents / 100).toFixed(2) : ""} /></label>
+            <label>{a.isbn}<input className="ainput" name="isbn" inputMode="numeric" defaultValue={p.isbn || ""} /></label>
+          </div>
+          <div className="row">
             <label>{a.lang}<select className="ainput" name="lang" defaultValue={p.lang}><option value="sl">SL</option><option value="en">EN</option><option value="-">—</option></select></label>
             <label>{a.kind}<select className="ainput" name="kind" defaultValue={p.kind}><option value="comic">Strip / comic</option><option value="kids">Otroški / kids</option><option value="merch">Merch</option></select></label>
             <label>{a.badge}<select className="ainput" name="badge" defaultValue={p.badge}><option value="">—</option><option value="new">Novo / New</option><option value="signed">Podpisano / Signed</option><option value="award">Zlatirepec</option><option value="nominee">Nominacija</option><option value="set">Komplet / Set</option></select></label>

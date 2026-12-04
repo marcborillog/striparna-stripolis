@@ -30,16 +30,75 @@ await sql.file(path.join(path.dirname(new URL(import.meta.url).pathname), "../db
 console.log("Tables ready.");
 
 const GARDNERS = {
-  name: "Gardners (EU) – distributer",
-  notes: "Izbrani distributer za nove angleške stripe in grafične romane. Račun odpri z uradnim e-naslovom štacune, nato vpiši e-pošto, rabat in minimalno naročilo.",
+  name: "Gardners (EU) – distributor",
+  notes: "Chosen distributor for new English comics and graphic novels. Open the account with the shop's official email, then add their email, trade discount and minimum order.",
 };
 const NEW_TASKS = [
-  ["Kupi domeno in uradni e-naslov štacune (Marc)", "Splet"],
-  ["Poveži domeno v Vercelu in nastavi SITE_URL", "Splet"],
-  ["Odpri trgovski račun pri Gardners (z uradnim e-naslovom)", "Dobava"],
-  ["Inventura: preštej police v Zaloga → Inventura", "Zaloga"],
-  ["Kampanja »Prodaj, kar je na polici«: pripravi objave v Marketingu", "Marketing"],
+  ["Buy the domain and the shop's official email (Marc)", "Website"],
+  ["Connect the domain in Vercel and set SITE_URL", "Website"],
+  ["Open a trade account with Gardners (from the official email)", "Restock"],
+  ["Stock count: count the shelves in Inventory → Count", "Inventory"],
+  ["Campaign \"Sell what's on the shelf\": prepare the posts in Marketing", "Marketing"],
 ];
+
+// What Izar actually has on the shelf (Marc, 4 Dec 2026). Counts not known yet, so 1 each;
+// everything else is marked sold out until the Saturday check.
+const ON_SHELF = [
+  "guy-delisle-jerusalem", "izar-lunacek-bestije-rahlo-izbrana-dela-1995-2000", "ivan-mitrevski-volkulja-bela-in-carobni-gozd",
+  "john-arcudi-rumble-1", "john-arcudi-rumble-3-immortal-coil", "joann-sfar-vampircek-gre-v-solo", "emil-ferris-my-favorite-thing-is-monsters",
+  "kerascoet-beautiful-darkness", "trondheim-grascina-poldan", "trondheim-grascina-zlati-casi-poldan-komplet",
+  "dora-bencevic-dekle-ki-se-ni-balo-medvedov", "orial-zlati-osli", "alan-moore-swamp-thing-1", "anne-baraou-fuc-fuk",
+  "benjamin-renner-veliki-hudobni-lisjak", "brecht-evens-vaski-umetnik", "guy-delisle-factory-summers", "james-kochalka-american-elf",
+  "karolina-umetnina-nec-nouga-kku-ne", "mike-mignola-hellboy-strange-places", "mike-mignola-hellboy-in-hell-complete",
+  "mojmir-in-kristof-primer-izgubljene-kuharice", "nejib-haddon-hall-when-david-invented-bowie", "paco-roca-wrinkles",
+  "tom-gauld-mooncop", "trondheim-grascina-somrak", "trondheim-grascina-zlati-casi",
+];
+async function applyShelf() {
+  await sql`update products set stock = case when slug in ${sql(ON_SHELF)} then greatest(stock, 1) else 0 end, updated_at = now()`;
+  // Beautiful Darkness: the shop has the Slovenian edition (translated by Stripolis)
+  await sql`update products set lang = 'sl' where slug = 'kerascoet-beautiful-darkness'`;
+  console.log(`Shelf updated: ${ON_SHELF.length} titles in stock, the rest sold out.`);
+}
+
+// The admin is used in English (Marc, 4 Dec 2026): translations of the data seeded in Slovenian.
+const SUPPLIERS_EN = {
+  "Stripolis – lastna izdaja": { name: "Stripolis – own editions", notes: "Our own books and merch (Lunaček, Orial, mugs). Reprint or ask Izar." },
+  "Slovenske založbe": { name: "Slovenian publishers", notes: "Placeholder: split into the real Slovenian publishers (e.g. Graffit for Graščina) and add their emails." },
+  "Uvoz – angleške izdaje": { name: "Imports – English editions", notes: "Placeholder: the distributor or publishers we import English editions from. Add email and terms." },
+  "Gardners (EU) – distributer": { name: GARDNERS.name, notes: GARDNERS.notes },
+};
+const TASKS_EN = {
+  "Potrdi delovni čas med tednom (stara stran pravi Po–Pe 9–18)": ["Confirm weekday opening hours (the old site says Mon–Fri 9–18)", true],
+  "Preštej police in vpiši pravo zalogo (zdaj je povsod 1)": ["Count the shelves and enter real stock (everything is 1 for now)"],
+  "Vpiši prave dobavitelje: e-pošta, rabat, minimalno naročilo": ["Enter the real suppliers: email, trade discount, minimum order"],
+  "Google Business profil: posodobi ure, dodaj fotografije in soboto": ["Google Business profile: update hours, add photos and Saturday"],
+  "Fotografiraj izlog in police za Instagram": ["Photograph the window and shelves for Instagram"],
+  "Ustvari Stripe račun in dodaj ključe, da bo spletno plačilo delovalo": ["Create a Stripe account and add the keys so online payment works"],
+  "Preusmeri domeno striparnastripolis.com na novo stran": ["Point striparnastripolis.com to the new site", true],
+  "Ugasni staro Ecwid trgovino, ko nova deluje": ["Shut down the old Ecwid shop once the new one works"],
+  "Kupi domeno in uradni e-naslov štacune (Marc)": ["Buy the domain and the shop's official email (Marc)"],
+  "Poveži domeno v Vercelu in nastavi SITE_URL": ["Connect the domain in Vercel and set SITE_URL", true],
+  "Odpri trgovski račun pri Gardners (z uradnim e-naslovom)": ["Open a trade account with Gardners (from the official email)"],
+  "Inventura: preštej police v Zaloga → Inventura": ["Stock count: count the shelves in Inventory → Count"],
+  "Kampanja »Prodaj, kar je na polici«: pripravi objave v Marketingu": ["Campaign \"Sell what's on the shelf\": prepare the posts in Marketing"],
+};
+const AREAS_EN = { Urnik: "Hours", Zaloga: "Inventory", Dobava: "Restock", Splet: "Website", Splošno: "General" };
+async function translateToEnglish() {
+  for (const [sl, en] of Object.entries(SUPPLIERS_EN)) await sql`update suppliers set name = ${en.name}, notes = ${en.notes} where name = ${sl}`;
+  for (const [sl, [en, isDone]] of Object.entries(TASKS_EN)) {
+    await sql`update tasks set text = ${en} where text = ${sl}`;
+    if (isDone) await sql`update tasks set done = true where text = ${en}`;
+  }
+  for (const [sl, en] of Object.entries(AREAS_EN)) await sql`update tasks set area = ${en} where area = ${sl}`;
+  const rows = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../db/campaigns/bozic-2026.json"), "utf8"));
+  const [c] = await sql`update campaigns set name = 'Christmas 2026 (Božič)', goal = 'Sell what is on the shelf as Christmas gifts (4–31 Dec).' where name = 'Božič 2026' returning id`;
+  if (c) for (const r of rows) {
+    const text = [r.format ? `${r.format}: ${r.idea}` : r.idea, r.books ? `Books: ${r.books}` : ""].filter(Boolean).join("\n");
+    await sql`update posts set text = ${text} where campaign_id = ${c.id} and day = ${r.day}`;
+  }
+  await sql`update posts set text = 'New on the shelf: ' || substr(text, 17) where text like 'Novo na polici: %'`;
+  console.log("Admin data translated to English.");
+}
 
 // Loads a prepared post calendar (db/campaigns/*.json: day, channel, format, idea, books) as a campaign
 async function importCampaign(name, goal, file) {
@@ -49,7 +108,7 @@ async function importCampaign(name, goal, file) {
   for (const r of rows) {
     const first = String(r.books || "").split(";")[0].trim();
     const [p] = first ? await sql`select id from products where title ilike ${first} limit 1` : [];
-    const text = [r.format ? `${r.format}: ${r.idea}` : r.idea, r.books ? `Knjige: ${r.books}` : ""].filter(Boolean).join("\n");
+    const text = [r.format ? `${r.format}: ${r.idea}` : r.idea, r.books ? `Books: ${r.books}` : ""].filter(Boolean).join("\n");
     await sql`insert into posts (day, channel, text, product_id, campaign_id) values (${r.day}, ${String(r.channel || "Instagram").slice(0, 30)}, ${text}, ${p?.id ?? null}, ${c.id})`;
   }
   console.log(`Loaded campaign ${name}: ${rows.length} posts.`);
@@ -76,7 +135,9 @@ if (n > 0) {
     for (const [t, a] of NEW_TASKS) await sql`insert into tasks (text, area) values (${t}, ${a})`;
     console.log("Added Gardners and launch tasks.");
   });
-  await once("migration:campaign-bozic-2026", () => importCampaign("Božič 2026", "Prodati, kar je na polici, za darila (4.–31. 12.).", "bozic-2026.json"));
+  await once("migration:shelf-2026-12-04", applyShelf);
+  await once("migration:english-admin-2026-12-04", translateToEnglish);
+  await once("migration:campaign-bozic-2026", () => importCampaign("Christmas 2026 (Božič)", "Sell what is on the shelf as Christmas gifts (4–31 Dec).", "bozic-2026.json"));
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();
   process.exit(0);
@@ -85,9 +146,9 @@ if (n > 0) {
 const sup = {};
 await sql`insert into suppliers (name, notes) values (${GARDNERS.name}, ${GARDNERS.notes})`;
 for (const s of [
-  { key: "own", name: "Stripolis – lastna izdaja", notes: "Naše knjige in merch (Lunaček, Orial, skodelice). Ponatis ali vprašaj Izarja." },
-  { key: "slo", name: "Slovenske založbe", notes: "Začasno: razdeli na prave slovenske založbe (npr. Graffit za Graščino) in vpiši e-pošto." },
-  { key: "imp", name: "Uvoz – angleške izdaje", notes: "Začasno: distributer ali založbe, od koder uvažamo angleške izdaje. Vpiši e-pošto in pogoje." },
+  { key: "own", ...SUPPLIERS_EN["Stripolis – lastna izdaja"] },
+  { key: "slo", ...SUPPLIERS_EN["Slovenske založbe"] },
+  { key: "imp", ...SUPPLIERS_EN["Uvoz – angleške izdaje"] },
 ]) {
   const [row] = await sql`insert into suppliers (name, notes) values (${s.name}, ${s.notes}) returning id`;
   sup[s.key] = row.id;
@@ -105,7 +166,7 @@ for (const p of catalog) {
     values (${slug}, ${p.author}, ${p.title}, ${Math.round(p.price * 100)}, ${p.lang}, ${p.kind}, ${p.badge}, ${p.sl}, ${p.en}, ${p.img}, 1, 1, ${supplier}, true, ${featured.has(p.title)})`;
 }
 console.log(`Loaded ${catalog.length} products.`);
-await importCampaign("Božič 2026", "Prodati, kar je na polici, za darila (4.–31. 12.).", "bozic-2026.json");
+await importCampaign("Christmas 2026 (Božič)", "Sell what is on the shelf as Christmas gifts (4–31 Dec).", "bozic-2026.json");
 await sql`insert into settings values ('migration:campaign-bozic-2026', 'true') on conflict do nothing`;
 
 // Opening hours (Dec 2026): Mon–Fri 9–15, Saturday 10–18.
@@ -113,17 +174,18 @@ const hrs = [[0, true, "09:00", "15:00", "Izar"], [1, true, "09:00", "15:00", "I
 for (const [dow, open, o, c, staff] of hrs) await sql`insert into hours values (${dow}, ${open}, ${o}, ${c}, ${staff}) on conflict (dow) do nothing`;
 
 const tasks = [
-  ["Preštej police in vpiši pravo zalogo (zdaj je povsod 1)", "Zaloga"],
-  ["Vpiši prave dobavitelje: e-pošta, rabat, minimalno naročilo", "Dobava"],
-  ["Google Business profil: posodobi ure, dodaj fotografije in soboto", "Marketing"],
-  ["Fotografiraj izlog in police za Instagram", "Marketing"],
-  ["Ustvari Stripe račun in dodaj ključe, da bo spletno plačilo delovalo", "Splet"],
-  ["Preusmeri domeno striparnastripolis.com na novo stran", "Splet"],
-  ["Ugasni staro Ecwid trgovino, ko nova deluje", "Splet"],
+  ["Count the shelves and enter real stock (everything is 1 for now)", "Inventory"],
+  ["Enter the real suppliers: email, trade discount, minimum order", "Restock"],
+  ["Google Business profile: update hours, add photos and Saturday", "Marketing"],
+  ["Photograph the window and shelves for Instagram", "Marketing"],
+  ["Create a Stripe account and add the keys so online payment works", "Website"],
+  ["Point striparnastripolis.com to the new site", "Website"],
+  ["Shut down the old Ecwid shop once the new one works", "Website"],
 ];
 for (const [t, a] of [...tasks, ...NEW_TASKS]) await sql`insert into tasks (text, area) values (${t}, ${a})`;
 
 await sql`insert into settings values ('announcement', ${sql.json({ sl: "Novo: odprto tudi ob sobotah, 10–18.", en: "New: we're open on Saturdays too, 10–18." })}) on conflict do nothing`;
 console.log("Hours, suppliers, tasks and announcement loaded.");
-for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
+await applyShelf();
+for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
 await sql.end();

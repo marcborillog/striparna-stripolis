@@ -6,6 +6,8 @@ import { sql } from "@/lib/db";
 import { COOKIE, isAdmin, makeSession, passwordMatches, verifySession } from "@/lib/auth";
 import { euro, nowInLjubljana } from "@/lib/format";
 import { teaser } from "@/components/ProductCard";
+import { sendMail } from "@/lib/mail";
+import type { Line } from "@/lib/order-mail";
 
 async function guard() {
   const c = (await cookies()).get(COOKIE)?.value;
@@ -60,6 +62,8 @@ export async function saveProduct(f: FormData) {
     description_sl: s(f, "description_sl", 5000), description_en: s(f, "description_en", 5000), image_url: s(f, "image_url", 1000),
     stock: Math.max(0, n(f, "stock")), min_stock: Math.max(0, n(f, "min_stock")),
     supplier_id: n(f, "supplier_id") || null, online: f.get("online") === "on", featured: f.get("featured") === "on",
+    cost_cents: s(f, "cost") ? Math.round(Number(s(f, "cost").replace(",", ".")) * 100) || null : null,
+    isbn: s(f, "isbn", 20).replace(/[^0-9Xx]/g, ""),
   };
   if (id) await sql`update products set ${sql(v)}, updated_at = now() where id = ${id}`;
   else await sql`insert into products ${sql(v)}`;
@@ -74,25 +78,91 @@ export async function deleteProduct(f: FormData) {
 }
 
 /* ---------- supply ---------- */
-export async function markOrdered(f: FormData) {
+async function cartFor(supplier: number | null) {
+  const [c] = supplier
+    ? await sql<{ id: number; lines: Line[] }[]>`select id, lines from purchase_orders where status = 'draft' and supplier_id = ${supplier} order by id limit 1`
+    : await sql<{ id: number; lines: Line[] }[]>`select id, lines from purchase_orders where status = 'draft' and supplier_id is null order by id limit 1`;
+  if (c) return c;
+  const [created] = await sql<{ id: number; lines: Line[] }[]>`insert into purchase_orders (supplier_id, status, lines) values (${supplier}, 'draft', '[]') returning id, lines`;
+  return created;
+}
+/** Puts a sold-out title, a customer request or any free-text title into the supplier's order cart. */
+export async function addToCart(f: FormData) {
   await guard();
-  const supplier = n(f, "supplier_id") || null;
-  const lines: { product_id?: number; request_id?: number; title: string; qty: number }[] = JSON.parse(s(f, "lines", 20000) || "[]");
-  await sql`insert into purchase_orders (supplier_id, lines) values (${supplier}, ${sql.json(lines)})`;
+  const qty = Math.max(1, Math.min(99, n(f, "qty") || 1));
+  let supplier = n(f, "supplier_id") || null;
+  let line: Line | null = null;
+  if (n(f, "product_id")) {
+    const [p] = await sql<{ id: number; author: string; title: string; isbn: string; supplier_id: number | null }[]>`select id, author, title, isbn, supplier_id from products where id = ${n(f, "product_id")}`;
+    if (p) { line = { product_id: p.id, title: `${p.author}: ${p.title}`, isbn: p.isbn || undefined, qty }; supplier ??= p.supplier_id; }
+  } else if (n(f, "request_id")) {
+    const [r] = await sql<{ id: number; what: string; supplier_id: number | null }[]>`select id, what, supplier_id from requests where id = ${n(f, "request_id")}`;
+    if (r) { line = { request_id: r.id, title: r.what, qty }; supplier ??= r.supplier_id; }
+  } else if (s(f, "title", 300)) line = { title: s(f, "title", 300), qty };
+  if (!line) return;
+  const c = await cartFor(supplier);
+  const same = c.lines.find(l => (line.product_id && l.product_id === line.product_id) || (line.request_id && l.request_id === line.request_id));
+  if (same) same.qty += qty; else c.lines.push(line);
+  await sql`update purchase_orders set lines = ${sql.json(c.lines)} where id = ${c.id}`;
+  done("/admin/supply");
+}
+export async function updateCart(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [c] = await sql<{ lines: Line[] }[]>`select lines from purchase_orders where id = ${id} and status = 'draft'`;
+  if (!c) return;
+  const drop = f.has("remove") ? n(f, "remove") : -1;
+  const lines = c.lines
+    .map((l, i) => ({ ...l, qty: f.has(`q_${i}`) ? Math.max(0, Math.min(99, n(f, `q_${i}`))) : l.qty, i }))
+    .filter(l => l.qty > 0 && l.i !== drop)
+    .map(({ i: _i, ...l }) => l);
+  if (lines.length === 0) await sql`delete from purchase_orders where id = ${id}`;
+  else await sql`update purchase_orders set lines = ${sql.json(lines)} where id = ${id}`;
+  done("/admin/supply");
+}
+async function placeOrder(id: number, lines: Line[]) {
+  await sql`update purchase_orders set status = 'ordered', sent_at = now() where id = ${id}`;
   for (const l of lines) {
-    if (l.product_id) await sql`update products set on_order = ${l.qty} where id = ${l.product_id}`;
+    if (l.product_id) await sql`update products set on_order = on_order + ${l.qty} where id = ${l.product_id}`;
     if (l.request_id) await sql`update requests set status = 'ordered' where id = ${l.request_id}`;
   }
-  done("/admin/supply", "/admin");
+  done("/admin/supply", "/admin", "/admin/inventory");
 }
+/** Emails the order to the supplier from the shop's Zoho mailbox. Only after the confirm box is ticked. */
+export async function sendOrder(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [po] = await sql<{ lines: Line[]; email: string | null }[]>`
+    select po.lines, s.email from purchase_orders po left join suppliers s on s.id = po.supplier_id where po.id = ${id} and po.status = 'draft'`;
+  if (!po) redirect("/admin/supply");
+  if (f.get("confirm") !== "yes") redirect(`/admin/supply?err=confirm#po${id}`);
+  if (!po.email) redirect(`/admin/supply?err=noemail#po${id}`);
+  let failed = false;
+  try { await sendMail(po.email, s(f, "subject", 200), s(f, "body", 20000)); }
+  catch (e) { console.error("sendOrder", e); failed = true; }
+  if (failed) redirect(`/admin/supply?err=send#po${id}`);
+  await placeOrder(id, po.lines);
+  redirect(`/admin/supply?sent=${id}`);
+}
+/** For orders sent some other way (phone, own email app). */
+export async function markSent(f: FormData) {
+  await guard();
+  const [po] = await sql<{ id: number; lines: Line[] }[]>`select id, lines from purchase_orders where id = ${n(f, "id")} and status = 'draft'`;
+  if (po) await placeOrder(po.id, po.lines);
+}
+/** The delivery arrived: adds what came (per line) to the shelf. */
 export async function receivePO(f: FormData) {
   await guard();
-  const [po] = await sql<{ lines: { product_id?: number; request_id?: number; qty: number }[] }[]>`update purchase_orders set status = 'received' where id = ${n(f, "id")} returning lines`;
-  for (const l of po?.lines || []) {
-    if (l.product_id) await sql`update products set stock = stock + ${l.qty}, on_order = 0, updated_at = now() where id = ${l.product_id}`;
-    if (l.request_id) await sql`update requests set status = 'arrived' where id = ${l.request_id}`;
+  const id = n(f, "id");
+  const [po] = await sql<{ lines: Line[] }[]>`select lines from purchase_orders where id = ${id} and status = 'ordered'`;
+  if (!po) return;
+  const lines = po.lines.map((l, i) => ({ ...l, got: f.has(`r_${i}`) ? Math.max(0, Math.min(999, n(f, `r_${i}`))) : l.qty }));
+  for (const l of lines) {
+    if (l.product_id) await sql`update products set stock = stock + ${l.got}, on_order = greatest(0, on_order - ${l.qty}), updated_at = now() where id = ${l.product_id}`;
+    if (l.request_id && l.got > 0) await sql`update requests set status = 'arrived' where id = ${l.request_id}`;
   }
-  done("/admin/supply", "/admin", "/admin/inventory");
+  await sql`update purchase_orders set status = 'received', received_at = now(), lines = ${sql.json(lines)} where id = ${id}`;
+  done("/admin/supply", "/admin", "/admin/inventory", "/admin/accounts");
 }
 export async function addRequest(f: FormData) {
   await guard();
@@ -109,11 +179,21 @@ export async function updateRequest(f: FormData) {
 }
 export async function saveSupplier(f: FormData) {
   await guard();
-  const v = { name: s(f, "name", 200) || "?", email: s(f, "email", 200), phone: s(f, "phone", 100), notes: s(f, "notes", 2000) };
+  const v = { name: s(f, "name", 200) || "?", email: s(f, "email", 200), phone: s(f, "phone", 100), notes: s(f, "notes", 2000), discount_pct: Math.max(0, Math.min(90, Math.round(n(f, "discount_pct") || 0))) };
   const id = n(f, "id");
   if (id) await sql`update suppliers set ${sql(v)} where id = ${id}`;
   else await sql`insert into suppliers ${sql(v)}`;
-  done("/admin/supply");
+  done("/admin/supply", "/admin/accounts");
+}
+export async function saveAccounts(f: FormData) {
+  await guard();
+  const vat = Math.max(0, Math.min(30, Number(String(f.get("vat") || "5").replace(",", ".")) || 0));
+  await sql`insert into settings values ('vat_pct', ${sql.json(vat)}) on conflict (key) do update set value = excluded.value`;
+  for (const [k, v] of f.entries()) {
+    const m = k.match(/^d_(\d+)$/);
+    if (m) await sql`update suppliers set discount_pct = ${Math.max(0, Math.min(90, Math.round(Number(v) || 0)))} where id = ${Number(m[1])}`;
+  }
+  done("/admin/accounts");
 }
 
 /* ---------- orders ---------- */

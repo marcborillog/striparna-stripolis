@@ -18,10 +18,12 @@ export type Product = {
   online: boolean;
   featured: boolean;
   on_order: number;
+  cost_cents: number | null;
+  isbn: string;
 };
 
 export type Hours = { dow: number; is_open: boolean; opens: string; closes: string; staff: string };
-export type Supplier = { id: number; name: string; email: string; phone: string; notes: string; lead_days: number };
+export type Supplier = { id: number; name: string; email: string; phone: string; notes: string; lead_days: number; discount_pct: number };
 export type Order = {
   id: number; created_at: Date; name: string; email: string; phone: string; lang: string;
   shipping: string; address: string; note: string; payment: string; status: string; total_cents: number;

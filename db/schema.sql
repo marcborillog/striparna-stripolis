@@ -128,3 +128,10 @@ create table if not exists campaigns (
   created_at timestamptz not null default now()
 );
 alter table posts add column if not exists campaign_id int references campaigns(id) on delete set null;
+
+-- Dec 2026: supplier terms, order carts, accounts
+alter table suppliers add column if not exists discount_pct int not null default 30;       -- trade discount off the cover price, %
+alter table products add column if not exists cost_cents int;                              -- what we pay; empty = price minus supplier discount
+alter table products add column if not exists isbn text not null default '';
+alter table purchase_orders add column if not exists sent_at timestamptz;                  -- status: draft | ordered | received
+alter table purchase_orders add column if not exists received_at timestamptz;

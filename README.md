@@ -65,3 +65,8 @@ Without Stripe keys, checkout records the order as "pay on pickup / bank transfe
 ## Campaigns
 
 /admin/marketing → Campaigns. A campaign can draft one post per book on the shelf (Izar's line, price, copies left) and shows copies sold and revenue during its dates. Prepared calendars in `db/campaigns/*.json` are loaded once by `scripts/db-setup.mjs`.
+
+## Restock and accounts
+
+- **Restock** (`/admin/supply`): sold-out titles and customer requests are listed under *Missing*. "Add to cart" puts them in that supplier's order cart (any other title can be typed in too). Each cart shows the email ready to go; it is sent from the shop's Zoho mailbox only after ticking the confirmation box. Without `ZOHO_SMTP_USER`/`ZOHO_SMTP_PASS` the cart offers "Open in email app" and "mark as ordered" instead. When the parcel arrives, enter what came and confirm: stock goes up by that amount.
+- **Accounts** (`/admin/accounts`): stock value at selling price and at cost, profit if everything sells, sales this month and all time (shop + web). Cost is the price without VAT minus the supplier's discount (editable there), unless a title has its own cost price (Inventory → Edit). VAT defaults to 5 % (books).
