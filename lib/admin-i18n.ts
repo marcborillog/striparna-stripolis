@@ -1,0 +1,133 @@
+import type { Lang } from "./types";
+
+const sl = {
+  title: "Štacuna",
+  nav: { home: "Pregled", inventory: "Zaloga", supply: "Dobava", orders: "Naročila", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
+  login: { title: "Prijava v štacuno", password: "Geslo", go: "Vstopi", wrong: "Napačno geslo." },
+  hi: (n: string) => (n ? `Živjo, ${n}.` : "Živjo."),
+  next: "Naslednji korak",
+  nothing: "Vse je urejeno. Pojdi brat strip.",
+  open: "Odpri",
+  today: "Danes",
+  opens: "odpre",
+  nobody: "nihče",
+  closedToday: "Danes zaprto",
+  closeToday: "Danes zaprem",
+  reopenToday: "Danes vendarle odprem",
+  week: "Naslednjih 7 dni",
+  kpi: { orders: "naročil za pripravo", low: "naslovov je pošlo", requests: "želja strank", tasks: "odprtih nalog", value: "vrednost zaloge" },
+  steps: {
+    order: (id: number, name: string) => `Pripravi spletno naročilo #${id} (${name}).`,
+    request: (n: number) => `${n} ${n === 1 ? "stranka čaka" : "strank čaka"} na naslov, ki ga nimamo. Naroči ga.`,
+    low: (n: number) => `${n} naslovov je pošlo. Pošlji naročilo dobavitelju (e-pošto ti pripravim).`,
+    post: (text: string) => `Danes objavi: ${text}`,
+  },
+  inv: {
+    title: "Zaloga", search: "Išči", add: "Dodaj naslov", sold: "Prodano −1", stock: "Na polici", min: "Min.", supplier: "Dobavitelj",
+    online: "Na spletu", featured: "Izpostavljeno", edit: "Uredi", save: "Shrani", del: "Izbriši", price: "Cena (€)", title_: "Naslov", author: "Avtor",
+    lang: "Jezik izdaje", kind: "Vrsta", badge: "Nalepka", image: "Povezava do naslovnice", descSl: "Opis (slovensko)", descEn: "Opis (angleško)",
+    slug: "Spletni naslov (slug)", none: "—", onOrder: "naročeno", hint: "Klikni −/+, ko kaj prodaš ali dobiš. Rdeče = pošlo.",
+  },
+  sup: {
+    title: "Dobava", toOrder: "Za naročiti", empty: "Nič ni treba naročiti.", draft: "Osnutek e-pošte", sendMail: "Odpri v e-pošti", mark: "Označi kot naročeno",
+    onTheWay: "Na poti", received: "Prejeto, dodaj na polico", none: "Nič.", requests: "Želje strank", addReq: "Zapiši željo", what: "Kaj", who: "Kontakt",
+    close: "Zapri", suppliers: "Dobavitelji", addSup: "Dodaj dobavitelja", name: "Ime", email: "E-pošta", phone: "Telefon", notes: "Opombe", save: "Shrani",
+    unassigned: "Brez dobavitelja", assign: "Dobavitelj", customer: "stranka",
+    mailIntro: "Pozdravljeni,\n\nza Striparno Stripolis (Poljanska 11, Ljubljana) bi radi naročili:\n\n",
+    mailOutro: "\nProsimo za potrditev cene, rabata in roka dobave.\n\nLep pozdrav,\nStriparna Stripolis\nstripolislovenija@gmail.com · 041 971 641",
+    subject: "Naročilo – Striparna Stripolis",
+  },
+  ord: {
+    title: "Spletna naročila", empty: "Še ni spletnih naročil.", status: { pending_payment: "Čaka plačilo", new: "Novo", paid: "Plačano", ready: "Pripravljeno", done: "Prevzeto / poslano", cancelled: "Preklicano" } as Record<string, string>,
+    to: { ready: "Pripravljeno →", done: "Prevzeto / poslano ✓" }, cancel: "Prekliči", pickup: "Osebni prevzem", post: "Pošta", payLater: "plačilo ob prevzemu", payCard: "kartica",
+    mailReady: "Obvesti stranko", readySubject: "Vaše naročilo je pripravljeno", readyBody: (id: number) => `Pozdravljeni,\n\nvaše naročilo #${id} je pripravljeno in vas čaka v štacuni na Poljanski 11.\n\nLep pozdrav,\nStriparna Stripolis`,
+  },
+  mkt: {
+    title: "Marketing", plan: "Strategija", cal: "Objave: ta in naslednji teden", add: "Dodaj objavo", gen: "Ideje iz novosti", channel: "Kanal", text: "Besedilo", day: "Dan",
+    st: { idea: "ideja", ready: "pripravljeno", posted: "objavljeno" } as Record<string, string>, ann: "Obvestilo na vrhu strani", save: "Shrani", subs: "Naročniki na e-novice", copy: "E-naslovi (kopiraj v Mailchimp ali Gmail)",
+    newIdea: (a: string, t: string) => `Novo na polici: ${a} – ${t}`,
+    strategy: [
+      "Zanesljiv urnik je najboljši marketing: isti dnevi, iste ure, vedno posodobljeno na Googlu in tu.",
+      "Sobota je dan štacune: odprto 10–14, stories v živo, ena knjiga tedna.",
+      "Ritem objav: ponedeljek nova pošiljka, sreda Izarjevo priporočilo, petek vabilo na soboto.",
+      "Kar Amazon nima: podpisani Lunački, Graščina (naša izdaja), domači avtorji. To poudarjaj.",
+      "En dogodek na mesec (branje, delavnica, predstavitev), da se ljudje vračajo.",
+      "E-novice enkrat na mesec: novosti in dogodek. Naročniki se zbirajo na strani.",
+    ],
+  },
+  hrs: {
+    title: "Urnik", hint: "Spremembe so takoj vidne na spletni strani.", open: "Odprto", from: "Od", to: "Do", who: "Kdo odpre", save: "Shrani urnik",
+    closures: "Zaprti dnevi (prazniki, dopust)", add: "Dodaj", note: "Opomba",
+  },
+  tsk: { title: "Naloge", add: "Dodaj", area: "Področje", placeholder: "Kaj je treba narediti?", done: "Opravljeno", del: "Izbriši" },
+  days: ["Ponedeljek", "Torek", "Sreda", "Četrtek", "Petek", "Sobota", "Nedelja"],
+  daysShort: ["Pon", "Tor", "Sre", "Čet", "Pet", "Sob", "Ned"],
+};
+
+type AD = typeof sl;
+
+const en: AD = {
+  title: "Shop",
+  nav: { home: "Overview", inventory: "Inventory", supply: "Restock", orders: "Orders", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
+  login: { title: "Shop login", password: "Password", go: "Enter", wrong: "Wrong password." },
+  hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."),
+  next: "Next step",
+  nothing: "All done. Go read a comic.",
+  open: "Open",
+  today: "Today",
+  opens: "opens",
+  nobody: "nobody",
+  closedToday: "Closed today",
+  closeToday: "Close today",
+  reopenToday: "Open today after all",
+  week: "Next 7 days",
+  kpi: { orders: "orders to prepare", low: "titles sold out", requests: "customer requests", tasks: "open tasks", value: "stock value" },
+  steps: {
+    order: (id: number, name: string) => `Prepare online order #${id} (${name}).`,
+    request: (n: number) => `${n} customer${n === 1 ? " is" : "s are"} waiting for a book we don't have. Order it.`,
+    low: (n: number) => `${n} titles are sold out. Send the supplier order (the email is drafted for you).`,
+    post: (text: string) => `Post today: ${text}`,
+  },
+  inv: {
+    title: "Inventory", search: "Search", add: "Add title", sold: "Sold −1", stock: "On shelf", min: "Min.", supplier: "Supplier",
+    online: "Online", featured: "Featured", edit: "Edit", save: "Save", del: "Delete", price: "Price (€)", title_: "Title", author: "Author",
+    lang: "Edition language", kind: "Type", badge: "Sticker", image: "Cover image URL", descSl: "Description (Slovenian)", descEn: "Description (English)",
+    slug: "URL slug", none: "—", onOrder: "on order", hint: "Tap −/+ when you sell or receive a copy. Red = sold out.",
+  },
+  sup: {
+    title: "Restock", toOrder: "To order", empty: "Nothing to order.", draft: "Email draft", sendMail: "Open in email", mark: "Mark as ordered",
+    onTheWay: "On the way", received: "Received, add to shelf", none: "Nothing.", requests: "Customer requests", addReq: "Log a request", what: "What", who: "Contact",
+    close: "Close", suppliers: "Suppliers", addSup: "Add supplier", name: "Name", email: "Email", phone: "Phone", notes: "Notes", save: "Save",
+    unassigned: "No supplier", assign: "Supplier", customer: "customer",
+    mailIntro: "Hello,\n\nStriparna Stripolis (Poljanska 11, Ljubljana) would like to order:\n\n",
+    mailOutro: "\nPlease confirm price, trade discount and delivery time.\n\nBest regards,\nStriparna Stripolis\nstripolislovenija@gmail.com · +386 41 971 641",
+    subject: "Order – Striparna Stripolis",
+  },
+  ord: {
+    title: "Online orders", empty: "No online orders yet.", status: { pending_payment: "Awaiting payment", new: "New", paid: "Paid", ready: "Ready", done: "Collected / shipped", cancelled: "Cancelled" },
+    to: { ready: "Ready →", done: "Collected / shipped ✓" }, cancel: "Cancel", pickup: "Pickup", post: "Post", payLater: "pay on pickup", payCard: "card",
+    mailReady: "Email customer", readySubject: "Your order is ready", readyBody: (id: number) => `Hello,\n\nyour order #${id} is ready and waiting for you at the shop, Poljanska 11.\n\nBest regards,\nStriparna Stripolis`,
+  },
+  mkt: {
+    title: "Marketing", plan: "Strategy", cal: "Posts: this week and next", add: "Add post", gen: "Ideas from new arrivals", channel: "Channel", text: "Text", day: "Day",
+    st: { idea: "idea", ready: "ready", posted: "posted" }, ann: "Banner at the top of the site", save: "Save", subs: "Newsletter subscribers", copy: "Emails (copy into Mailchimp or Gmail)",
+    newIdea: (a: string, t: string) => `New on the shelf: ${a} – ${t}`,
+    strategy: [
+      "Reliable hours are the best marketing: same days, same times, always up to date on Google and here.",
+      "Saturday is shop day: open 10–14, live stories, one book of the week.",
+      "Posting rhythm: Monday new arrivals, Wednesday Izar's pick, Friday a Saturday invite.",
+      "What Amazon doesn't have: signed Lunaček books, Graščina (our own edition), local authors. Lean on that.",
+      "One event a month (reading, workshop, launch) to bring people back.",
+      "A monthly newsletter: new arrivals plus the event. Sign-ups are collected on the site.",
+    ],
+  },
+  hrs: {
+    title: "Hours", hint: "Changes show on the website right away.", open: "Open", from: "From", to: "To", who: "Who opens", save: "Save hours",
+    closures: "Closed days (holidays, time off)", add: "Add", note: "Note",
+  },
+  tsk: { title: "Tasks", add: "Add", area: "Area", placeholder: "What needs doing?", done: "Done", del: "Delete" },
+  days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+  daysShort: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
+
+export const adict = (l: Lang): AD => (l === "en" ? en : sl);

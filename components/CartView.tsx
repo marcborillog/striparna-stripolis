@@ -1,0 +1,88 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCart } from "./cart";
+import { Cover } from "./Cover";
+
+const SHIP = 450;
+
+export function CartView({ lang, t, stripe }: { lang: "sl" | "en"; t: Record<string, string>; stripe: boolean }) {
+  const { items, setQty, clear } = useCart();
+  const router = useRouter();
+  const [ship, setShip] = useState<"pickup" | "post">("pickup");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const fmt = (c: number) => new Intl.NumberFormat(lang === "sl" ? "sl-SI" : "en-IE", { style: "currency", currency: "EUR" }).format(c / 100);
+  const sub = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
+  const total = sub + (ship === "post" ? SHIP : 0);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const f = new FormData(e.currentTarget);
+    const res = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        lang, shipping: ship, items: items.map(i => ({ id: i.id, qty: i.qty })),
+        name: f.get("name"), email: f.get("email"), phone: f.get("phone"), address: f.get("address"), note: f.get("note"),
+      }),
+    }).then(r => r.json()).catch(() => ({ error: "network" }));
+    if (res.url) { window.location.href = res.url; return; }
+    if (res.id) { clear(); router.push(`/${lang}/thanks?order=${res.id}`); return; }
+    setBusy(false);
+    setError(res.error || "error");
+  }
+
+  if (!items.length) {
+    return (
+      <div>
+        <h1>{t.cartTitle}</h1>
+        <p style={{ margin: "18px 0 24px" }}>{t.cartEmpty}</p>
+        <Link className="btn" href={`/${lang}/shop`}>{t.shopCta} →</Link>
+      </div>
+    );
+  }
+  return (
+    <div className="cart-grid">
+      <div>
+        <h1 style={{ marginBottom: 18 }}>{t.cartTitle}</h1>
+        {items.map(i => (
+          <div className="line" key={i.id}>
+            <Cover src={i.image_url} title={i.title} author={i.author} />
+            <div>
+              <div className="muted small">{i.author}</div>
+              <Link href={`/${lang}/shop/${i.slug}`} style={{ fontWeight: 700, textDecoration: "none" }}>{i.title}</Link>
+              <div style={{ marginTop: 8 }}>
+                <span className="qty">
+                  <button aria-label="−" onClick={() => setQty(i.id, i.qty - 1)}>−</button>
+                  <span>{i.qty}</span>
+                  <button aria-label="+" onClick={() => setQty(i.id, i.qty + 1)}>+</button>
+                </span>
+              </div>
+            </div>
+            <span className="price">{fmt(i.price_cents * i.qty)}</span>
+          </div>
+        ))}
+      </div>
+      <form className="panel" onSubmit={submit}>
+        <fieldset style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
+          <legend style={{ fontWeight: 700, marginBottom: 8 }}>{t.shipping}</legend>
+          <label className="radio"><input type="radio" name="ship" checked={ship === "pickup"} onChange={() => setShip("pickup")} />{t.pickup}</label>
+          <label className="radio"><input type="radio" name="ship" checked={ship === "post"} onChange={() => setShip("post")} />{t.post}</label>
+        </fieldset>
+        <div className="field"><label htmlFor="c-name">{t.name}</label><input className="input" id="c-name" name="name" required autoComplete="name" /></div>
+        <div className="field"><label htmlFor="c-email">{t.email}</label><input className="input" id="c-email" name="email" type="email" required autoComplete="email" /></div>
+        <div className="field"><label htmlFor="c-phone">{t.phone}</label><input className="input" id="c-phone" name="phone" autoComplete="tel" /></div>
+        {ship === "post" && <div className="field"><label htmlFor="c-addr">{t.addressField}</label><textarea className="input" id="c-addr" name="address" required autoComplete="street-address" /></div>}
+        <div className="field"><label htmlFor="c-note">{t.note}</label><input className="input" id="c-note" name="note" /></div>
+        <div className="total"><span>{t.subtotal}</span><span>{fmt(total)}</span></div>
+        <button className="btn pink block" disabled={busy}>{stripe ? t.payOnline : t.placeOrder} →</button>
+        {!stripe && <p className="muted small" style={{ marginTop: 12 }}>{t.payLaterNote}</p>}
+        {error && <p className="err">{error}</p>}
+      </form>
+    </div>
+  );
+}
