@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { COOKIE, makeSession, passwordMatches, verifySession } from "@/lib/auth";
-import { nowInLjubljana } from "@/lib/format";
+import { euro, nowInLjubljana } from "@/lib/format";
+import { teaser } from "@/components/ProductCard";
 
 async function guard() {
   const c = (await cookies()).get(COOKIE)?.value;
@@ -118,7 +119,14 @@ export async function saveSupplier(f: FormData) {
 export async function setOrderStatus(f: FormData) {
   await guard();
   const status = s(f, "status", 20);
-  if (["new", "paid", "ready", "done", "cancelled"].includes(status)) await sql`update orders set status = ${status} where id = ${n(f, "id")}`;
+  const id = n(f, "id");
+  if (!["new", "paid", "ready", "done", "cancelled"].includes(status)) return;
+  const [prev] = await sql<{ status: string }[]>`select status from orders where id = ${id}`;
+  await sql`update orders set status = ${status} where id = ${id}`;
+  // A cancelled order puts its copies back on the shelf (only if they had been taken off)
+  if (status === "cancelled" && prev && !["cancelled", "pending_payment"].includes(prev.status))
+    await sql`update products p set stock = p.stock + oi.qty, updated_at = now() from order_items oi where oi.order_id = ${id} and oi.product_id = p.id`;
+  done("/admin/inventory");
   done("/admin/orders", "/admin");
 }
 
@@ -198,4 +206,86 @@ export async function deleteTask(f: FormData) {
   await guard();
   await sql`delete from tasks where id = ${n(f, "id")}`;
   done("/admin/tasks");
+}
+
+/* ---------- till (sales in the shop) ---------- */
+export async function sellInShop(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const qty = Math.max(1, Math.min(20, n(f, "qty") || 1));
+  const pay = s(f, "pay") === "card" ? "card" : "cash";
+  const [p] = await sql<{ id: number; author: string; title: string; price_cents: number; stock: number }[]>`select id, author, title, price_cents, stock from products where id = ${id}`;
+  if (p) {
+    const [o] = await sql<{ id: number }[]>`
+      insert into orders (name, email, channel, payment, status, total_cents, shipping)
+      values ('Štacuna', '', 'shop', ${pay}, 'done', ${p.price_cents * qty}, 'pickup') returning id`;
+    await sql`insert into order_items (order_id, product_id, title, qty, price_cents) values (${o.id}, ${p.id}, ${`${p.author}: ${p.title}`}, ${qty}, ${p.price_cents})`;
+    await sql`update products set stock = greatest(0, stock - ${qty}), updated_at = now() where id = ${p.id}`;
+  }
+  done("/admin/till", "/admin/inventory", "/admin");
+  redirect(`/admin/till?sold=${id}${s(f, "q") ? `&q=${encodeURIComponent(s(f, "q"))}` : ""}`);
+}
+export async function undoSale(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [o] = await sql<{ id: number }[]>`update orders set status = 'cancelled' where id = ${id} and channel = 'shop' and status = 'done' returning id`;
+  if (o) await sql`update products p set stock = p.stock + oi.qty, updated_at = now() from order_items oi where oi.order_id = ${id} and oi.product_id = p.id`;
+  done("/admin/till", "/admin/inventory", "/admin");
+}
+
+/* ---------- stock count ---------- */
+export async function saveCount(f: FormData) {
+  await guard();
+  for (const [k, v] of f.entries()) {
+    const m = k.match(/^s_(\d+)$/);
+    if (!m || String(v).trim() === "") continue;
+    const val = Math.max(0, Math.floor(Number(v)));
+    if (Number.isFinite(val)) await sql`update products set stock = ${val}, updated_at = now() where id = ${Number(m[1])} and stock <> ${val}`;
+  }
+  await sql`insert into settings values ('last_count', ${sql.json({ at: new Date().toISOString() })}) on conflict (key) do update set value = excluded.value`;
+  done("/admin/inventory", "/admin");
+  redirect("/admin/inventory/count?saved=1");
+}
+
+/* ---------- campaigns ---------- */
+export async function addCampaign(f: FormData) {
+  await guard();
+  const name = s(f, "name", 120);
+  if (!name) return;
+  const starts = s(f, "starts", 10) || nowInLjubljana().date;
+  const [c] = await sql<{ id: number }[]>`insert into campaigns (name, goal, starts, ends) values (${name}, ${s(f, "goal", 500)}, ${starts}, ${s(f, "ends", 10) || null}) returning id`;
+  if (f.get("fill") === "on") await fill(c.id, starts, Math.max(1, Math.min(7, n(f, "every") || 1)));
+  done("/admin/marketing", "/admin");
+}
+export async function fillCampaign(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [c] = await sql<{ starts: string }[]>`select greatest(starts, current_date)::text as starts from campaigns where id = ${id}`;
+  if (c) await fill(id, c.starts, Math.max(1, Math.min(7, n(f, "every") || 1)));
+  done("/admin/marketing", "/admin");
+}
+/** One post per book that is on the shelf and not yet in this campaign: Izar's line, price, where to get it. */
+async function fill(id: number, from: string, every: number) {
+  const books = await sql<{ id: number; author: string; title: string; price_cents: number; description_sl: string; stock: number }[]>`
+    select id, author, title, price_cents, description_sl, stock from products p
+    where online and stock > 0 and not exists (select 1 from posts where campaign_id = ${id} and product_id = p.id)
+    order by featured desc, (description_sl <> '') desc, stock desc, id`;
+  const [{ last }] = await sql<{ last: string | null }[]>`select max(day)::text as last from posts where campaign_id = ${id}`;
+  let day = last && last >= from ? last : null;
+  let i = 0;
+  for (const b of books) {
+    const offset = day ? every * (i + 1) : every * i;
+    const quote = b.description_sl ? `»${teaser(b.description_sl, 160)}« – Izar\n\n` : "";
+    const left = b.stock === 1 ? "Na polici je le še en izvod." : `Na polici: ${b.stock} izvodov.`;
+    const text = `${b.author}: ${b.title}\n\n${quote}${euro(b.price_cents, "sl")} · ${left} Poljanska 11 ali na spletu (povezava v profilu).`;
+    await sql`insert into posts (day, channel, text, product_id, campaign_id) values (${day || from}::date + ${offset}::int, ${i % 3 === 2 ? "Facebook" : "Instagram"}, ${text}, ${b.id}, ${id})`;
+    i++;
+  }
+}
+export async function deleteCampaign(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  await sql`delete from posts where campaign_id = ${id} and status = 'idea'`;
+  await sql`delete from campaigns where id = ${id}`;
+  done("/admin/marketing", "/admin");
 }

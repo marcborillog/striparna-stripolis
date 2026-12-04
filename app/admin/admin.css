@@ -85,3 +85,12 @@ textarea.mail { font: 13px/1.5 ui-monospace, Menlo, monospace; min-height: 180px
   .tbl.stack td.thumb { grid-row: span 4; }
   .tbl.stack td.num { text-align: left; }
 }
+
+/* till */
+.till { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.tcard { display: grid; grid-template-columns: 56px 1fr; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 10px; align-items: start; }
+.tcard .thumb { width: 56px; }
+.tcard .tinfo { display: grid; gap: 2px; font-size: 14px; }
+.tcard.out { opacity: .55; }
+b.out { color: var(--red); }
+.sbtn[disabled] { opacity: .4; cursor: default; }

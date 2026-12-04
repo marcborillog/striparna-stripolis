@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import "../site.css";
+import "./base.css";
 import "./admin.css";
 
 export const metadata = { title: "Stripolis · admin", robots: { index: false, follow: false } };

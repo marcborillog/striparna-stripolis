@@ -13,7 +13,7 @@ export default async function Orders() {
   const orders = await sql<(Order & { when: string; items: { title: string; qty: number }[] })[]>`
     select o.*, to_char(o.created_at at time zone 'Europe/Ljubljana', 'DD. MM. HH24:MI') as when,
       coalesce((select json_agg(json_build_object('title', title, 'qty', qty)) from order_items where order_id = o.id), '[]') as items
-    from orders o order by (status in ('done','cancelled')), id desc limit 200`;
+    from orders o where channel = 'web' order by (status in ('done','cancelled')), id desc limit 200`;
   const next: Record<string, "ready" | "done" | undefined> = { new: "ready", paid: "ready", ready: "done" };
   return (
     <AdminShell active="orders">

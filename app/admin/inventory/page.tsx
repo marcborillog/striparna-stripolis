@@ -26,7 +26,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
     <AdminShell active="inventory">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
         <div><h1>{a.title}</h1><p className="lead">{a.hint}</p></div>
-        <Link className="btn" href="/admin/inventory/new">+ {a.add}</Link>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link className="sbtn" href="/admin/inventory/count">{lang === "sl" ? "Inventura" : "Stock count"}</Link><Link className="btn" href="/admin/inventory/new">+ {a.add}</Link></div>
       </div>
       <form style={{ display: "flex", gap: 8, margin: "4px 0 18px", flexWrap: "wrap" }}>
         <input className="ainput" name="q" defaultValue={q} placeholder={a.search} style={{ maxWidth: 360 }} />

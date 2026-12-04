@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { dict } from "@/lib/i18n";
 import { getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
+import { SHOP, SITE_URL } from "@/lib/site";
 import { Header, Footer } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
 import { ProductCard, teaser } from "@/components/ProductCard";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
   const t = dict(lang === "en" ? "en" : "sl");
-  return { title: `Striparna Stripolis · ${t.heroKicker}`, description: t.heroText, alternates: { languages: { sl: "/sl", en: "/en" } } };
+  return { title: { absolute: `Striparna Stripolis · ${t.heroKicker}` }, description: t.heroText, alternates: { canonical: `/${lang}`, languages: { sl: "/sl", en: "/en" } } };
 }
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
@@ -34,6 +35,13 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   return (
     <>
       <Header lang={lang} path="" state={state} announcement={announcement} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org", "@type": "BookStore", name: SHOP.name, url: `${SITE_URL}/${lang}`, image: `${SITE_URL}/img/police.jpg`,
+        telephone: SHOP.phone, email: SHOP.email, sameAs: [SHOP.instagram, SHOP.facebook],
+        address: { "@type": "PostalAddress", streetAddress: SHOP.street, addressLocality: SHOP.city, postalCode: SHOP.zip, addressCountry: "SI" },
+        openingHoursSpecification: hours.filter(h => h.is_open).map(h => ({ "@type": "OpeningHoursSpecification",
+          dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][h.dow], opens: h.opens, closes: h.closes })),
+      }) }} />
       <main>
         <section className="hero">
           <div className="wrap">

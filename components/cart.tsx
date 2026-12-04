@@ -21,9 +21,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     count: items.reduce((s, i) => s + i.qty, 0),
     add: p => {
       const found = items.find(i => i.id === p.id);
-      save(found ? items.map(i => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i)) : [...items, { ...p, qty: 1 }]);
+      if (p.max <= 0) return;
+      save(found ? items.map(i => (i.id === p.id ? { ...i, max: p.max, qty: Math.min(i.qty + 1, p.max) } : i)) : [...items, { ...p, qty: 1 }]);
     },
-    setQty: (id, q) => save(items.map(i => (i.id === id ? { ...i, qty: q } : i)).filter(i => i.qty > 0)),
+    setQty: (id, q) => save(items.map(i => (i.id === id ? { ...i, qty: Math.min(q, i.max || q) } : i)).filter(i => i.qty > 0)),
     clear: () => save([]),
   };
   return <Ctx.Provider value={cart}>{children}</Ctx.Provider>;

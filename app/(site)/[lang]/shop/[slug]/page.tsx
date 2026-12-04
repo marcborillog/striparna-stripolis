@@ -9,6 +9,8 @@ import { Header, Footer } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
 import { ProductCard } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
+import { RequestForm } from "@/components/forms";
+import { SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang, slug } = await params;
   const p = await getProduct(slug);
   if (!p) return {};
-  return { title: `${p.title} · ${p.author} · Striparna Stripolis`, description: (lang === "en" ? p.description_en : p.description_sl).slice(0, 160), openGraph: { images: p.image_url ? [p.image_url] : [] } };
+  return { title: `${p.title} · ${p.author}`, description: (lang === "en" ? p.description_en : p.description_sl).slice(0, 160), alternates: { canonical: `/${lang}/shop/${p.slug}`, languages: { sl: `/sl/shop/${p.slug}`, en: `/en/shop/${p.slug}` } }, openGraph: { images: p.image_url ? [p.image_url] : [] } };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
@@ -31,6 +33,12 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   return (
     <>
       <Header lang={lang} path={`/shop/${p.slug}`} state={state} announcement={announcement} active="shop" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org", "@type": "Book", name: p.title, author: p.author, image: p.image_url || undefined, description: text.slice(0, 300),
+        inLanguage: p.lang === "sl" ? "sl" : p.lang === "en" ? "en" : undefined,
+        offers: { "@type": "Offer", price: (p.price_cents / 100).toFixed(2), priceCurrency: "EUR", url: `${SITE_URL}/${lang}/shop/${p.slug}`,
+          availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" },
+      }) }} />
       <main className="band">
         <div className="wrap">
           <p><Link className="link-arrow" href={`/${lang}/shop`}>← {t.back}</Link></p>
@@ -41,12 +49,18 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
               <h1>{p.title}</h1>
               <div className="facts">
                 <span>{t.edition}: <b>{t.langNames[p.lang] || p.lang}</b></span>
-                <span>{p.stock > 1 ? <b>● {t.inStock}</b> : p.stock === 1 ? <b>● {t.lastCopy}</b> : t.outOfStock}</span>
+                <span>{p.stock > 1 ? <b>● {t.inStockN(p.stock)}</b> : p.stock === 1 ? <b>● {t.lastCopy}</b> : <b>{t.soldOut}</b>}</span>
               </div>
               <div className="buy">
                 <span className="price">{euro(p.price_cents, lang)}</span>
-                <AddToCart label={t.add} added={t.added} product={{ id: p.id, slug: p.slug, title: p.title, author: p.author, price_cents: p.price_cents, image_url: p.image_url, max: Math.max(p.stock, 5) }} />
+                {p.stock > 0 && <AddToCart label={t.add} added={t.added} product={{ id: p.id, slug: p.slug, title: p.title, author: p.author, price_cents: p.price_cents, image_url: p.image_url, max: p.stock }} />}
               </div>
+              {p.stock <= 0 && (
+                <div style={{ marginBottom: 24 }}>
+                  <p>{t.orderIt}</p>
+                  <RequestForm what={`${p.author}: ${p.title}`} t={{ what: t.requestWhat, contact: t.requestContact, send: t.requestSend, ok: t.requestOk }} />
+                </div>
+              )}
               {text && (
                 <div className="izar">
                   <div className="label">{t.fromIzar}:</div>

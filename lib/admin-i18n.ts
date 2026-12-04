@@ -2,7 +2,7 @@ import type { Lang } from "./types";
 
 const sl = {
   title: "Štacuna",
-  nav: { home: "Pregled", inventory: "Zaloga", supply: "Dobava", orders: "Naročila", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
+  nav: { home: "Pregled", till: "Blagajna", inventory: "Zaloga", supply: "Dobava", orders: "Naročila", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
   login: { title: "Prijava v štacuno", password: "Geslo", go: "Vstopi", wrong: "Napačno geslo." },
   hi: (n: string) => (n ? `Živjo, ${n}.` : "Živjo."),
   next: "Naslednji korak",
@@ -68,7 +68,7 @@ type AD = typeof sl;
 
 const en: AD = {
   title: "Shop",
-  nav: { home: "Overview", inventory: "Inventory", supply: "Restock", orders: "Orders", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
+  nav: { home: "Overview", till: "Till", inventory: "Inventory", supply: "Restock", orders: "Orders", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
   login: { title: "Shop login", password: "Password", go: "Enter", wrong: "Wrong password." },
   hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."),
   next: "Next step",

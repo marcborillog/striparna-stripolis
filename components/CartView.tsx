@@ -32,6 +32,7 @@ export function CartView({ lang, t, stripe }: { lang: "sl" | "en"; t: Record<str
     }).then(r => r.json()).catch(() => ({ error: "network" }));
     if (res.url) { window.location.href = res.url; return; }
     if (res.id) { clear(); router.push(`/${lang}/thanks?order=${res.id}`); return; }
+    if (res.stock) setQty(res.stock.id, res.stock.left);
     setBusy(false);
     setError(res.error || "error");
   }

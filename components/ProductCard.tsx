@@ -14,7 +14,7 @@ export function ProductCard({ p, lang }: { p: Product; lang: Lang }) {
         <div className="ttl">{p.title}</div>
       </div>
       <div className="row">
-        <span className="stock-note">{p.stock <= 0 ? "↻" : p.stock === 1 ? t.lastCopy : ""}</span>
+        <span className="stock-note">{p.stock <= 0 ? t.soldOut : p.stock === 1 ? t.lastCopy : p.stock <= 3 ? t.fewLeft(p.stock) : ""}</span>
         <span className="price">{euro(p.price_cents, lang)}</span>
       </div>
     </Link>

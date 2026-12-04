@@ -28,6 +28,13 @@ export async function POST(req: Request) {
     .map((w: { id: number; qty: number }) => ({ ...w, p: products.find(p => p.id === w.id) }))
     .filter((l: { p?: Product }) => l.p) as { id: number; qty: number; p: Product }[];
   if (!lines.length) return NextResponse.json({ error: "empty cart" }, { status: 400 });
+  const short = lines.find(l => l.qty > l.p.stock);
+  if (short) {
+    const msg = lang === "sl"
+      ? (short.p.stock ? `Od naslova »${short.p.title}« imamo le še ${short.p.stock}.` : `»${short.p.title}« je medtem pošel.`)
+      : (short.p.stock ? `We only have ${short.p.stock} of “${short.p.title}” left.` : `“${short.p.title}” has just sold out.`);
+    return NextResponse.json({ error: msg, stock: { id: short.p.id, left: short.p.stock } }, { status: 409 });
+  }
 
   const total = lines.reduce((s, l) => s + l.p.price_cents * l.qty, 0) + (shipping === "post" ? SHIP : 0);
   const stripeKey = process.env.STRIPE_SECRET_KEY;

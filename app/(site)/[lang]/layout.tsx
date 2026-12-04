@@ -2,7 +2,22 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { isLang } from "@/lib/i18n";
 import { CartProvider } from "@/components/cart";
+import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/site";
 import "../../site.css";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  const sl = lang !== "en";
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: sl ? "Striparna Stripolis · stripi v Ljubljani" : "Striparna Stripolis · comic shop in Ljubljana", template: "%s · Striparna Stripolis" },
+    description: sl
+      ? "Štacuna s stripi na Poljanski 11 v Ljubljani. Stripe izbira Izar Lunaček, risar in festivalski organizator. Slovenski in angleški stripi, podpisane izdaje, spletna trgovina."
+      : "Comic shop at Poljanska 11, Ljubljana. Every book picked by cartoonist Izar Lunaček. Slovenian and English comics, signed editions, online shop.",
+    openGraph: { siteName: "Striparna Stripolis", locale: sl ? "sl_SI" : "en_GB", type: "website", images: ["/img/police.jpg"] },
+  };
+}
 
 
 export default async function SiteLayout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {

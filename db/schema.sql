@@ -116,3 +116,15 @@ create table if not exists settings (
   key text primary key,
   value jsonb not null
 );
+
+-- Dec 2026: in-shop sales, marketing campaigns
+alter table orders add column if not exists channel text not null default 'web';   -- web | shop
+create table if not exists campaigns (
+  id serial primary key,
+  name text not null,
+  goal text not null default '',
+  starts date not null default current_date,
+  ends date,
+  created_at timestamptz not null default now()
+);
+alter table posts add column if not exists campaign_id int references campaigns(id) on delete set null;
