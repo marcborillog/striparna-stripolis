@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
-import { COOKIE, makeSession, passwordMatches, verifySession } from "@/lib/auth";
+import { COOKIE, isAdmin, makeSession, passwordMatches, verifySession } from "@/lib/auth";
 import { euro, nowInLjubljana } from "@/lib/format";
 import { teaser } from "@/components/ProductCard";
 
@@ -17,8 +17,9 @@ const done = (...paths: string[]) => { for (const p of paths) revalidatePath(p);
 
 /* ---------- session ---------- */
 export async function login(_: { error?: string }, f: FormData): Promise<{ error?: string }> {
-  if (!passwordMatches(s(f, "password", 200))) return { error: "wrong" };
-  const { value, maxAge } = await makeSession();
+  const user = s(f, "user", 20);
+  if (!isAdmin(user) || !passwordMatches(user, s(f, "password", 200))) return { error: "wrong" };
+  const { value, maxAge } = await makeSession(user);
   (await cookies()).set(COOKIE, value, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge, path: "/" });
   redirect("/admin");
 }

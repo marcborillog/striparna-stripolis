@@ -3,7 +3,7 @@ import { sql } from "@/lib/db";
 import { adict } from "@/lib/admin-i18n";
 import { addDaysISO, dowOfISO, euro, nowInLjubljana } from "@/lib/format";
 import { getClosures, getHours } from "@/lib/data";
-import { AdminShell, adminLang } from "@/components/AdminShell";
+import { AdminShell, adminLang, adminUser } from "@/components/AdminShell";
 import { addClosure, removeClosure } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ export default async function Dashboard() {
 
   return (
     <AdminShell active="">
-      <h1>{a.hi(todayH?.is_open && !closedToday ? todayH.staff : "")}</h1>
+      <h1>{a.hi((await adminUser()) || "")}</h1>
       <div className="next">
         <span className="label">{a.next}</span>
         <span className="txt">{next ? next[0] : a.nothing}</span>

@@ -25,7 +25,7 @@ Next.js 15 (App Router, server actions), PostgreSQL via `postgres`, optional Str
 ## Run locally
 
 ```bash
-cp .env.example .env.local   # fill in DATABASE_URL and ADMIN_PASSWORD
+cp .env.example .env.local   # fill in DATABASE_URL and the admin passwords
 npm install
 npm run db:setup             # creates tables, loads the catalogue on an empty database
 npm run dev
@@ -37,7 +37,7 @@ Open http://localhost:3000 (redirects to `/sl` or `/en`) and http://localhost:30
 
 1. Import the repository in Vercel.
 2. In the project's **Storage** tab, add a Neon Postgres database. It sets `DATABASE_URL`.
-3. Add environment variables `ADMIN_PASSWORD` (long, random) and `SESSION_SECRET` (any long random string), and `SITE_URL` (e.g. `https://striparnastripolis.com`).
+3. Add environment variables `ADMIN_PASSWORD_IZAR` and `ADMIN_PASSWORD_MARC` (one per person; the login asks who you are) and `SESSION_SECRET` (any long random string), and `SITE_URL` (e.g. `https://striparnastripolis.com`).
 4. Deploy. The build runs `db:setup` first, which creates the tables and loads the catalogue the first time.
 
 ### Online payments (optional)
@@ -50,7 +50,7 @@ Without Stripe keys, checkout records the order as "pay on pickup / bank transfe
 2. Vercel → project `striparna-stripolis` → Settings → Domains → add the domain and follow the DNS steps it shows.
 3. Settings → Environment Variables (Production):
    - `SITE_URL` = `https://<the domain>` (used for the sitemap, Google data and Stripe return links)
-   - `ADMIN_PASSWORD`, `SESSION_SECRET` (already set on preview; set them for Production too)
+   - `ADMIN_PASSWORD_IZAR`, `ADMIN_PASSWORD_MARC`, `SESSION_SECRET` (already set on preview; set them for Production too)
    - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` when Stripe is ready. Webhook URL: `https://<the domain>/api/stripe`, event `checkout.session.completed`.
 4. Deploy to production: `vercel deploy --prod` (or merge to `main` once GitHub is connected to Vercel).
 5. Google Search Console: add the domain and submit `https://<the domain>/sitemap.xml`. Update the Google Business profile with the new website and hours.

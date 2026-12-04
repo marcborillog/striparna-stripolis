@@ -1,4 +1,4 @@
-// Minimal admin session: a signed cookie holding an expiry time.
+// Minimal admin session: a signed cookie holding who logged in and an expiry time.
 // Works in both the Node runtime and the middleware (Web Crypto only).
 export const COOKIE = "stripolis_admin";
 const DAYS = 30;
@@ -12,24 +12,30 @@ async function sign(value: string) {
   return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function makeSession() {
+/** People who can log in. Each has a password in Vercel: ADMIN_PASSWORD_IZAR, ADMIN_PASSWORD_MARC. */
+export const ADMINS = ["Izar", "Marc"] as const;
+export type Admin = (typeof ADMINS)[number];
+export const isAdmin = (x: string): x is Admin => (ADMINS as readonly string[]).includes(x);
+
+export async function makeSession(user: Admin) {
   const exp = String(Date.now() + DAYS * 864e5);
-  return { value: `${exp}.${await sign(exp)}`, maxAge: DAYS * 86400 };
+  return { value: `${user}.${exp}.${await sign(`${user}.${exp}`)}`, maxAge: DAYS * 86400 };
 }
 
-export async function verifySession(cookie?: string) {
-  if (!cookie) return false;
-  const [exp, sig] = cookie.split(".");
-  if (!exp || !sig || Number(exp) < Date.now()) return false;
-  const good = await sign(exp);
-  if (good.length !== sig.length) return false;
+/** Returns who is logged in, or null. */
+export async function verifySession(cookie?: string): Promise<Admin | null> {
+  if (!cookie) return null;
+  const [user, exp, sig] = cookie.split(".");
+  if (!user || !exp || !sig || !isAdmin(user) || Number(exp) < Date.now()) return null;
+  const good = await sign(`${user}.${exp}`);
+  if (good.length !== sig.length) return null;
   let diff = 0;
   for (let i = 0; i < good.length; i++) diff |= good.charCodeAt(i) ^ sig.charCodeAt(i);
-  return diff === 0;
+  return diff === 0 ? user : null;
 }
 
-export function passwordMatches(given: string) {
-  const want = process.env.ADMIN_PASSWORD || "";
+export function passwordMatches(user: Admin, given: string) {
+  const want = (user === "Izar" ? process.env.ADMIN_PASSWORD_IZAR : process.env.ADMIN_PASSWORD_MARC || process.env.ADMIN_PASSWORD) || "";
   if (!want || given.length !== want.length) return false;
   let diff = 0;
   for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ given.charCodeAt(i);

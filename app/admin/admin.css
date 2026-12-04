@@ -94,3 +94,6 @@ textarea.mail { font: 13px/1.5 ui-monospace, Menlo, monospace; min-height: 180px
 .tcard.out { opacity: .55; }
 b.out { color: var(--red); }
 .sbtn[disabled] { opacity: .4; cursor: default; }
+
+.who-pick { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 16px; cursor: pointer; font-weight: 600; }
+.who-pick:has(input:checked) { border-color: var(--strong); background: var(--tint); }
