@@ -44,6 +44,12 @@ export const featured = [
   { slug: "deena-mohamed-shubeik-lubeik",
     sl: "V Kairu se želje prodajajo v steklenicah, in bolj ko so drage, bolje delujejo. Trije ljudje in tri želje. Ena najboljših knjig zadnjih let, prevedena iz arabščine.",
     en: "In Cairo wishes are sold in bottles, and the pricier they are, the better they work. Three people, three wishes. One of the best books of recent years, translated from Arabic." },
+  { slug: "katsuhiro-otomo-akira-vol-1",
+    sl: "Neo-Tokio, 2019, po tretji svetovni vojni: motoristična tolpa, vladni eksperimenti in fant, ki dobi preveč moči. Manga, ki je Zahodu pokazala, kaj zmore strip. Imamo zvezke 1, 2, 3 in 5.",
+    en: "Neo-Tokyo, 2019, after World War III: a biker gang, secret government experiments and a boy who gets far too much power. The manga that showed the West what comics can do. We have volumes 1, 2, 3 and 5." },
+  { slug: "junji-ito-uzumaki-3-in-1-deluxe-edition",
+    sl: "Mestece, ki ga obsedejo spirale. Sliši se smešno, dokler ne obrnete strani. Junji Ito je mojster grozljivke in to je njegova najbolj znana knjiga, vse v enem zvezku.",
+    en: "A small town becomes obsessed with spirals. It sounds silly until you turn the page. Junji Ito is the master of horror manga and this is his best-known book, complete in one volume." },
 ];
 // The comic shown peeking out of the Christmas mystery box
 export const BOX_PEEK = "tom-gauld-mooncop";

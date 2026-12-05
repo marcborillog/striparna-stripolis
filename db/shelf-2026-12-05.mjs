@@ -69,3 +69,21 @@ export const shelf1 = [
 ];
 // Titles already in the catalogue that are on the shelf in these photos (slug → copies)
 export const shelf1Existing = { "guy-delisle-jerusalem": 1, "guy-delisle-factory-summers": 1, "tom-gauld-mooncop": 1, "mike-mignola-hellboy-strange-places": 1, "jeff-smith-bone-the-complete-saga": 1, "james-kochalka-american-elf": 1 };
+
+// Batch 1b: corrections from a second look at the same photos (manga shelf + one missed title).
+export const shelf1b = [
+  ["Rita Fürstenau", "Old Songs, New Songs", 20, "en", 1],
+  ["Katsuhiro Otomo", "Akira, Vol. 1", 29.99, "en", 1],
+  ["Katsuhiro Otomo", "Akira, Vol. 2", 29.99, "en", 1],
+  ["Katsuhiro Otomo", "Akira, Vol. 3", 29.99, "en", 1],
+  ["Katsuhiro Otomo", "Akira, Vol. 5", 29.99, "en", 1],
+  ["Osamu Tezuka", "Buddha, Vol. 1: Kapilavastu", 14.95, "en", 1],
+  ["Osamu Tezuka", "Buddha, Vol. 2: The Four Encounters", 14.95, "en", 1],
+  ["Osamu Tezuka", "Buddha, Vol. 3: Devadatta", 14.95, "en", 1],
+  ["Taiyo Matsumoto", "Tokyo These Days, Vol. 1", 19.99, "en", 1],
+  ["", "Second Hand Love", 19.99, "en", 1],
+  ["Keiji Nakazawa", "Barefoot Gen, Vol. 2: The Day After", 14.95, "en", 1],
+  ["Gengoroh Tagame", "My Brother's Husband, Vol. 1", 24.95, "en", 1],
+  ["Kazuo Koike, Goseki Kojima", "Lone Wolf and Cub Omnibus, Vol. 1", 19.99, "en", 1],
+  ["Junji Ito", "Uzumaki (3-in-1 Deluxe Edition)", 24.99, "en", 1],
+];

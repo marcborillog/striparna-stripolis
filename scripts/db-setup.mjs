@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 import { catalog } from "../db/catalog.mjs";
-import { shelf1, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
+import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
@@ -193,6 +193,7 @@ if (n > 0) {
   await once("migration:mystery-box-2026-12-05", addMysteryBox);
   await once("migration:shelf-photos-1-2026-12-05", () => addShelf(shelf1, shelf1Existing));
   await once("migration:featured-2026-12-05", applyFeatured);
+  await once("migration:shelf-photos-1b-2026-12-05", async () => { await addShelf(shelf1b, {}); await applyFeatured(); });
   await linkCovers();
   await once("migration:team-picks-2026-12-05", async () => {
     await sql`update products set description_sl = ${BOX_SL}, description_en = ${BOX_EN} where slug = 'skrivnostna-skatla-bozic'`;
@@ -249,7 +250,8 @@ console.log("Hours, suppliers, tasks and announcement loaded.");
 await applyShelf();
 await addMysteryBox();
 await addShelf(shelf1, shelf1Existing);
+await addShelf(shelf1b, {});
 await applyFeatured();
 await linkCovers();
-for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04", "migration:mystery-box-2026-12-05", "migration:team-picks-2026-12-05", "migration:shelf-photos-1-2026-12-05", "migration:featured-2026-12-05"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
+for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04", "migration:mystery-box-2026-12-05", "migration:team-picks-2026-12-05", "migration:shelf-photos-1-2026-12-05", "migration:featured-2026-12-05", "migration:shelf-photos-1b-2026-12-05"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
 await sql.end();
