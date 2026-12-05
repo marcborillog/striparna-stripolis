@@ -154,6 +154,23 @@ async function linkCovers() {
 }
 
 // Loads a prepared post calendar (db/campaigns/*.json: day, channel, format, idea, books) as a campaign
+// Replaces the posts of an existing campaign with a new calendar file (keeps the campaign itself).
+async function replaceCampaignPosts(name, file) {
+  const [c] = await sql`select id from campaigns where name = ${name} order by id limit 1`;
+  if (!c) return importCampaign(name, "Sell what is on the shelf as Christmas gifts.", file);
+  const rows = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../db/campaigns", file), "utf8"));
+  await sql`delete from posts where campaign_id = ${c.id}`;
+  for (const r of rows) {
+    const first = String(r.books || "").split(";")[0].trim();
+    const [p] = first ? await sql`select id from products where title ilike ${first} limit 1` : [];
+    const text = [r.format ? `${r.format}: ${r.idea}` : r.idea, r.books ? `Books: ${r.books}` : ""].filter(Boolean).join("\n");
+    await sql`insert into posts (day, channel, text, product_id, campaign_id) values (${r.day}, ${String(r.channel || "Instagram").slice(0, 30)}, ${text}, ${p?.id ?? null}, ${c.id})`;
+  }
+  const days = rows.map(r => r.day).sort();
+  await sql`update campaigns set starts = ${days[0]}, ends = ${days.at(-1)}, goal = ${"Sell the featured titles on the shelf as Christmas gifts (7–31 Dec)."} where id = ${c.id}`;
+  console.log(`Campaign ${name}: ${rows.length} posts (rebuilt).`);
+}
+
 async function importCampaign(name, goal, file) {
   const rows = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../db/campaigns", file), "utf8"));
   const days = rows.map(r => r.day).sort();
@@ -199,6 +216,7 @@ if (n > 0) {
     await sql`update products set description_sl = ${BOX_SL}, description_en = ${BOX_EN} where slug = 'skrivnostna-skatla-bozic'`;
   });
   await once("migration:campaign-bozic-2026", () => importCampaign("Christmas 2026 (Božič)", "Sell what is on the shelf as Christmas gifts (4–31 Dec).", "bozic-2026.json"));
+  await once("migration:campaign-bozic-2026-v2", () => replaceCampaignPosts("Christmas 2026 (Božič)", "bozic-2026-v2.json"));
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();
   process.exit(0);
@@ -227,8 +245,8 @@ for (const p of catalog) {
     values (${slug}, ${p.author}, ${p.title}, ${Math.round(p.price * 100)}, ${p.lang}, ${p.kind}, ${p.badge}, ${p.sl}, ${p.en}, ${p.img}, 1, 1, ${supplier}, true, ${featured.has(p.title)})`;
 }
 console.log(`Loaded ${catalog.length} products.`);
-await importCampaign("Christmas 2026 (Božič)", "Sell what is on the shelf as Christmas gifts (4–31 Dec).", "bozic-2026.json");
-await sql`insert into settings values ('migration:campaign-bozic-2026', 'true') on conflict do nothing`;
+await importCampaign("Christmas 2026 (Božič)", "Sell the featured titles on the shelf as Christmas gifts (7–31 Dec).", "bozic-2026-v2.json");
+for (const k of ["migration:campaign-bozic-2026", "migration:campaign-bozic-2026-v2"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
 
 // Opening hours (Dec 2026): Mon–Fri 9–15, Saturday 10–18.
 const hrs = [[0, true, "09:00", "15:00", "Izar"], [1, true, "09:00", "15:00", "Izar"], [2, true, "09:00", "15:00", "Izar"], [3, true, "09:00", "15:00", "Izar"], [4, true, "09:00", "15:00", "Izar"], [5, true, "10:00", "18:00", "Marc"], [6, false, "10:00", "18:00", ""]];
