@@ -10,7 +10,6 @@ import { teaser } from "@/components/ProductCard";
 import { BookCard } from "@/components/BookCard";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
-import { Reveal } from "@/components/Reveal";
 import { MysteryBox } from "@/components/MysteryBox";
 
 export const dynamic = "force-dynamic";
@@ -75,7 +74,12 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <Reveal label={<span className="eyebrow">{t.manifestoLabel}</span>} parts={t.manifesto} />
+        <section className="space">
+          <figure>
+            <img src="/img/tienda-espacio.jpg" alt={lang === "sl" ? "Notranjost Striparne Stripolis na Poljanski 11" : "Inside Striparna Stripolis at Poljanska 11"} loading="lazy" />
+            <figcaption className="wrap"><span className="eyebrow">{t.locLabel}</span><b>Poljanska 11, Ljubljana</b></figcaption>
+          </figure>
+        </section>
 
         <section className="band">
           <div className="wrap">

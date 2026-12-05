@@ -100,13 +100,15 @@ async function translateToEnglish() {
   console.log("Admin data translated to English.");
 }
 
+const BOX_SL = "Rjava škatla s stripom, ki ga s police izbere naša ekipa. Kateri, izveste šele, ko jo odprete. V opombo napišite, za koga je (starost, kaj rad bere, slovensko ali angleško), in poskrbimo, da bo zadetek. Zraven je kartica z našim zapisom.";
+const BOX_EN = "A plain brown box with a comic from our shelves, picked by our team. You only find out which one when you open it. In the note, tell us who it's for (age, what they like, Slovenian or English) and we'll make it a hit. Comes with a card with our note.";
 // Christmas mystery box (Marc, 5 Dec 2026): reservable like everything else; price editable in Inventory.
 async function addMysteryBox() {
   const [own] = await sql`select id from suppliers where name ilike 'Stripolis%' order by id limit 1`;
   await sql`insert into products (slug, author, title, price_cents, lang, kind, badge, description_sl, description_en, image_url, stock, min_stock, supplier_id, online, featured)
     values ('skrivnostna-skatla-bozic', 'Stripolis', 'Skrivnostna škatla (Božič)', 2000, '-', 'merch', 'new',
-      ${"Rjava škatla s stripom, ki ga s police izbere Izar. Kateri, izveste šele, ko jo odprete. V opombo napišite, za koga je (starost, kaj rad bere, slovensko ali angleško), in poskrbimo, da bo zadetek. Zraven je kartica z Izarjevim zapisom."},
-      ${"A plain brown box with a comic from our shelves, picked by Izar. You only find out which one when you open it. In the note, tell us who it's for (age, what they like, Slovenian or English) and we'll make it a hit. Comes with a card with Izar's note."},
+      ${BOX_SL},
+      ${BOX_EN},
       '', 15, 0, ${own?.id ?? null}, true, true)
     on conflict (slug) do nothing`;
   console.log("Added the mystery box.");
@@ -150,6 +152,9 @@ if (n > 0) {
   await once("migration:shelf-2026-12-04", applyShelf);
   await once("migration:english-admin-2026-12-04", translateToEnglish);
   await once("migration:mystery-box-2026-12-05", addMysteryBox);
+  await once("migration:team-picks-2026-12-05", async () => {
+    await sql`update products set description_sl = ${BOX_SL}, description_en = ${BOX_EN} where slug = 'skrivnostna-skatla-bozic'`;
+  });
   await once("migration:campaign-bozic-2026", () => importCampaign("Christmas 2026 (Božič)", "Sell what is on the shelf as Christmas gifts (4–31 Dec).", "bozic-2026.json"));
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();
@@ -201,5 +206,5 @@ await sql`insert into settings values ('announcement', ${sql.json({ sl: "Novo: o
 console.log("Hours, suppliers, tasks and announcement loaded.");
 await applyShelf();
 await addMysteryBox();
-for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04", "migration:mystery-box-2026-12-05"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
+for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04", "migration:mystery-box-2026-12-05", "migration:team-picks-2026-12-05"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
 await sql.end();

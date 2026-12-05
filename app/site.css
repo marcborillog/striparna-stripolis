@@ -387,3 +387,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .mbox-note { position: static; order: 3; font-size: 19px; max-width: 16em; margin: 14px 0 0; translate: none; }
 }
 @media (prefers-reduced-motion: reduce) { .mbox { height: auto; } .mbox-pin { position: static; height: auto; padding-block: 80px; } }
+
+/* full-width photo of the shop under the hero */
+.space figure { margin: 0; position: relative; }
+.space img { display: block; width: 100%; height: clamp(320px, 62vh, 720px); object-fit: cover; filter: saturate(.92) sepia(.06); }
+.space figcaption { position: absolute; left: 0; right: 0; bottom: clamp(16px, 3vw, 36px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.space figcaption b { background: var(--paper); color: var(--ink); font: 400 clamp(26px, 3vw, 40px)/1 var(--display); letter-spacing: .03em; text-transform: uppercase; padding: 10px 14px 6px; }
