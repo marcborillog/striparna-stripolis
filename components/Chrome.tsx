@@ -1,0 +1,87 @@
+import Link from "next/link";
+import type { Lang } from "@/lib/types";
+import { dict } from "@/lib/i18n";
+import { LogoMark } from "./Logo";
+import { CartCount } from "./cart";
+import { NewsletterForm } from "./forms";
+import type { OpenState } from "@/lib/data";
+import type { Hours } from "@/lib/types";
+
+export function statusText(lang: Lang, s: OpenState) {
+  const t = dict(lang);
+  if (s.open) return t.openNow(s.until!);
+  if (s.next) {
+    const day = s.next.offset === 0 ? t.today : s.next.offset === 1 ? t.tomorrow : t.days[s.next.dow].toLowerCase();
+    return `${t.closedNow} · ${t.opensAt(day, s.next.opens)}`;
+  }
+  return t.closedNow;
+}
+
+export function Header({ lang, path, state, announcement, active }: { lang: Lang; path: string; state: OpenState; announcement: string; active?: string }) {
+  const t = dict(lang);
+  return (
+    <>
+      <div className="topbar">
+        <div className="wrap">
+          <span><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)} · Poljanska 11</span>
+          {announcement && <span className="ann">{announcement}</span>}
+        </div>
+      </div>
+      <header className="header">
+        <div className="wrap">
+          <Link href={`/${lang}`} className="brand" aria-label="Striparna Stripolis">
+            <LogoMark />
+            <span><b>Stripolis</b><span>Striparna · Ljubljana</span></span>
+          </Link>
+          <nav className="nav" aria-label="Main">
+            <Link href={`/${lang}/shop`} aria-current={active === "shop" ? "page" : undefined}>{t.nav.shop}</Link>
+            <Link href={`/${lang}/about`} aria-current={active === "about" ? "page" : undefined}>{t.nav.about}</Link>
+            <Link href={`/${lang}/visit`} aria-current={active === "visit" ? "page" : undefined}>{t.nav.visit}</Link>
+            <Link href={`/${lang}/cart`} className="cart">{t.nav.cart}<CartCount /></Link>
+            <span className="langs">
+              <Link href={`/sl${path}`} aria-current={lang === "sl" ? "true" : undefined} hrefLang="sl">SL</Link>
+              <Link href={`/en${path}`} aria-current={lang === "en" ? "true" : undefined} hrefLang="en">EN</Link>
+            </span>
+          </nav>
+        </div>
+      </header>
+    </>
+  );
+}
+
+export function Footer({ lang, hours }: { lang: Lang; hours: Hours[] }) {
+  const t = dict(lang);
+  return (
+    <footer className="footer">
+      <div className="wrap">
+        <div className="cols">
+          <div>
+            <h3>Striparna Stripolis</h3>
+            <p>{t.address}</p>
+            <p><a href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions} →</a></p>
+          </div>
+          <div>
+            <h3>{t.hoursTitle}</h3>
+            {hours.map(h => (
+              <p key={h.dow}>{t.daysShort[h.dow]} {h.is_open ? `${h.opens}–${h.closes}` : t.closed}</p>
+            ))}
+          </div>
+          <div>
+            <h3>{t.contact}</h3>
+            <p>041 971 641</p>
+            <p><a href="mailto:stripolislovenija@gmail.com">stripolislovenija@gmail.com</a></p>
+            <p><a href="https://www.instagram.com/stripolisstacuna">Instagram</a> · <a href="https://www.facebook.com/striparna/">Facebook</a></p>
+          </div>
+          <div>
+            <h3>{t.newsletterTitle}</h3>
+            <NewsletterForm lang={lang} t={{ email: t.email, send: t.newsletterSend, ok: t.newsletterOk }} />
+          </div>
+        </div>
+        <div className="base">
+          <span>{t.footerNote}</span>
+          <span>Poljanska 11 · Ljubljana</span>
+        </div>
+      </div>
+    </footer>
+  );
+}

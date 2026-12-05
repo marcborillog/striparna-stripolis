@@ -1,0 +1,139 @@
+-- Striparna Stripolis database. Safe to run more than once.
+
+create table if not exists suppliers (
+  id serial primary key,
+  name text not null,
+  email text not null default '',
+  phone text not null default '',
+  notes text not null default '',
+  lead_days int not null default 14,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists products (
+  id serial primary key,
+  slug text not null unique,
+  author text not null default '',
+  title text not null,
+  price_cents int not null,
+  lang text not null default 'en',          -- edition language: sl | en | -
+  kind text not null default 'comic',       -- comic | kids | merch
+  badge text not null default '',           -- new | signed | award | nominee | set
+  description_sl text not null default '',
+  description_en text not null default '',
+  image_url text not null default '',
+  stock int not null default 0,
+  min_stock int not null default 1,
+  supplier_id int references suppliers(id) on delete set null,
+  online boolean not null default true,
+  featured boolean not null default false,
+  on_order int not null default 0,          -- copies ordered from supplier, not yet received
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists orders (
+  id serial primary key,
+  created_at timestamptz not null default now(),
+  name text not null,
+  email text not null,
+  phone text not null default '',
+  lang text not null default 'sl',
+  shipping text not null default 'pickup',  -- pickup | post
+  address text not null default '',
+  note text not null default '',
+  payment text not null default 'later',    -- later | stripe
+  status text not null default 'new',       -- pending_payment | new | paid | ready | done | cancelled
+  total_cents int not null default 0,
+  stripe_session text
+);
+
+create table if not exists order_items (
+  id serial primary key,
+  order_id int not null references orders(id) on delete cascade,
+  product_id int references products(id) on delete set null,
+  title text not null,
+  qty int not null,
+  price_cents int not null
+);
+
+create table if not exists requests (
+  id serial primary key,
+  created_at timestamptz not null default now(),
+  contact text not null default '',
+  what text not null,
+  source text not null default 'web',       -- web | shop
+  supplier_id int references suppliers(id) on delete set null,
+  status text not null default 'open'       -- open | ordered | arrived | closed
+);
+
+create table if not exists purchase_orders (
+  id serial primary key,
+  supplier_id int references suppliers(id) on delete set null,
+  created_at timestamptz not null default now(),
+  status text not null default 'ordered',   -- ordered | received
+  lines jsonb not null default '[]'         -- [{product_id?, request_id?, title, qty}]
+);
+
+create table if not exists hours (
+  dow int primary key,                      -- 0 = Monday ... 6 = Sunday
+  is_open boolean not null default false,
+  opens text not null default '10:00',
+  closes text not null default '18:00',
+  staff text not null default ''
+);
+
+create table if not exists closures (
+  day date primary key,
+  note text not null default ''
+);
+
+create table if not exists tasks (
+  id serial primary key,
+  text text not null,
+  area text not null default 'General',
+  due date,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists posts (
+  id serial primary key,
+  day date not null,
+  channel text not null default 'Instagram',
+  text text not null,
+  status text not null default 'idea',      -- idea | ready | posted
+  product_id int references products(id) on delete set null
+);
+
+create table if not exists subscribers (
+  email text primary key,
+  lang text not null default 'sl',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists settings (
+  key text primary key,
+  value jsonb not null
+);
+
+-- Dec 2026: in-shop sales, marketing campaigns
+alter table orders add column if not exists channel text not null default 'web';   -- web | shop
+create table if not exists campaigns (
+  id serial primary key,
+  name text not null,
+  goal text not null default '',
+  starts date not null default current_date,
+  ends date,
+  created_at timestamptz not null default now()
+);
+alter table posts add column if not exists campaign_id int references campaigns(id) on delete set null;
+
+-- Dec 2026: supplier terms, order carts, accounts
+alter table suppliers add column if not exists discount_pct int not null default 30;       -- trade discount off the cover price, %
+alter table products add column if not exists cost_cents int;                              -- what we pay; empty = price minus supplier discount
+alter table products add column if not exists isbn text not null default '';
+alter table purchase_orders add column if not exists sent_at timestamptz;                  -- status: draft | ordered | received
+alter table purchase_orders add column if not exists received_at timestamptz;
+alter table products add column if not exists price_tbc boolean not null default false;     -- price is an estimate, check the cover
+alter table products add column if not exists hero_rank int;                                 -- 1–4: the covers in the home page hero
