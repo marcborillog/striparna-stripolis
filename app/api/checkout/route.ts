@@ -3,6 +3,9 @@ import Stripe from "stripe";
 import { sql } from "@/lib/db";
 import { takeStock } from "@/lib/orders";
 import type { Product } from "@/lib/types";
+import { ONLINE_PAYMENTS, SITE_URL } from "@/lib/site";
+import { notifyTo, trySend } from "@/lib/mail";
+import { euro } from "@/lib/format";
 
 const SHIP = 450;
 
@@ -37,7 +40,7 @@ export async function POST(req: Request) {
   }
 
   const total = lines.reduce((s, l) => s + l.p.price_cents * l.qty, 0) + (shipping === "post" ? SHIP : 0);
-  const stripeKey = process.env.STRIPE_SECRET_KEY;
+  const stripeKey = ONLINE_PAYMENTS ? process.env.STRIPE_SECRET_KEY : undefined;
 
   const [order] = await sql<{ id: number }[]>`
     insert into orders (name, email, phone, lang, shipping, address, note, payment, status, total_cents)
@@ -51,6 +54,15 @@ export async function POST(req: Request) {
 
   if (!stripeKey) {
     await takeStock(order.id);
+    const list = lines.map(l => `- ${l.p.author}: ${l.p.title} × ${l.qty} (${euro(l.p.price_cents * l.qty, "sl")})`).join("\n");
+    const phone = String(body.phone || "").slice(0, 50);
+    const note = String(body.note || "").slice(0, 500);
+    await trySend(notifyTo(), `Nova rezervacija #${order.id}: ${name}`,
+      `New reservation #${order.id}\n\n${list}\n\nTotal: ${euro(total, "sl")}\n${shipping === "post" ? `Post to: ${address}` : "Pickup in the shop"}\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "-"}\nNote: ${note || "-"}\n\nAdmin: ${SITE_URL}/admin/orders`);
+    await trySend(email, lang === "sl" ? `Rezervacija #${order.id} – Striparna Stripolis` : `Reservation #${order.id} – Striparna Stripolis`,
+      lang === "sl"
+        ? `Pozdravljeni, ${name}!\n\nHvala, rezervirali smo:\n${list}\n\nSkupaj: ${euro(total, "sl")}. Zdaj ne plačate ničesar. ${shipping === "post" ? "Pisali vam bomo s podatki za plačilo in pošiljanje." : "Plačate ob prevzemu v štacuni, Poljanska cesta 11, Ljubljana. Pišemo vam, ko je pripravljeno."}\n\nLep pozdrav,\nStriparna Stripolis`
+        : `Hi ${name},\n\nThanks, we've reserved:\n${list}\n\nTotal: ${euro(total, "en")}. You pay nothing now. ${shipping === "post" ? "We'll email you payment and delivery details." : "Pay when you pick it up at the shop, Poljanska cesta 11, Ljubljana. We'll email you when it's ready."}\n\nBest,\nStriparna Stripolis`);
     return NextResponse.json({ id: order.id });
   }
 

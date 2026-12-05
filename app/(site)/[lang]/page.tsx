@@ -89,7 +89,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <span className="eyebrow">{t.boxLabel}</span>
           <h2>{t.boxTitle}</h2>
           <p>{t.boxText}</p>
-          <a className="btn" href="#zelja">{t.boxCta} →</a>
+          <Link className="btn" href={`/${lang}/shop/skrivnostna-skatla-bozic`}>{t.boxCta} →</Link>
         </>} />
 
         <section className="why band">
