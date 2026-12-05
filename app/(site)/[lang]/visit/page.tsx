@@ -1,7 +1,10 @@
+import { staticMeta } from "@/lib/seo";
 import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
 import { Header, Footer, statusText } from "@/components/Chrome";
 import { RequestForm } from "@/components/forms";
+
+export const generateMetadata = staticMeta("/visit", ["Obiščite nas: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana. Odprto pon–pet 9–15, sob 10–18. Kako do nas, telefon in odpiralni čas."], ["Visit us: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana. Open Mon–Fri 9–15, Sat 10–18. How to find us, phone and opening hours."]);
 
 export const dynamic = "force-dynamic";
 

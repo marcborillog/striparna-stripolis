@@ -1,3 +1,4 @@
+import { staticMeta } from "@/lib/seo";
 import Link from "next/link";
 import { dict } from "@/lib/i18n";
 import { getProducts } from "@/lib/data";
@@ -5,6 +6,8 @@ import { pageBase } from "@/lib/page";
 import { Header, Footer } from "@/components/Chrome";
 import { ProductCard } from "@/components/ProductCard";
 import { RequestForm } from "@/components/forms";
+
+export const generateMetadata = staticMeta("/shop", ["Trgovina: stripi, grafični romani in manga", "Vsi stripi na naši polici: slovenski in angleški stripi, grafični romani, manga in otroški stripi. Rezervirajte na spletu in prevzemite na Poljanski 11 v Ljubljani."], ["Shop: comics, graphic novels and manga", "Every comic on our shelf: Slovenian and English comics, graphic novels, manga and comics for kids. Reserve online and pick up at Poljanska 11, Ljubljana."]);
 
 export const dynamic = "force-dynamic";
 

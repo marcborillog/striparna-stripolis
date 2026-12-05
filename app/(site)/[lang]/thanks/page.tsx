@@ -1,8 +1,11 @@
+import { NOINDEX } from "@/lib/seo";
 import Link from "next/link";
 import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
 import { Header, Footer } from "@/components/Chrome";
 import { ClearCart } from "@/components/ClearCart";
+
+export const metadata = NOINDEX;
 
 export const dynamic = "force-dynamic";
 

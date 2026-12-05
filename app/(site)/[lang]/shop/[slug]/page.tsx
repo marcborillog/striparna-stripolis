@@ -11,6 +11,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
 import { RequestForm } from "@/components/forms";
 import { SITE_URL } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,12 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang, slug } = await params;
   const p = await getProduct(slug);
   if (!p) return {};
-  return { title: `${p.title} · ${p.author}`, description: (lang === "en" ? p.description_en : p.description_sl).slice(0, 160), alternates: { canonical: `/${lang}/shop/${p.slug}`, languages: { sl: `/sl/shop/${p.slug}`, en: `/en/shop/${p.slug}` } }, openGraph: { images: p.image_url ? [p.image_url] : [] } };
+  const d = (lang === "en" ? p.description_en : p.description_sl).replace(/\s+/g, " ").trim();
+  const fallback = lang === "en"
+    ? `${p.title} by ${p.author}. ${euro(p.price_cents, "en")} at Striparna Stripolis, Poljanska 11, Ljubljana. Reserve online, pick up in the shop.`
+    : `${p.title}, ${p.author}. ${euro(p.price_cents, "sl")} v Striparni Stripolis, Poljanska 11, Ljubljana. Rezervirajte na spletu, prevzemite v trgovini.`;
+  const description = d ? (d.length > 155 ? d.slice(0, d.lastIndexOf(" ", 152)) + "…" : d) : fallback;
+  return pageMeta(lang, `/shop/${p.slug}`, `${p.title} · ${p.author}`, description, p.image_url || undefined);
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
@@ -34,10 +40,12 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
     <>
       <Header lang={lang} path={`/shop/${p.slug}`} state={state} announcement={announcement} active="shop" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-        "@context": "https://schema.org", "@type": "Book", name: p.title, author: p.author, image: p.image_url || undefined, description: text.slice(0, 300),
+        "@context": "https://schema.org", "@type": ["Book", "Product"], name: p.title, author: { "@type": "Person", name: p.author }, sku: p.slug, ...(p.isbn ? { isbn: p.isbn } : {}),
+        image: p.image_url ? (p.image_url.startsWith("http") ? p.image_url : `${SITE_URL}${p.image_url}`) : undefined, description: text.slice(0, 300) || p.title,
         inLanguage: p.lang === "sl" ? "sl" : p.lang === "en" ? "en" : undefined,
         offers: { "@type": "Offer", price: (p.price_cents / 100).toFixed(2), priceCurrency: "EUR", url: `${SITE_URL}/${lang}/shop/${p.slug}`,
-          availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" },
+          availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", itemCondition: "https://schema.org/NewCondition",
+          seller: { "@id": `${SITE_URL}/#shop` } },
       }) }} />
       <main className="band">
         <div className="wrap">

@@ -1,7 +1,10 @@
+import { staticMeta } from "@/lib/seo";
 import Link from "next/link";
 import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
 import { Header, Footer } from "@/components/Chrome";
+
+export const generateMetadata = staticMeta("/about", ["O nas", "Striparna Stripolis je specializirana trgovina s stripi v središču Ljubljane, ki jo vodi Zavod Stripolis, soorganizator festivala Tinta."], ["About us", "Striparna Stripolis is a specialist comic shop in central Ljubljana, run by Zavod Stripolis, co-organiser of the Tinta comics festival."]);
 
 export const dynamic = "force-dynamic";
 

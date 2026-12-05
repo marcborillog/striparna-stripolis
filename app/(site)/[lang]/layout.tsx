@@ -14,9 +14,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     robots: ALLOW_INDEXING ? undefined : { index: false, follow: false },
     title: { default: sl ? "Striparna Stripolis · stripi v Ljubljani" : "Striparna Stripolis · comic shop in Ljubljana", template: "%s · Striparna Stripolis" },
     description: sl
-      ? "Štacuna s stripi na Poljanski 11 v Ljubljani. Stripe izbira Izar Lunaček, risar in festivalski organizator. Slovenski in angleški stripi, podpisane izdaje, spletna trgovina."
-      : "Comic shop at Poljanska 11, Ljubljana. Every book picked by cartoonist Izar Lunaček. Slovenian and English comics, signed editions, online shop.",
-    openGraph: { siteName: "Striparna Stripolis", locale: sl ? "sl_SI" : "en_GB", type: "website", images: ["/img/police.jpg"] },
+      ? "Striparna v centru Ljubljane, Poljanska 11: slovenski in angleški stripi, grafični romani in manga, ki jih izbira naša ekipa. Rezervirajte na spletu, prevzemite v trgovini."
+      : "Comic shop in central Ljubljana, Poljanska 11: Slovenian and English comics, graphic novels and manga picked by our team. Reserve online, pick up in the shop.",
+    openGraph: { siteName: "Striparna Stripolis", locale: sl ? "sl_SI" : "en_GB", type: "website", images: ["/img/tienda-espacio.jpg"] },
+    twitter: { card: "summary_large_image" },
   };
 }
 

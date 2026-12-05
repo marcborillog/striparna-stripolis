@@ -11,14 +11,17 @@ import { BookCard } from "@/components/BookCard";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
 import { MysteryBox } from "@/components/MysteryBox";
+import { pageMeta } from "@/lib/seo";
 import { BOX_PEEK } from "@/db/featured-2026-12-05.mjs";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  const t = dict(lang === "en" ? "en" : "sl");
-  return { title: { absolute: `Striparna Stripolis · ${t.heroKicker}` }, description: t.heroText, alternates: { canonical: `/${lang}`, languages: { sl: "/sl", en: "/en" } } };
+  const m = pageMeta(lang, "", undefined, lang === "en"
+    ? "Striparna Stripolis, Poljanska 11, Ljubljana: comics, graphic novels and manga in Slovenian and English, picked by our team. Open Mon–Fri 9–15, Sat 10–18."
+    : "Striparna Stripolis, Poljanska 11, Ljubljana: stripi, grafični romani in manga v slovenščini in angleščini, ki jih izbira naša ekipa. Odprto pon–pet 9–15, sob 10–18.");
+  return { ...m, title: { absolute: lang === "en" ? "Striparna Stripolis · comic shop in Ljubljana" : "Striparna Stripolis · stripi in manga v Ljubljani" } };
 }
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
@@ -44,7 +47,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
     <>
       <Header lang={lang} path="" state={state} announcement={announcement} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-        "@context": "https://schema.org", "@type": "BookStore", name: SHOP.name, url: `${SITE_URL}/${lang}`, image: `${SITE_URL}/img/police.jpg`,
+        "@context": "https://schema.org", "@type": "BookStore", name: SHOP.name, url: `${SITE_URL}/${lang}`, "@id": `${SITE_URL}/#shop`, image: `${SITE_URL}/img/tienda-espacio.jpg`, priceRange: "€€", logo: `${SITE_URL}/icon.svg`,
+        hasMap: "https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana",
         telephone: SHOP.phone, email: SHOP.email, sameAs: [SHOP.instagram, SHOP.facebook],
         address: { "@type": "PostalAddress", streetAddress: SHOP.street, addressLocality: SHOP.city, postalCode: SHOP.zip, addressCountry: "SI" },
         openingHoursSpecification: hours.filter(h => h.is_open).map(h => ({ "@type": "OpeningHoursSpecification",
