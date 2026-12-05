@@ -81,7 +81,7 @@ export function CartView({ lang, t, stripe }: { lang: "sl" | "en"; t: Record<str
         <div className="field"><label htmlFor="c-note">{t.note}</label><input className="input" id="c-note" name="note" /></div>
         <div className="total"><span>{t.subtotal}</span><span>{fmt(total)}</span></div>
         <button className="btn pink block" disabled={busy}>{stripe ? t.payOnline : t.placeOrder} →</button>
-        {!stripe && <p className="muted small" style={{ marginTop: 12 }}>{t.payLaterNote}</p>}
+        {!stripe && <p className="muted small" style={{ marginTop: 12 }}>{ship === "post" ? t.postNote : t.payLaterNote}</p>}
         {error && <p className="err">{error}</p>}
       </form>
     </div>
