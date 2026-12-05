@@ -11,6 +11,7 @@ import { BookCard } from "@/components/BookCard";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
 import { Reveal } from "@/components/Reveal";
+import { MysteryBox } from "@/components/MysteryBox";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,13 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
+        <MysteryBox note={t.boxNote} head={<>
+          <span className="eyebrow">{t.boxLabel}</span>
+          <h2>{t.boxTitle}</h2>
+          <p>{t.boxText}</p>
+          <a className="btn" href="#zelja">{t.boxCta} →</a>
+        </>} />
+
         <section className="why band">
           <div className="wrap">
             <span className="eyebrow">{t.whyLabel}</span>
@@ -135,7 +143,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </section>
         )}
 
-        <section className="ask band">
+        <section className="ask band" id="zelja">
           <div className="wrap">
             <div>
               <h2>{t.requestTitle}</h2>

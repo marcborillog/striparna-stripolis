@@ -334,3 +334,56 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .shelf-nav button:hover { background: var(--orange); color: var(--deep); border-color: var(--orange); }
 @media (max-width: 767px) { .shelf.cards { grid-auto-columns: minmax(240px, 74%); gap: 18px; } .bcard:nth-child(even) { margin-top: 18px; } }
 @media (prefers-reduced-motion: reduce) { .bcard, .bcard:hover { transform: none; transition: none; } }
+
+/* Christmas mystery box: kraft box that opens on scroll (components/MysteryBox.tsx) */
+.mbox { --p: 0; height: 260vh; background: #cfe3dc; }
+.mbox-pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: center; overflow: hidden; }
+.mbox-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); gap: 24px; align-items: center; width: 100%; }
+.mbox-copy { align-self: end; }
+.mbox-copy h2 { margin: 12px 0 16px; }
+.mbox-copy p { font: 15px/1.7 var(--mono); max-width: 30em; }
+.mbox-copy .btn { margin-top: 22px; }
+.mbox-stage { grid-column: 2; grid-row: 1 / span 2; --s: min(1px, .21vw); position: relative; height: calc(560 * var(--s)); perspective: calc(1600 * var(--s)); display: grid; place-items: center; }
+.mbox-box { --W: calc(400 * var(--s)); --D: calc(280 * var(--s)); --H: calc(120 * var(--s));
+  --kraft: #b98a57; --kraft2: #a5774a; --kraft3: #8f6440; --in: #d2aa78;
+  position: relative; width: var(--W); height: var(--D); transform-style: preserve-3d;
+  transform: translateY(calc(110 * var(--s))) rotateX(58deg) rotateZ(calc(-28deg + var(--p) * 10deg)); }
+.mbox-box .f { position: absolute; left: 0; top: 0; backface-visibility: visible; }
+.mbox-box .bottom { width: var(--W); height: var(--D); background: var(--kraft3); }
+.mbox-box .back { width: var(--W); height: var(--H); transform-origin: top; transform: rotateX(90deg); background: linear-gradient(var(--in), var(--kraft2)); }
+.mbox-box .front { width: var(--W); height: var(--H); top: var(--D); transform-origin: top; transform: rotateX(90deg);
+  background: linear-gradient(0deg, var(--kraft), var(--kraft2)); display: flex; align-items: center; justify-content: space-between; padding: 0 calc(26 * var(--s));
+  box-shadow: inset 0 calc(-6 * var(--s)) 0 rgba(0,0,0,.08); }
+.mbox-box .front b { font: 400 calc(30 * var(--s))/1 var(--display); letter-spacing: .14em; color: #5b3d22; border: calc(2 * var(--s)) solid #5b3d22; padding: calc(8 * var(--s)) calc(12 * var(--s)) calc(5 * var(--s)); transform: scaleX(-1) rotate(177deg); opacity: .85; }
+.mbox-box .front em { font: 400 calc(64 * var(--s))/1 var(--marker); color: #5b3d22; transform: scaleX(-1) rotate(188deg); opacity: .8; }
+.mbox-box .left { width: var(--H); height: var(--D); transform-origin: left; transform: rotateY(-90deg); background: var(--kraft2); }
+.mbox-box .right { width: var(--H); height: var(--D); left: var(--W); transform-origin: left; transform: rotateY(-90deg); background: linear-gradient(90deg, var(--kraft2), var(--kraft3)); }
+/* lid hinged on the back edge, at the top of the walls */
+.mbox-box .lid { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: top; transform: translateZ(var(--H)) rotateX(calc(min(1, var(--p) * 2.2) * 118deg)); }
+.mbox-box .lid-top { width: var(--W); height: var(--D); background: linear-gradient(135deg, var(--kraft), var(--kraft2)); box-shadow: inset 0 0 0 calc(2 * var(--s)) rgba(91,61,34,.25); }
+.mbox-box .lid-top::after { content: ""; position: absolute; inset: 0; background: var(--in); transform: translateZ(-1px); }
+.mbox-box .tape { position: absolute; left: 50%; top: 0; bottom: 0; width: calc(54 * var(--s)); transform: translateX(-50%); background: repeating-linear-gradient(90deg, rgba(240,237,232,.25) 0 2px, transparent 2px 6px), #e06d2d; opacity: .9; }
+.mbox-box .lid-flap { width: var(--W); height: calc(var(--H) * .45); top: var(--D); transform-origin: top; transform: rotateX(calc(-90deg + min(1, var(--p) * 2.2) * 60deg)); background: var(--kraft2); }
+/* the wrapped comic rises out once the lid is open */
+.mbox-box .comic { position: absolute; left: 50%; top: 50%; width: calc(190 * var(--s)); height: calc(270 * var(--s)); margin: calc(-135 * var(--s)) 0 0 calc(-95 * var(--s));
+  --c: clamp(0, (var(--p) - .35) / .5, 1);
+  transform-origin: bottom; transform: translateZ(calc(var(--H) * .3 + var(--c) * var(--H) * 1.1)) translateY(calc(var(--c) * 40 * var(--s))) rotateX(calc(var(--c) * -80deg)) rotateZ(calc(var(--c) * 6deg));
+  background: #1f1f1f; border-radius: calc(6 * var(--s)); display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 0 calc(3 * var(--s)) #f0ede8; }
+.mbox-box .comic span { font: 400 calc(150 * var(--s))/1 var(--marker); color: var(--orange); transform: rotate(-8deg); }
+.mbox-box .comic i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 44%, #e06d2d 44% 56%, transparent 56%), linear-gradient(0deg, transparent 44%, #e06d2d 44% 56%, transparent 56%); opacity: .9; mix-blend-mode: normal; }
+.mbox-box .comic i { clip-path: inset(0 0 0 0); }
+.mbox-shadow { position: absolute; left: 22%; right: 18%; bottom: 8%; height: 14%; background: radial-gradient(closest-side, rgba(15,13,11,.28), transparent); filter: blur(4px); z-index: -1; }
+.mbox-note { grid-column: 1; grid-row: 2; align-self: start; margin: 0; max-width: 13em; font: 400 clamp(22px, 2.1vw, 32px)/1.15 var(--marker); color: #2f4d7a; transform: rotate(4deg);
+  opacity: clamp(0, (var(--p) - .65) * 4, 1); translate: 0 calc((1 - clamp(0, (var(--p) - .65) * 4, 1)) * 16px); }
+@media (max-width: 860px) {
+  .mbox { height: 220vh; }
+  .mbox-grid { grid-template-columns: 1fr; gap: 0; }
+  .mbox-copy p { font-size: 14px; }
+  .mbox-stage { --s: .62px; height: 330px; order: 1; margin-top: 70px; grid-column: auto; grid-row: auto; }
+  .mbox-note { grid-column: auto; grid-row: auto; }
+  .mbox-copy { order: 2; }
+  .mbox-copy h2 { margin: 6px 0 8px; }
+  .mbox-copy .btn { margin-top: 12px; }
+  .mbox-note { position: static; order: 3; font-size: 19px; max-width: 16em; margin: 14px 0 0; translate: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mbox { height: auto; } .mbox-pin { position: static; height: auto; padding-block: 80px; } }
