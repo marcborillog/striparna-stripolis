@@ -27,8 +27,8 @@ export function BookCard({ p, lang, i }: { p: Product; lang: Lang; i: number }) 
       <h3>{p.title}</h3>
       <p>{desc ? teaser(desc, 160) : ""}</p>
       <div className="bcard-foot">
-        <span>{p.author}</span>
-        <b>{euro(p.price_cents, lang)}</b>
+        <span className="bcard-author">{p.author}</span>
+        <b className="bcard-price">{euro(p.price_cents, lang)}</b>
       </div>
     </Link>
   );

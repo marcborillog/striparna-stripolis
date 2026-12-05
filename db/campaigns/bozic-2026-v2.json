@@ -1,18 +1,114 @@
 [
- {"day":"2026-12-07","channel":"IG+FB","format":"Carousel","idea":"\"1986\": the two comics that changed the genre turn 40","books":"Watchmen; Batman: The Dark Knight Returns (30th anniversary)"},
- {"day":"2026-12-09","channel":"IG+FB","format":"Reel Priporočamo","idea":"The Netflix series came from this comic: The Eternaut, the big gift","books":"The Eternaut"},
- {"day":"2026-12-11","channel":"IG+FB","format":"Page-flip reel","idea":"Flipping through Monsters, no voice","books":"My Favorite Thing Is Monsters"},
- {"day":"2026-12-12","channel":"Stories+FB event","format":"Shop","idea":"Open Saturday 10–18 + we open a Mystery Box (Mooncop peeks out)","books":"Mooncop"},
- {"day":"2026-12-14","channel":"IG+FB","format":"Carousel","idea":"\"From screen to comic\": if you watched the series, read the original","books":"The Eternaut; The Sandman, Vol. 2: The Doll's House; American Born Chinese; Hellboy: The Wild Hunt; The League of Extraordinary Gentlemen: The Omnibus Edition; Watership Down: The Graphic Novel"},
- {"day":"2026-12-16","channel":"IG+FB","format":"Reel Priporočamo","idea":"The Sandman: The Doll's House","books":"The Sandman, Vol. 2: The Doll's House"},
- {"day":"2026-12-17","channel":"Stories","format":"Knjiga dneva","idea":"Reminder: tomorrow is the last day to post orders before Christmas","books":""},
- {"day":"2026-12-18","channel":"IG+FB","format":"Carousel Darilo za…","idea":"A gift for the Batman fan","books":"Batman: The Dark Knight Returns (30th anniversary); Batman: Arkham Asylum"},
- {"day":"2026-12-19","channel":"IG+FB","format":"Post","idea":"Don't know what to give? Gift voucher or Mystery Box","books":"Darilni bon"},
- {"day":"2026-12-21","channel":"IG+FB","format":"Page-flip reel","idea":"Blacksad: noir with cats, page by page","books":"Blacksad (Dark Horse)"},
- {"day":"2026-12-22","channel":"IG+FB","format":"Carousel Darilo za…","idea":"For the novel reader and the music lover","books":"Esther's Notebooks; Shubeik Lubeik; Watership Down: The Graphic Novel; Hip Hop Family Tree 1–2 (box set)"},
- {"day":"2026-12-23","channel":"IG+FB","format":"Reel Priporočamo","idea":"Watchmen: \"if you only read one comic in your life…\"","books":"Watchmen"},
- {"day":"2026-12-24","channel":"Stories","format":"Knjiga dneva","idea":"Last day before Christmas + email voucher for latecomers","books":"Darilni bon"},
- {"day":"2026-12-28","channel":"IG+FB","format":"Carousel","idea":"Manga to read between the holidays: Akira, Uzumaki and classics","books":"Akira, Vol. 1; Uzumaki (3-in-1 Deluxe Edition); Lone Wolf and Cub Omnibus, Vol. 1; Buddha, Vol. 1: Kapilavastu; Barefoot Gen, Vol. 2: The Day After; My Brother's Husband, Vol. 1"},
- {"day":"2026-12-30","channel":"IG+FB","format":"Carousel","idea":"Our team's top 5 to start 2027 + vouchers can now be redeemed","books":"Saga, Vol. 4; Hellboy: The Wild Hunt; Batman: Arkham Asylum; My Favorite Thing Is Monsters; Mooncop"},
- {"day":"2026-12-31","channel":"Stories","format":"Shop","idea":"Thank you + January hours (closed 1 and 2 January)","books":""}
+ {
+  "day": "2026-12-07",
+  "channel": "IG+FB",
+  "format": "Carousel",
+  "idea": "\"1986\": the two comics that changed the genre turn 40",
+  "books": "Watchmen; Batman: The Dark Knight Returns (30th anniversary)"
+ },
+ {
+  "day": "2026-12-09",
+  "channel": "IG+FB",
+  "format": "Reel Priporočamo",
+  "idea": "The Netflix series came from this comic: The Eternaut, the big gift",
+  "books": "The Eternaut"
+ },
+ {
+  "day": "2026-12-11",
+  "channel": "IG+FB",
+  "format": "Page-flip reel",
+  "idea": "Flipping through Monsters, no voice",
+  "books": "My Favorite Thing Is Monsters"
+ },
+ {
+  "day": "2026-12-12",
+  "channel": "Stories+FB event",
+  "format": "Shop",
+  "idea": "Open Saturday 10–18 + we open a Mystery Box (Mooncop peeks out)",
+  "books": "Mooncop"
+ },
+ {
+  "day": "2026-12-14",
+  "channel": "IG+FB",
+  "format": "Carousel",
+  "idea": "\"From screen to comic\": if you watched the series, read the original",
+  "books": "The Eternaut; American Born Chinese; Hellboy: The Wild Hunt; The League of Extraordinary Gentlemen: The Omnibus Edition; Watership Down: The Graphic Novel"
+ },
+ {
+  "day": "2026-12-16",
+  "channel": "IG+FB",
+  "format": "Reel Priporočamo",
+  "idea": "Uzumaki: the spiral horror manga, complete in one book",
+  "books": "Uzumaki (3-in-1 Deluxe Edition)"
+ },
+ {
+  "day": "2026-12-17",
+  "channel": "Stories",
+  "format": "Knjiga dneva",
+  "idea": "Reminder: tomorrow is the last day to post orders before Christmas",
+  "books": ""
+ },
+ {
+  "day": "2026-12-18",
+  "channel": "IG+FB",
+  "format": "Carousel Darilo za…",
+  "idea": "A gift for the Batman fan",
+  "books": "Batman: The Dark Knight Returns (30th anniversary); Batman: Arkham Asylum"
+ },
+ {
+  "day": "2026-12-19",
+  "channel": "IG+FB",
+  "format": "Post",
+  "idea": "Don't know what to give? Gift voucher or Mystery Box",
+  "books": "Darilni bon"
+ },
+ {
+  "day": "2026-12-21",
+  "channel": "IG+FB",
+  "format": "Page-flip reel",
+  "idea": "Blacksad: noir with cats, page by page",
+  "books": "Blacksad (Dark Horse)"
+ },
+ {
+  "day": "2026-12-22",
+  "channel": "IG+FB",
+  "format": "Carousel Darilo za…",
+  "idea": "For the novel reader and the music lover",
+  "books": "Esther's Notebooks; Shubeik Lubeik; Watership Down: The Graphic Novel; Hip Hop Family Tree 1–2 (box set)"
+ },
+ {
+  "day": "2026-12-23",
+  "channel": "IG+FB",
+  "format": "Reel Priporočamo",
+  "idea": "Watchmen: \"if you only read one comic in your life…\"",
+  "books": "Watchmen"
+ },
+ {
+  "day": "2026-12-24",
+  "channel": "Stories",
+  "format": "Knjiga dneva",
+  "idea": "Last day before Christmas + email voucher for latecomers",
+  "books": "Darilni bon"
+ },
+ {
+  "day": "2026-12-28",
+  "channel": "IG+FB",
+  "format": "Carousel",
+  "idea": "Manga to read between the holidays: Akira, Uzumaki and classics",
+  "books": "Akira, Vol. 1; Lone Wolf and Cub Omnibus, Vol. 1; Buddha, Vol. 1: Kapilavastu; Tokyo These Days, Vol. 1; My Brother's Husband, Vol. 1"
+ },
+ {
+  "day": "2026-12-30",
+  "channel": "IG+FB",
+  "format": "Carousel",
+  "idea": "Our team's top 5 to start 2027 + vouchers can now be redeemed",
+  "books": "Akira, Vol. 1; Hellboy: The Wild Hunt; Batman: Arkham Asylum; My Favorite Thing Is Monsters; Mooncop"
+ },
+ {
+  "day": "2026-12-31",
+  "channel": "Stories",
+  "format": "Shop",
+  "idea": "Thank you + January hours (closed 1 and 2 January)",
+  "books": ""
+ }
 ]

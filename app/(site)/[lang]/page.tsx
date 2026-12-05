@@ -33,7 +33,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const peek = products.find(p => p.slug === BOX_PEEK);
   const top = fan[0];
   const fresh = products.filter(p => p.badge === "new");
-  const picks = products.filter(p => desc(p).length > 80 && !fresh.includes(p) && p.kind !== "kids" && !p.hero_rank).slice(0, 14);
+  // People buy series in order: standalones and first volumes first, later volumes last (Marc, 5 Dec).
+  const sequel = (p: (typeof products)[number]) => /\b(vol\.?|volume|book|part|tome|knjiga|del)\s*([2-9]|\d{2})\b|\b[2-9]\s*[–-]\s*\d/i.test(p.title);
+  const picks = products.filter(p => desc(p).length > 80 && !fresh.includes(p) && p.kind !== "kids" && !p.hero_rank)
+    .sort((a, b) => Number(sequel(a)) - Number(sequel(b)) || Number(b.featured) - Number(a.featured)).slice(0, 14);
   const made = products.filter(p => /Graščina/.test(p.title) && p.badge !== "set").slice(0, 3);
   const kids = products.filter(p => p.kind === "kids");
 
@@ -99,21 +102,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <Link className="btn" href={`/${lang}/shop/skrivnostna-skatla-bozic`}>{t.boxCta} →</Link>
         </>} />
 
-        <section className="why band">
-          <div className="wrap">
-            <span className="eyebrow">{t.whyLabel}</span>
-            <h2>{t.whyTitle}</h2>
-            <div className="why-grid">
-              {t.why.map(([h, body], i) => (
-                <div key={h} className="why-card">
-                  <span className="num">{String(i + 1).padStart(2, "0")} / {String(t.why.length).padStart(2, "0")}</span>
-                  <h3>{h}</h3>
-                  <p>{body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
 
         {fresh.length > 0 && (
           <section className="band" style={{ paddingTop: 0 }}>

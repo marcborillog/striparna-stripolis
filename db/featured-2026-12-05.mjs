@@ -1,4 +1,5 @@
 // The best-known titles on the shelf, given a prominent place (Marc, 5 Dec 2026).
+// Only standalones or first volumes are featured: people buy series in order (Marc, 5 Dec).
 // hero: position in the home page hero (1–4). Descriptions are ours (the team's voice).
 export const featured = [
   { slug: "alan-moore-watchmen", hero: 1,
@@ -8,21 +9,12 @@ export const featured = [
     sl: "Bruce Wayne ima petdeset let, Gotham razpada in Batman se vrne, starejši in bolj jezen kot kdajkoli. Frank Miller je leta 1986 določil, kako izgleda Batman v filmih še danes. Obvezno za vsako polico.",
     en: "Bruce Wayne is fifty, Gotham is falling apart and Batman comes back older and angrier than ever. In 1986 Frank Miller set the look of Batman that the films still use today. A must for any shelf." },
   { slug: "emil-ferris-my-favorite-thing-is-monsters", hero: 3 },
-  { slug: "neil-gaiman-the-sandman-vol-2-the-doll-s-house", hero: 4,
-    sl: "Gospodar sanj lovi pobegle more, mlada Rose pa išče izgubljenega brata in odkrije, da je sama središče nečesa velikega. Drugi zvezek Sandmana je tisti, kjer se serija zares razcveti. Gaiman na vrhuncu, in če ste gledali serijo na Netflixu, je to zgodba druge polovice sezone.",
-    en: "The Lord of Dreams hunts escaped nightmares, while young Rose looks for her lost brother and finds she is at the centre of something huge. Volume two is where The Sandman really blooms: Gaiman at his peak, and if you watched the Netflix series, this is the second half of the season." },
   { slug: "oesterheld-the-eternaut",
     sl: "Smrtonosni sneg pade na Buenos Aires in peščica preživelih se upre nevidnemu napadalcu. Argentinska klasika iz leta 1957, ki jo je Netflix pravkar spremenil v serijo, v veliki, lepi izdaji Fantagraphics.",
     en: "A deadly snow falls on Buenos Aires and a handful of survivors resist an invisible invader. The 1957 Argentine classic, just turned into a Netflix series, in a big, beautiful Fantagraphics edition." },
   { slug: "diaz-canales-blacksad-dark-horse",
     sl: "Detektiv mačka John Blacksad v Ameriki petdesetih: noir, jazz in rasna napetost, narisano z nadzemsko lepoto. Guarnido je bil animator pri Disneyju in to se vidi na vsaki strani.",
     en: "Cat detective John Blacksad in 1950s America: noir, jazz and racial tension, drawn with unearthly beauty. Guarnido was a Disney animator and you can tell on every page." },
-  { slug: "brian-k-vaughan-saga-vol-4",
-    sl: "Vesoljska opera o družini, ki je ne bi smelo biti: Romeo in Julija med vojno dveh planetov, z otroško pripovedovalko. Najbolj priljubljena sodobna serija na svetu. Imamo zvezke 2, 4, 5 in 6.",
-    en: "A space opera about a family that shouldn't exist: Romeo and Juliet across a war between two planets, narrated by their daughter. The most loved ongoing series around. We have volumes 2, 4, 5 and 6." },
-  { slug: "mike-mignola-hellboy-the-wild-hunt",
-    sl: "Hellboy v Angliji: velikani, kralj Artur in vprašanje, kdo je v resnici. Eden najboljših Hellboyev, z risbo Duncana Fegreda.",
-    en: "Hellboy in England: giants, King Arthur and the question of who he really is. One of the best Hellboy books, drawn by Duncan Fegredo." },
   { slug: "grant-morrison-batman-arkham-asylum",
     sl: "Batman vstopi v norišnico, kjer so jetniki prevzeli oblast. Bolj sanja in slika kot strip: Dave McKean ga je naslikal kot nočno moro. Darilo za nekoga, ki misli, da so stripi za otroke.",
     en: "Batman walks into an asylum the inmates have taken over. More a dream and a painting than a comic: Dave McKean painted it like a nightmare. A gift for anyone who thinks comics are for kids." },
@@ -44,7 +36,7 @@ export const featured = [
   { slug: "deena-mohamed-shubeik-lubeik",
     sl: "V Kairu se želje prodajajo v steklenicah, in bolj ko so drage, bolje delujejo. Trije ljudje in tri želje. Ena najboljših knjig zadnjih let, prevedena iz arabščine.",
     en: "In Cairo wishes are sold in bottles, and the pricier they are, the better they work. Three people, three wishes. One of the best books of recent years, translated from Arabic." },
-  { slug: "katsuhiro-otomo-akira-vol-1",
+  { slug: "katsuhiro-otomo-akira-vol-1", hero: 4,
     sl: "Neo-Tokio, 2019, po tretji svetovni vojni: motoristična tolpa, vladni eksperimenti in fant, ki dobi preveč moči. Manga, ki je Zahodu pokazala, kaj zmore strip. Imamo zvezke 1, 2, 3 in 5.",
     en: "Neo-Tokyo, 2019, after World War III: a biker gang, secret government experiments and a boy who gets far too much power. The manga that showed the West what comics can do. We have volumes 1, 2, 3 and 5." },
   { slug: "junji-ito-uzumaki-3-in-1-deluxe-edition",

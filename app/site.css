@@ -322,8 +322,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .bcard-tags span { background: var(--tag); color: var(--tagfg); font: 500 11px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 6px 9px; border-radius: 999px; }
 .bcard h3 { font: 400 clamp(30px, 2.6vw, 40px)/.95 var(--display); letter-spacing: .01em; margin: 2px 0 0; color: inherit; }
 .bcard p { font: 15px/1.4 var(--text); margin: 0; opacity: .9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.bcard-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: auto; padding-top: 6px; font: 500 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
-.bcard-foot b { font: 400 24px/1 var(--display); letter-spacing: .02em; }
+.bcard-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: auto; padding-top: 8px; }
+.bcard-author { font: 500 12px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bcard-price { font: 400 26px/1 var(--display); letter-spacing: .02em; background: var(--paper); color: var(--deep); padding: 8px 14px 6px; border-radius: 999px; }
 .tone-orange { --bg: var(--orange); --fg: var(--deep); }
 .tone-sand { --bg: #e6dcc4; --fg: var(--deep); --tag: var(--orange); --tagfg: var(--deep); }
 .tone-deep { --bg: var(--deep); --fg: var(--paper); --tag: var(--orange); --tagfg: var(--deep); }
@@ -397,3 +398,4 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .mbox-box .comic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mbox-box .comic .wrap-paper { position: absolute; left: 0; right: 0; bottom: 0; height: 58%; background: #1f1f1f; }
 .mbox-box .comic span { position: relative; z-index: 1; margin-top: 45%; }
+.bcard.tone-paper .bcard-price, .bcard.tone-sand .bcard-price { background: var(--deep); color: var(--paper); }
