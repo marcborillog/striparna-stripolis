@@ -41,7 +41,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
               <tr key={p.id}>
                 <td className="thumb"><Cover src={p.image_url} title={p.title} author={p.author} /></td>
                 <td><b>{p.title}</b><br /><span className="muted small">{p.author}</span></td>
-                <td className="num">{euro(p.price_cents, lang)}</td>
+                <td className="num">{euro(p.price_cents, lang)}{p.price_tbc && <><br /><span className="muted small" title="Estimated list price, check the printed price">to confirm</span></>}</td>
                 <td>
                   <form action={adjustStock} className="stepper">
                     <input type="hidden" name="id" value={p.id} />

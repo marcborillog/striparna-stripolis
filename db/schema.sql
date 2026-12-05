@@ -135,3 +135,5 @@ alter table products add column if not exists cost_cents int;                   
 alter table products add column if not exists isbn text not null default '';
 alter table purchase_orders add column if not exists sent_at timestamptz;                  -- status: draft | ordered | received
 alter table purchase_orders add column if not exists received_at timestamptz;
+alter table products add column if not exists price_tbc boolean not null default false;     -- price is an estimate, check the cover
+alter table products add column if not exists hero_rank int;                                 -- 1–4: the covers in the home page hero

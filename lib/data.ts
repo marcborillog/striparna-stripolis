@@ -5,7 +5,7 @@ import { addDaysISO, dowOfISO, nowInLjubljana } from "./format";
 export async function getProducts(opts: { onlineOnly?: boolean } = {}) {
   const rows = await sql<Product[]>`
     select * from products ${opts.onlineOnly ? sql`where online` : sql``}
-    order by featured desc, (badge = 'new') desc, author, title`;
+    order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`;
   return rows;
 }
 

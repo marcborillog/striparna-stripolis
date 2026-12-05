@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactNode } from "react";
  * swings open, a wrapped comic with a "?" rises out and a handwritten note
  * appears. Progress is tied to scroll position (scroll back up and it closes).
  */
-export function MysteryBox({ head, note, children }: { head: ReactNode; note: string; children?: ReactNode }) {
+export function MysteryBox({ head, note, peek, children }: { head: ReactNode; note: string; peek?: string; children?: ReactNode }) {
   const sec = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = sec.current;
@@ -37,7 +37,11 @@ export function MysteryBox({ head, note, children }: { head: ReactNode; note: st
               <div className="f back" />
               <div className="f left" />
               <div className="f right" />
-              <div className="comic"><span>?</span><i /></div>
+              <div className="comic">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {peek && <img src={peek} alt="" referrerPolicy="no-referrer" />}
+                <b className="wrap-paper" /><span>?</span><i />
+              </div>
               <div className="f front"><b>STRIPOLIS</b><em>?</em></div>
               <div className="lid"><div className="f lid-top"><span className="tape" /></div><div className="f lid-flap" /></div>
             </div>

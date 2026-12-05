@@ -20,6 +20,8 @@ export type Product = {
   on_order: number;
   cost_cents: number | null;
   isbn: string;
+  price_tbc: boolean;
+  hero_rank: number | null;
 };
 
 export type Hours = { dow: number; is_open: boolean; opens: string; closes: string; staff: string };

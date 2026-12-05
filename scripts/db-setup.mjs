@@ -5,6 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 import { catalog } from "../db/catalog.mjs";
+import { shelf1, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
+import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
 for (const f of [".env", ".env.local"]) {
@@ -114,6 +116,43 @@ async function addMysteryBox() {
   console.log("Added the mystery box.");
 }
 
+// Adds titles counted from shelf photos; existing titles only get their stock raised.
+async function addShelf(rows, existing) {
+  const [imp] = await sql`select id from suppliers where name ilike 'Imports%' or name ilike 'Uvoz%' order by id limit 1`;
+  const [slo] = await sql`select id from suppliers where name ilike 'Slovenian publishers%' or name ilike 'Slovenske%' order by id limit 1`;
+  let added = 0;
+  for (const [author, title, price, lang, stock, confirmed] of rows) {
+    const slug = slugify(`${author.split(",")[0]} ${title}`);
+    const [row] = await sql`insert into products (slug, author, title, price_cents, lang, kind, stock, min_stock, supplier_id, online, price_tbc)
+      values (${slug}, ${author}, ${title}, ${Math.round(price * 100)}, ${lang}, 'comic', ${stock}, 1, ${lang === "sl" ? slo?.id ?? null : imp?.id ?? null}, true, ${!confirmed})
+      on conflict (slug) do update set stock = greatest(products.stock, excluded.stock) returning (xmax = 0) as inserted`;
+    if (row.inserted) added++;
+  }
+  for (const [slug, n] of Object.entries(existing)) await sql`update products set stock = greatest(stock, ${n}), updated_at = now() where slug = ${slug}`;
+  console.log(`Shelf photos: ${added} new titles, ${Object.keys(existing).length} existing restocked.`);
+}
+
+async function applyFeatured() {
+  await sql`update products set featured = false, hero_rank = null`;
+  for (const f of FEATURED) {
+    await sql`update products set featured = true, hero_rank = ${f.hero ?? null} where slug = ${f.slug}`;
+    if (f.sl) await sql`update products set description_sl = ${f.sl}, description_en = ${f.en} where slug = ${f.slug} and (description_sl = '' or description_sl is null)`;
+  }
+  await sql`update products set stock = greatest(stock, 2) where slug = 'emil-ferris-my-favorite-thing-is-monsters'`;
+  await sql`update products set featured = true where slug = 'skrivnostna-skatla-bozic'`;
+  console.log(`Featured: ${FEATURED.length} titles.`);
+}
+
+// Copies a cover file dropped into public/covers/<slug>.jpg onto its product (every build).
+async function linkCovers() {
+  const dir = path.join(path.dirname(new URL(import.meta.url).pathname), "../public/covers");
+  if (!fs.existsSync(dir)) return;
+  for (const f of fs.readdirSync(dir)) {
+    const m = f.match(/^(.+)\.(jpe?g|png|webp)$/);
+    if (m) await sql`update products set image_url = ${`/covers/${f}`} where slug = ${m[1]} and image_url = ''`;
+  }
+}
+
 // Loads a prepared post calendar (db/campaigns/*.json: day, channel, format, idea, books) as a campaign
 async function importCampaign(name, goal, file) {
   const rows = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../db/campaigns", file), "utf8"));
@@ -152,6 +191,9 @@ if (n > 0) {
   await once("migration:shelf-2026-12-04", applyShelf);
   await once("migration:english-admin-2026-12-04", translateToEnglish);
   await once("migration:mystery-box-2026-12-05", addMysteryBox);
+  await once("migration:shelf-photos-1-2026-12-05", () => addShelf(shelf1, shelf1Existing));
+  await once("migration:featured-2026-12-05", applyFeatured);
+  await linkCovers();
   await once("migration:team-picks-2026-12-05", async () => {
     await sql`update products set description_sl = ${BOX_SL}, description_en = ${BOX_EN} where slug = 'skrivnostna-skatla-bozic'`;
   });
@@ -206,5 +248,8 @@ await sql`insert into settings values ('announcement', ${sql.json({ sl: "Novo: o
 console.log("Hours, suppliers, tasks and announcement loaded.");
 await applyShelf();
 await addMysteryBox();
-for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04", "migration:mystery-box-2026-12-05", "migration:team-picks-2026-12-05"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
+await addShelf(shelf1, shelf1Existing);
+await applyFeatured();
+await linkCovers();
+for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04", "migration:mystery-box-2026-12-05", "migration:team-picks-2026-12-05", "migration:shelf-photos-1-2026-12-05", "migration:featured-2026-12-05"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
 await sql.end();

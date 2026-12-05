@@ -11,6 +11,7 @@ import { BookCard } from "@/components/BookCard";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
 import { MysteryBox } from "@/components/MysteryBox";
+import { BOX_PEEK } from "@/db/featured-2026-12-05.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +28,12 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const products = (await getProducts({ onlineOnly: true })).filter(p => p.stock > 0);
   const desc = (p: (typeof products)[number]) => (lang === "en" ? p.description_en : p.description_sl);
   const withCover = products.filter(p => p.image_url);
-  const fan = [...withCover.filter(p => p.featured), ...withCover.filter(p => !p.featured && desc(p).length > 120)].slice(0, 4);
+  const hero = products.filter(p => p.hero_rank).sort((a, b) => (a.hero_rank ?? 9) - (b.hero_rank ?? 9));
+  const fan = [...hero, ...withCover.filter(p => !hero.includes(p) && desc(p).length > 120)].slice(0, 4);
+  const peek = products.find(p => p.slug === BOX_PEEK);
   const top = fan[0];
   const fresh = products.filter(p => p.badge === "new");
-  const picks = products.filter(p => desc(p).length > 80 && !fresh.includes(p) && p.kind !== "kids").slice(0, 12);
+  const picks = products.filter(p => desc(p).length > 80 && !fresh.includes(p) && p.kind !== "kids" && !p.hero_rank).slice(0, 14);
   const made = products.filter(p => /Graščina/.test(p.title) && p.badge !== "set").slice(0, 3);
   const kids = products.filter(p => p.kind === "kids");
 
@@ -89,7 +92,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <MysteryBox note={t.boxNote} head={<>
+        <MysteryBox note={t.boxNote} peek={peek?.image_url} head={<>
           <span className="eyebrow">{t.boxLabel}</span>
           <h2>{t.boxTitle}</h2>
           <p>{t.boxText}</p>
