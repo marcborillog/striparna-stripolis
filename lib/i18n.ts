@@ -15,7 +15,7 @@ const sl = {
   closed: "zaprto",
   address: "Poljanska cesta 11, 1000 Ljubljana",
   heroKicker: "Striparna na Poljanski 11",
-  heroTags: ["Poljanska 11", "Izbira ekipa", "SL + EN"],
+  heroTags: ["Poljanska 11", "Izbor naše ekipe", "SL + EN"],
   heroLead: "Stripi, ki jih izbira",
   heroBig: "naša ekipa.",
   boxLabel: "Božič 2026",
