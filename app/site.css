@@ -379,7 +379,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .mbox { height: 220vh; }
   .mbox-grid { grid-template-columns: 1fr; gap: 0; }
   .mbox-copy p { font-size: 14px; }
-  .mbox-stage { --s: .62px; height: 330px; order: 1; margin-top: 70px; grid-column: auto; grid-row: auto; }
+  .mbox-stage { --s: .56px; height: 320px; order: 1; margin-top: 110px; grid-column: auto; grid-row: auto; }
   .mbox-note { grid-column: auto; grid-row: auto; }
   .mbox-copy { order: 2; }
   .mbox-copy h2 { margin: 6px 0 8px; }
