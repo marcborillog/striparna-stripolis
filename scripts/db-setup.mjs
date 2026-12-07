@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 import { catalog } from "../db/catalog.mjs";
+import { descriptions as DESCRIPTIONS } from "../db/descriptions-2026-12-07.mjs";
 import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 
@@ -132,6 +133,16 @@ async function addShelf(rows, existing) {
   console.log(`Shelf photos: ${added} new titles, ${Object.keys(existing).length} existing restocked.`);
 }
 
+async function fillDescriptions() {
+  let n = 0;
+  for (const [slug, sl, en] of DESCRIPTIONS) {
+    const r = await sql`update products set description_sl = ${sl}, description_en = ${en}, updated_at = now()
+      where slug = ${slug} and coalesce(description_en, '') = '' and coalesce(description_sl, '') = ''`;
+    n += r.count;
+  }
+  console.log(`Descriptions: ${n} filled.`);
+}
+
 async function applyFeatured() {
   await sql`update products set featured = false, hero_rank = null`;
   for (const f of FEATURED) {
@@ -212,6 +223,7 @@ if (n > 0) {
   await once("migration:featured-2026-12-05", applyFeatured);
   await once("migration:shelf-photos-1b-2026-12-05", async () => { await addShelf(shelf1b, {}); await applyFeatured(); });
   await once("migration:featured-firsts-2026-12-05", applyFeatured);
+  await once("migration:descriptions-2026-12-07", fillDescriptions);
   await once("migration:campaign-bozic-2026-v3", () => replaceCampaignPosts("Christmas 2026 (Božič)", "bozic-2026-v2.json"));
   await linkCovers();
   await once("migration:team-picks-2026-12-05", async () => {
@@ -272,6 +284,7 @@ await addMysteryBox();
 await addShelf(shelf1, shelf1Existing);
 await addShelf(shelf1b, {});
 await applyFeatured();
+await fillDescriptions();
 await linkCovers();
-for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04", "migration:mystery-box-2026-12-05", "migration:team-picks-2026-12-05", "migration:shelf-photos-1-2026-12-05", "migration:featured-2026-12-05", "migration:shelf-photos-1b-2026-12-05", "migration:featured-firsts-2026-12-05"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
+for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04", "migration:mystery-box-2026-12-05", "migration:team-picks-2026-12-05", "migration:shelf-photos-1-2026-12-05", "migration:featured-2026-12-05", "migration:shelf-photos-1b-2026-12-05", "migration:featured-firsts-2026-12-05", "migration:descriptions-2026-12-07"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
 await sql.end();
