@@ -1,0 +1,290 @@
+// Creates the tables and, on an empty database, loads the starting data:
+// the real catalogue from the old shop, the opening hours, suppliers to fill
+// in, and a first to-do list. Run with: npm run db:setup
+import fs from "node:fs";
+import path from "node:path";
+import postgres from "postgres";
+import { catalog } from "../db/catalog.mjs";
+import { descriptions as DESCRIPTIONS } from "../db/descriptions-2026-12-07.mjs";
+import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
+import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
+
+// Load .env / .env.local when present, without extra dependencies
+for (const f of [".env", ".env.local"]) {
+  if (!fs.existsSync(f)) continue;
+  for (const line of fs.readFileSync(f, "utf8").split("\n")) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  }
+}
+if (!process.env.DATABASE_URL) {
+  if (process.argv.includes("--if-configured")) {
+    console.log("DATABASE_URL not set, skipping database setup.");
+    process.exit(0);
+  }
+  console.error("DATABASE_URL is not set (see .env.example)");
+  process.exit(1);
+}
+
+const sql = postgres(process.env.DATABASE_URL, { onnotice: () => {} });
+const slugify = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+await sql.file(path.join(path.dirname(new URL(import.meta.url).pathname), "../db/schema.sql"));
+console.log("Tables ready.");
+
+const GARDNERS = {
+  name: "Gardners (EU) – distributor",
+  notes: "Chosen distributor for new English comics and graphic novels. Open the account with the shop's official email, then add their email, trade discount and minimum order.",
+};
+const NEW_TASKS = [
+  ["Buy the domain and the shop's official email (Marc)", "Website"],
+  ["Connect the domain in Vercel and set SITE_URL", "Website"],
+  ["Open a trade account with Gardners (from the official email)", "Restock"],
+  ["Stock count: count the shelves in Inventory → Count", "Inventory"],
+  ["Campaign \"Sell what's on the shelf\": prepare the posts in Marketing", "Marketing"],
+];
+
+// What Izar actually has on the shelf (Marc, 4 Dec 2026). Counts not known yet, so 1 each;
+// everything else is marked sold out until the Saturday check.
+const ON_SHELF = [
+  "guy-delisle-jerusalem", "izar-lunacek-bestije-rahlo-izbrana-dela-1995-2000", "ivan-mitrevski-volkulja-bela-in-carobni-gozd",
+  "john-arcudi-rumble-1", "john-arcudi-rumble-3-immortal-coil", "joann-sfar-vampircek-gre-v-solo", "emil-ferris-my-favorite-thing-is-monsters",
+  "kerascoet-beautiful-darkness", "trondheim-grascina-poldan", "trondheim-grascina-zlati-casi-poldan-komplet",
+  "dora-bencevic-dekle-ki-se-ni-balo-medvedov", "orial-zlati-osli", "alan-moore-swamp-thing-1", "anne-baraou-fuc-fuk",
+  "benjamin-renner-veliki-hudobni-lisjak", "brecht-evens-vaski-umetnik", "guy-delisle-factory-summers", "james-kochalka-american-elf",
+  "karolina-umetnina-nec-nouga-kku-ne", "mike-mignola-hellboy-strange-places", "mike-mignola-hellboy-in-hell-complete",
+  "mojmir-in-kristof-primer-izgubljene-kuharice", "nejib-haddon-hall-when-david-invented-bowie", "paco-roca-wrinkles",
+  "tom-gauld-mooncop", "trondheim-grascina-somrak", "trondheim-grascina-zlati-casi",
+];
+async function applyShelf() {
+  await sql`update products set stock = case when slug in ${sql(ON_SHELF)} then greatest(stock, 1) else 0 end, updated_at = now()`;
+  // Beautiful Darkness: the shop has the Slovenian edition (translated by Stripolis)
+  await sql`update products set lang = 'sl' where slug = 'kerascoet-beautiful-darkness'`;
+  console.log(`Shelf updated: ${ON_SHELF.length} titles in stock, the rest sold out.`);
+}
+
+// The admin is used in English (Marc, 4 Dec 2026): translations of the data seeded in Slovenian.
+const SUPPLIERS_EN = {
+  "Stripolis – lastna izdaja": { name: "Stripolis – own editions", notes: "Our own books and merch (Lunaček, Orial, mugs). Reprint or ask Izar." },
+  "Slovenske založbe": { name: "Slovenian publishers", notes: "Placeholder: split into the real Slovenian publishers (e.g. Graffit for Graščina) and add their emails." },
+  "Uvoz – angleške izdaje": { name: "Imports – English editions", notes: "Placeholder: the distributor or publishers we import English editions from. Add email and terms." },
+  "Gardners (EU) – distributer": { name: GARDNERS.name, notes: GARDNERS.notes },
+};
+const TASKS_EN = {
+  "Potrdi delovni čas med tednom (stara stran pravi Po–Pe 9–18)": ["Confirm weekday opening hours (the old site says Mon–Fri 9–18)", true],
+  "Preštej police in vpiši pravo zalogo (zdaj je povsod 1)": ["Count the shelves and enter real stock (everything is 1 for now)"],
+  "Vpiši prave dobavitelje: e-pošta, rabat, minimalno naročilo": ["Enter the real suppliers: email, trade discount, minimum order"],
+  "Google Business profil: posodobi ure, dodaj fotografije in soboto": ["Google Business profile: update hours, add photos and Saturday"],
+  "Fotografiraj izlog in police za Instagram": ["Photograph the window and shelves for Instagram"],
+  "Ustvari Stripe račun in dodaj ključe, da bo spletno plačilo delovalo": ["Create a Stripe account and add the keys so online payment works"],
+  "Preusmeri domeno striparnastripolis.com na novo stran": ["Point striparnastripolis.com to the new site", true],
+  "Ugasni staro Ecwid trgovino, ko nova deluje": ["Shut down the old Ecwid shop once the new one works"],
+  "Kupi domeno in uradni e-naslov štacune (Marc)": ["Buy the domain and the shop's official email (Marc)"],
+  "Poveži domeno v Vercelu in nastavi SITE_URL": ["Connect the domain in Vercel and set SITE_URL", true],
+  "Odpri trgovski račun pri Gardners (z uradnim e-naslovom)": ["Open a trade account with Gardners (from the official email)"],
+  "Inventura: preštej police v Zaloga → Inventura": ["Stock count: count the shelves in Inventory → Count"],
+  "Kampanja »Prodaj, kar je na polici«: pripravi objave v Marketingu": ["Campaign \"Sell what's on the shelf\": prepare the posts in Marketing"],
+};
+const AREAS_EN = { Urnik: "Hours", Zaloga: "Inventory", Dobava: "Restock", Splet: "Website", Splošno: "General" };
+async function translateToEnglish() {
+  for (const [sl, en] of Object.entries(SUPPLIERS_EN)) await sql`update suppliers set name = ${en.name}, notes = ${en.notes} where name = ${sl}`;
+  for (const [sl, [en, isDone]] of Object.entries(TASKS_EN)) {
+    await sql`update tasks set text = ${en} where text = ${sl}`;
+    if (isDone) await sql`update tasks set done = true where text = ${en}`;
+  }
+  for (const [sl, en] of Object.entries(AREAS_EN)) await sql`update tasks set area = ${en} where area = ${sl}`;
+  const rows = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../db/campaigns/bozic-2026.json"), "utf8"));
+  const [c] = await sql`update campaigns set name = 'Christmas 2026 (Božič)', goal = 'Sell what is on the shelf as Christmas gifts (4–31 Dec).' where name = 'Božič 2026' returning id`;
+  if (c) for (const r of rows) {
+    const text = [r.format ? `${r.format}: ${r.idea}` : r.idea, r.books ? `Books: ${r.books}` : ""].filter(Boolean).join("\n");
+    await sql`update posts set text = ${text} where campaign_id = ${c.id} and day = ${r.day}`;
+  }
+  await sql`update posts set text = 'New on the shelf: ' || substr(text, 17) where text like 'Novo na polici: %'`;
+  console.log("Admin data translated to English.");
+}
+
+const BOX_SL = "Rjava škatla s stripom, ki ga s police izbere naša ekipa. Kateri, izveste šele, ko jo odprete. V opombo napišite, za koga je (starost, kaj rad bere, slovensko ali angleško), in poskrbimo, da bo zadetek. Zraven je kartica z našim zapisom.";
+const BOX_EN = "A plain brown box with a comic from our shelves, picked by our team. You only find out which one when you open it. In the note, tell us who it's for (age, what they like, Slovenian or English) and we'll make it a hit. Comes with a card with our note.";
+// Christmas mystery box (Marc, 5 Dec 2026): reservable like everything else; price editable in Inventory.
+async function addMysteryBox() {
+  const [own] = await sql`select id from suppliers where name ilike 'Stripolis%' order by id limit 1`;
+  await sql`insert into products (slug, author, title, price_cents, lang, kind, badge, description_sl, description_en, image_url, stock, min_stock, supplier_id, online, featured)
+    values ('skrivnostna-skatla-bozic', 'Stripolis', 'Skrivnostna škatla (Božič)', 2000, '-', 'merch', 'new',
+      ${BOX_SL},
+      ${BOX_EN},
+      '', 15, 0, ${own?.id ?? null}, true, true)
+    on conflict (slug) do nothing`;
+  console.log("Added the mystery box.");
+}
+
+// Adds titles counted from shelf photos; existing titles only get their stock raised.
+async function addShelf(rows, existing) {
+  const [imp] = await sql`select id from suppliers where name ilike 'Imports%' or name ilike 'Uvoz%' order by id limit 1`;
+  const [slo] = await sql`select id from suppliers where name ilike 'Slovenian publishers%' or name ilike 'Slovenske%' order by id limit 1`;
+  let added = 0;
+  for (const [author, title, price, lang, stock, confirmed] of rows) {
+    const slug = slugify(`${author.split(",")[0]} ${title}`);
+    const [row] = await sql`insert into products (slug, author, title, price_cents, lang, kind, stock, min_stock, supplier_id, online, price_tbc)
+      values (${slug}, ${author}, ${title}, ${Math.round(price * 100)}, ${lang}, 'comic', ${stock}, 1, ${lang === "sl" ? slo?.id ?? null : imp?.id ?? null}, true, ${!confirmed})
+      on conflict (slug) do update set stock = greatest(products.stock, excluded.stock) returning (xmax = 0) as inserted`;
+    if (row.inserted) added++;
+  }
+  for (const [slug, n] of Object.entries(existing)) await sql`update products set stock = greatest(stock, ${n}), updated_at = now() where slug = ${slug}`;
+  console.log(`Shelf photos: ${added} new titles, ${Object.keys(existing).length} existing restocked.`);
+}
+
+async function fillDescriptions() {
+  let n = 0;
+  for (const [slug, sl, en] of DESCRIPTIONS) {
+    const r = await sql`update products set description_sl = ${sl}, description_en = ${en}, updated_at = now()
+      where slug = ${slug} and coalesce(description_en, '') = '' and coalesce(description_sl, '') = ''`;
+    n += r.count;
+  }
+  console.log(`Descriptions: ${n} filled.`);
+}
+
+async function applyFeatured() {
+  await sql`update products set featured = false, hero_rank = null`;
+  for (const f of FEATURED) {
+    await sql`update products set featured = true, hero_rank = ${f.hero ?? null} where slug = ${f.slug}`;
+    if (f.sl) await sql`update products set description_sl = ${f.sl}, description_en = ${f.en} where slug = ${f.slug} and (description_sl = '' or description_sl is null)`;
+  }
+  await sql`update products set stock = greatest(stock, 2) where slug = 'emil-ferris-my-favorite-thing-is-monsters'`;
+  await sql`update products set featured = true where slug = 'skrivnostna-skatla-bozic'`;
+  console.log(`Featured: ${FEATURED.length} titles.`);
+}
+
+// Copies a cover file dropped into public/covers/<slug>.jpg onto its product (every build).
+async function linkCovers() {
+  const dir = path.join(path.dirname(new URL(import.meta.url).pathname), "../public/covers");
+  if (!fs.existsSync(dir)) return;
+  for (const f of fs.readdirSync(dir)) {
+    const m = f.match(/^(.+)\.(jpe?g|png|webp)$/);
+    if (m) await sql`update products set image_url = ${`/covers/${f}`} where slug = ${m[1]} and image_url = ''`;
+  }
+}
+
+// Loads a prepared post calendar (db/campaigns/*.json: day, channel, format, idea, books) as a campaign
+// Replaces the posts of an existing campaign with a new calendar file (keeps the campaign itself).
+async function replaceCampaignPosts(name, file) {
+  const [c] = await sql`select id from campaigns where name = ${name} order by id limit 1`;
+  if (!c) return importCampaign(name, "Sell what is on the shelf as Christmas gifts.", file);
+  const rows = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../db/campaigns", file), "utf8"));
+  await sql`delete from posts where campaign_id = ${c.id}`;
+  for (const r of rows) {
+    const first = String(r.books || "").split(";")[0].trim();
+    const [p] = first ? await sql`select id from products where title ilike ${first} limit 1` : [];
+    const text = [r.format ? `${r.format}: ${r.idea}` : r.idea, r.books ? `Books: ${r.books}` : ""].filter(Boolean).join("\n");
+    await sql`insert into posts (day, channel, text, product_id, campaign_id) values (${r.day}, ${String(r.channel || "Instagram").slice(0, 30)}, ${text}, ${p?.id ?? null}, ${c.id})`;
+  }
+  const days = rows.map(r => r.day).sort();
+  await sql`update campaigns set starts = ${days[0]}, ends = ${days.at(-1)}, goal = ${"Sell the featured titles on the shelf as Christmas gifts (7–31 Dec)."} where id = ${c.id}`;
+  console.log(`Campaign ${name}: ${rows.length} posts (rebuilt).`);
+}
+
+async function importCampaign(name, goal, file) {
+  const rows = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../db/campaigns", file), "utf8"));
+  const days = rows.map(r => r.day).sort();
+  const [c] = await sql`insert into campaigns (name, goal, starts, ends) values (${name}, ${goal}, ${days[0]}, ${days.at(-1)}) returning id`;
+  for (const r of rows) {
+    const first = String(r.books || "").split(";")[0].trim();
+    const [p] = first ? await sql`select id from products where title ilike ${first} limit 1` : [];
+    const text = [r.format ? `${r.format}: ${r.idea}` : r.idea, r.books ? `Books: ${r.books}` : ""].filter(Boolean).join("\n");
+    await sql`insert into posts (day, channel, text, product_id, campaign_id) values (${r.day}, ${String(r.channel || "Instagram").slice(0, 30)}, ${text}, ${p?.id ?? null}, ${c.id})`;
+  }
+  console.log(`Loaded campaign ${name}: ${rows.length} posts.`);
+}
+
+// One-time data updates for databases seeded earlier
+const done = new Set((await sql`select key from settings where key like 'migration:%'`).map(r => r.key));
+async function once(key, fn) {
+  if (done.has(key)) return;
+  await fn();
+  await sql`insert into settings values (${key}, ${sql.json(true)}) on conflict do nothing`;
+}
+const [{ n }] = await sql`select count(*)::int as n from products`;
+if (n > 0) {
+  // Dec 2026: Mon–Fri 9–15, Saturday 10–18
+  await once("migration:hours-2026-12", async () => {
+    for (let d = 0; d < 5; d++) await sql`update hours set opens = '09:00', closes = '15:00' where dow = ${d}`;
+    await sql`update hours set is_open = true, opens = '10:00', closes = '18:00' where dow = 5`;
+    await sql`update settings set value = ${sql.json({ sl: "Novo: odprto tudi ob sobotah, 10–18.", en: "New: we're open on Saturdays too, 10–18." })} where key = 'announcement' and value::text like '%10–14%'`;
+    console.log("Updated hours to Mon–Fri 9–15, Sat 10–18.");
+  });
+  await once("migration:gardners-2026-12", async () => {
+    await sql`insert into suppliers (name, notes) select ${GARDNERS.name}, ${GARDNERS.notes} where not exists (select 1 from suppliers where name ilike 'Gardners%')`;
+    for (const [t, a] of NEW_TASKS) await sql`insert into tasks (text, area) values (${t}, ${a})`;
+    console.log("Added Gardners and launch tasks.");
+  });
+  await once("migration:shelf-2026-12-04", applyShelf);
+  await once("migration:english-admin-2026-12-04", translateToEnglish);
+  await once("migration:mystery-box-2026-12-05", addMysteryBox);
+  await once("migration:shelf-photos-1-2026-12-05", () => addShelf(shelf1, shelf1Existing));
+  await once("migration:featured-2026-12-05", applyFeatured);
+  await once("migration:shelf-photos-1b-2026-12-05", async () => { await addShelf(shelf1b, {}); await applyFeatured(); });
+  await once("migration:featured-firsts-2026-12-05", applyFeatured);
+  await once("migration:descriptions-2026-12-07", fillDescriptions);
+  await once("migration:campaign-bozic-2026-v3", () => replaceCampaignPosts("Christmas 2026 (Božič)", "bozic-2026-v2.json"));
+  await linkCovers();
+  await once("migration:team-picks-2026-12-05", async () => {
+    await sql`update products set description_sl = ${BOX_SL}, description_en = ${BOX_EN} where slug = 'skrivnostna-skatla-bozic'`;
+  });
+  await once("migration:campaign-bozic-2026", () => importCampaign("Christmas 2026 (Božič)", "Sell what is on the shelf as Christmas gifts (4–31 Dec).", "bozic-2026.json"));
+  await once("migration:campaign-bozic-2026-v2", () => replaceCampaignPosts("Christmas 2026 (Božič)", "bozic-2026-v2.json"));
+  console.log(`Database already has ${n} products; not seeding.`);
+  await sql.end();
+  process.exit(0);
+}
+
+const sup = {};
+await sql`insert into suppliers (name, notes) values (${GARDNERS.name}, ${GARDNERS.notes})`;
+for (const s of [
+  { key: "own", ...SUPPLIERS_EN["Stripolis – lastna izdaja"] },
+  { key: "slo", ...SUPPLIERS_EN["Slovenske založbe"] },
+  { key: "imp", ...SUPPLIERS_EN["Uvoz – angleške izdaje"] },
+]) {
+  const [row] = await sql`insert into suppliers (name, notes) values (${s.name}, ${s.notes}) returning id`;
+  sup[s.key] = row.id;
+}
+
+const featured = new Set(["Graščina: Poldan", "Vampirček gre v šolo", "My Favorite Thing is Monsters", "Muesli in ruesbe", "Beautiful Darkness", "Alanova vojna"]);
+const used = new Set();
+for (const p of catalog) {
+  let slug = slugify(`${p.author.split(",")[0]} ${p.title}`);
+  while (used.has(slug)) slug += "-2";
+  used.add(slug);
+  const supplier = p.kind === "merch" || /Lunaček|Orial/.test(p.author + p.title) ? sup.own : p.lang === "sl" ? sup.slo : sup.imp;
+  await sql`insert into products
+    (slug, author, title, price_cents, lang, kind, badge, description_sl, description_en, image_url, stock, min_stock, supplier_id, online, featured)
+    values (${slug}, ${p.author}, ${p.title}, ${Math.round(p.price * 100)}, ${p.lang}, ${p.kind}, ${p.badge}, ${p.sl}, ${p.en}, ${p.img}, 1, 1, ${supplier}, true, ${featured.has(p.title)})`;
+}
+console.log(`Loaded ${catalog.length} products.`);
+await importCampaign("Christmas 2026 (Božič)", "Sell the featured titles on the shelf as Christmas gifts (7–31 Dec).", "bozic-2026-v2.json");
+for (const k of ["migration:campaign-bozic-2026", "migration:campaign-bozic-2026-v2", "migration:campaign-bozic-2026-v3"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
+
+// Opening hours (Dec 2026): Mon–Fri 9–15, Saturday 10–18.
+const hrs = [[0, true, "09:00", "15:00", "Izar"], [1, true, "09:00", "15:00", "Izar"], [2, true, "09:00", "15:00", "Izar"], [3, true, "09:00", "15:00", "Izar"], [4, true, "09:00", "15:00", "Izar"], [5, true, "10:00", "18:00", "Marc"], [6, false, "10:00", "18:00", ""]];
+for (const [dow, open, o, c, staff] of hrs) await sql`insert into hours values (${dow}, ${open}, ${o}, ${c}, ${staff}) on conflict (dow) do nothing`;
+
+const tasks = [
+  ["Count the shelves and enter real stock (everything is 1 for now)", "Inventory"],
+  ["Enter the real suppliers: email, trade discount, minimum order", "Restock"],
+  ["Google Business profile: update hours, add photos and Saturday", "Marketing"],
+  ["Photograph the window and shelves for Instagram", "Marketing"],
+  ["Create a Stripe account and add the keys so online payment works", "Website"],
+  ["Point striparnastripolis.com to the new site", "Website"],
+  ["Shut down the old Ecwid shop once the new one works", "Website"],
+];
+for (const [t, a] of [...tasks, ...NEW_TASKS]) await sql`insert into tasks (text, area) values (${t}, ${a})`;
+
+await sql`insert into settings values ('announcement', ${sql.json({ sl: "Novo: odprto tudi ob sobotah, 10–18.", en: "New: we're open on Saturdays too, 10–18." })}) on conflict do nothing`;
+console.log("Hours, suppliers, tasks and announcement loaded.");
+await applyShelf();
+await addMysteryBox();
+await addShelf(shelf1, shelf1Existing);
+await addShelf(shelf1b, {});
+await applyFeatured();
+await fillDescriptions();
+await linkCovers();
+for (const k of ["migration:hours-2026-12", "migration:gardners-2026-12", "migration:shelf-2026-12-04", "migration:english-admin-2026-12-04", "migration:mystery-box-2026-12-05", "migration:team-picks-2026-12-05", "migration:shelf-photos-1-2026-12-05", "migration:featured-2026-12-05", "migration:shelf-photos-1b-2026-12-05", "migration:featured-firsts-2026-12-05", "migration:descriptions-2026-12-07"]) await sql`insert into settings values (${k}, 'true') on conflict do nothing`;
+await sql.end();

@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { dict } from "@/lib/i18n";
+import { euro } from "@/lib/format";
+import { getProduct, getProducts } from "@/lib/data";
+import { pageBase } from "@/lib/page";
+import { Header, Footer } from "@/components/Chrome";
+import { Cover } from "@/components/Cover";
+import { ProductCard } from "@/components/ProductCard";
+import { AddToCart } from "@/components/cart";
+import { RequestForm } from "@/components/forms";
+import { SITE_URL } from "@/lib/site";
+import { pageMeta } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string; slug: string }> }): Promise<Metadata> {
+  const { lang, slug } = await params;
+  const p = await getProduct(slug);
+  if (!p) return {};
+  const d = (lang === "en" ? p.description_en : p.description_sl).replace(/\s+/g, " ").trim();
+  const fallback = lang === "en"
+    ? `${p.title} by ${p.author}. ${euro(p.price_cents, "en")} at Striparna Stripolis, Poljanska 11, Ljubljana. Reserve online, pick up in the shop.`
+    : `${p.title}, ${p.author}. ${euro(p.price_cents, "sl")} v Striparni Stripolis, Poljanska 11, Ljubljana. Rezervirajte na spletu, prevzemite v trgovini.`;
+  const description = d ? (d.length > 155 ? d.slice(0, d.lastIndexOf(" ", 152)) + "…" : d) : fallback;
+  return pageMeta(lang, `/shop/${p.slug}`, `${p.title} · ${p.author}`, description, p.image_url || undefined);
+}
+
+export default async function ProductPage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
+  const { slug } = await params;
+  const { lang, state, hours, announcement } = await pageBase(params);
+  const t = dict(lang);
+  const p = await getProduct(slug);
+  if (!p || !p.online) notFound();
+  const text = lang === "en" ? p.description_en : p.description_sl;
+  const all = await getProducts({ onlineOnly: true });
+  const related = all.filter(x => x.id !== p.id && (x.author.split(",")[0] === p.author.split(",")[0] || x.kind === p.kind)).slice(0, 5);
+  return (
+    <>
+      <Header lang={lang} path={`/shop/${p.slug}`} state={state} announcement={announcement} active="shop" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        "@context": "https://schema.org", "@type": ["Book", "Product"], name: p.title, author: { "@type": "Person", name: p.author }, sku: p.slug, ...(p.isbn ? { isbn: p.isbn } : {}),
+        image: p.image_url ? (p.image_url.startsWith("http") ? p.image_url : `${SITE_URL}${p.image_url}`) : undefined, description: text.slice(0, 300) || p.title,
+        inLanguage: p.lang === "sl" ? "sl" : p.lang === "en" ? "en" : undefined,
+        offers: { "@type": "Offer", price: (p.price_cents / 100).toFixed(2), priceCurrency: "EUR", url: `${SITE_URL}/${lang}/shop/${p.slug}`,
+          availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", itemCondition: "https://schema.org/NewCondition",
+          seller: { "@id": `${SITE_URL}/#shop` } },
+      }) }} />
+      <main className="band">
+        <div className="wrap">
+          <p><Link className="link-arrow" href={`/${lang}/shop`}>← {t.back}</Link></p>
+          <div className="prod" style={{ marginTop: 28 }}>
+            <Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} eager />
+            <div>
+              <div className="who">{p.author}</div>
+              <h1>{p.title}</h1>
+              <div className="facts">
+                <span>{t.edition}: <b>{t.langNames[p.lang] || p.lang}</b></span>
+                <span>{p.stock > 1 ? <b>● {t.inStockN(p.stock)}</b> : p.stock === 1 ? <b>● {t.lastCopy}</b> : <b>{t.soldOut}</b>}</span>
+              </div>
+              <div className="buy">
+                <span className="price">{euro(p.price_cents, lang)}</span>
+                {p.stock > 0 && <AddToCart label={t.add} added={t.added} product={{ id: p.id, slug: p.slug, title: p.title, author: p.author, price_cents: p.price_cents, image_url: p.image_url, max: p.stock }} />}
+              </div>
+              {p.stock <= 0 && (
+                <div style={{ marginBottom: 24 }}>
+                  <p>{t.orderIt}</p>
+                  <RequestForm what={`${p.author}: ${p.title}`} t={{ what: t.requestWhat, contact: t.requestContact, send: t.requestSend, ok: t.requestOk }} />
+                </div>
+              )}
+              {text && (
+                <div className="izar">
+                  <div className="label">{t.fromIzar}:</div>
+                  <p>{text}</p>
+                  {t.translated && <p className="muted small" style={{ margin: 0 }}>{t.translated}</p>}
+                </div>
+              )}
+            </div>
+          </div>
+          {related.length > 0 && (
+            <section style={{ marginTop: 80 }}>
+              <div className="sec-head"><h2>{t.related}</h2></div>
+              <div className="grid">{related.map(r => <ProductCard key={r.id} p={r} lang={lang} />)}</div>
+            </section>
+          )}
+        </div>
+      </main>
+      <Footer lang={lang} hours={hours} />
+    </>
+  );
+}

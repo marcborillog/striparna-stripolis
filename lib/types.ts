@@ -1,0 +1,33 @@
+export type Lang = "sl" | "en";
+
+export type Product = {
+  id: number;
+  slug: string;
+  author: string;
+  title: string;
+  price_cents: number;
+  lang: string;
+  kind: string;
+  badge: string;
+  description_sl: string;
+  description_en: string;
+  image_url: string;
+  stock: number;
+  min_stock: number;
+  supplier_id: number | null;
+  online: boolean;
+  featured: boolean;
+  on_order: number;
+  cost_cents: number | null;
+  isbn: string;
+  updated_at?: string;
+  price_tbc: boolean;
+  hero_rank: number | null;
+};
+
+export type Hours = { dow: number; is_open: boolean; opens: string; closes: string; staff: string };
+export type Supplier = { id: number; name: string; email: string; phone: string; notes: string; lead_days: number; discount_pct: number };
+export type Order = {
+  id: number; created_at: Date; name: string; email: string; phone: string; lang: string;
+  shipping: string; address: string; note: string; payment: string; status: string; total_cents: number;
+};
