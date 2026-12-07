@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const COLORS = ["#e06d2d", "#1f1f1f", "#c9b99a", "#8a7f6c", "#d9cfbd", "#3a3631", "#b85a28"];
+const COLORS = ["#e8124f", "#1f1f1f", "#c9b99a", "#8a7f6c", "#d9cfbd", "#3a3631", "#a80d3a"];
 
 export function Cover({ src, title, author, badge, badgeLabel, eager }: {
   src: string; title: string; author: string; badge?: string; badgeLabel?: string; eager?: boolean;

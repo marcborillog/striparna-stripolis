@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
 import { dict } from "@/lib/i18n";
-import { LogoMark } from "./Logo";
+import { LogoWord } from "./LogoWord";
 import { CartCount } from "./cart";
 import { NewsletterForm } from "./forms";
 import type { OpenState } from "@/lib/data";
@@ -30,8 +30,8 @@ export function Header({ lang, path, state, announcement, active }: { lang: Lang
       <header className="header">
         <div className="wrap">
           <Link href={`/${lang}`} className="brand" aria-label="Striparna Stripolis">
-            <LogoMark />
-            <span><b>Stripolis</b><span>Striparna · Ljubljana</span></span>
+            <LogoWord />
+            <span><span>Striparna</span><span>Ljubljana</span></span>
           </Link>
           <nav className="nav" aria-label="Main">
             <Link href={`/${lang}/shop`} aria-current={active === "shop" ? "page" : undefined}>{t.nav.shop}</Link>
@@ -56,8 +56,8 @@ export function Footer({ lang, hours }: { lang: Lang; hours: Hours[] }) {
       <div className="wrap">
         <div className="cols">
           <div>
-            <h3>Striparna Stripolis</h3>
-            <p>{t.address}</p>
+            <LogoWord className="foot-logo" />
+            <p>Striparna Stripolis · {t.address}</p>
             <p><a href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions} →</a></p>
           </div>
           <div>
