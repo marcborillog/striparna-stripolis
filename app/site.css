@@ -2,11 +2,12 @@
    one orange accent. Bebas Neue for big uppercase headings, Neue Haas Grotesk Display as a
    marker for the odd shouted phrase, DM Mono for running text, DM Sans for UI.
    Variable names (--yellow, --pink, --blue) are kept for older markup. */
-/* Neue Haas Grotesk Display (Marc's font files, served from /public/fonts) */
-@font-face { font-family: "Neue Haas Display"; src: url("/fonts/neue-haas-display-medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Neue Haas Display"; src: url("/fonts/neue-haas-display-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Neue Haas Display"; src: url("/fonts/neue-haas-display-black.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "Neue Haas Display"; src: url("/fonts/neue-haas-display-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+/* Neue Haas Grotesk Display is only used where it is installed on the visitor's computer (no font files are served:
+   the shop's copy is a desktop licence). Everyone else gets Inter Tight, a free lookalike from Google Fonts.
+   With a web licence, add @font-face rules with url(/fonts/...) here. */
+@font-face { font-family: "Neue Haas Display"; src: local("Neue Haas Grotesk Display Pro 75 Bold"), local("NeueHaasDisplay-Bold"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Neue Haas Display"; src: local("Neue Haas Grotesk Display Pro 95 Black"), local("NeueHaasDisplay-Black"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Neue Haas Display"; src: local("Neue Haas Grotesk Display Pro 65 Medium"), local("NeueHaasDisplay-Mediu"), local("NeueHaasDisplay-Medium"); font-weight: 500; font-display: swap; }
 :root {
   color-scheme: light;
   --paper: #f0ede8;
@@ -24,7 +25,7 @@
   --green: #4f8a3a;
   --red: #c23b22;
   --display: "Bebas Neue", "Oswald", Impact, sans-serif;
-  --marker: "Neue Haas Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --marker: "Neue Haas Display", "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --mono: "DM Mono", ui-monospace, SFMono-Regular, monospace;
   --text: "DM Sans", system-ui, -apple-system, sans-serif;
   --hand: var(--marker);
