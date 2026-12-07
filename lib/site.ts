@@ -1,4 +1,7 @@
 /** Search engines stay out until ALLOW_INDEXING=1 is set in Vercel (robots.txt + noindex meta). */
+/** Opening hours are hidden everywhere on the public site until SHOW_HOURS=1 (Marc, 7 Dec 2026). */
+export const SHOW_HOURS = process.env.SHOW_HOURS === "1";
+
 export const ALLOW_INDEXING = process.env.ALLOW_INDEXING === "1";
 
 /** Card payments only when Stripe is set up AND switched on; until then everything is a free reservation. */

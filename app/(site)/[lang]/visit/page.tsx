@@ -1,10 +1,11 @@
+import { SHOW_HOURS } from "@/lib/site";
 import { staticMeta } from "@/lib/seo";
 import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
 import { Header, Footer, statusText } from "@/components/Chrome";
 import { RequestForm } from "@/components/forms";
 
-export const generateMetadata = staticMeta("/visit", ["Obiščite nas: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana. Odprto pon–pet 9–15, sob 10–18. Kako do nas, telefon in odpiralni čas."], ["Visit us: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana. Open Mon–Fri 9–15, Sat 10–18. How to find us, phone and opening hours."]);
+export const generateMetadata = staticMeta("/visit", ["Obiščite nas: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana. Kako do nas in kontakt."], ["Visit us: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana. How to find us and how to get in touch."]);
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export default async function Visit({ params }: { params: Promise<{ lang: string
               <p style={{ marginTop: 16, fontSize: 19 }}>{t.visitText}</p>
               <p className="addr">{t.address}</p>
               <p><a className="link-arrow" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions} →</a></p>
-              <p style={{ marginTop: 24, fontWeight: 700 }}><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)}</p>
+              {SHOW_HOURS && <><p style={{ marginTop: 24, fontWeight: 700 }}><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)}</p>
               <ul className="hours">
                 {hours.map(h => (
                   <li key={h.dow} className={h.dow === today.dow ? "today" : ""}>
@@ -34,7 +35,7 @@ export default async function Visit({ params }: { params: Promise<{ lang: string
               </ul>
               {closures.length > 0 && (
                 <p className="muted small" style={{ marginTop: 12 }}>{closures.map(c => `${c.day.split("-").reverse().join(". ")}: ${t.closed}${c.note ? ` (${c.note})` : ""}`).join(" · ")}</p>
-              )}
+              )}</>}
               <h3 style={{ margin: "32px 0 8px" }}>{t.contact}</h3>
               <p>041 971 641 · <a href="mailto:stripolislovenija@gmail.com">stripolislovenija@gmail.com</a></p>
             </div>

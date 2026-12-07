@@ -6,6 +6,7 @@ import { CartCount } from "./cart";
 import { NewsletterForm } from "./forms";
 import type { OpenState } from "@/lib/data";
 import type { Hours } from "@/lib/types";
+import { SHOW_HOURS } from "@/lib/site";
 
 export function statusText(lang: Lang, s: OpenState) {
   const t = dict(lang);
@@ -23,8 +24,8 @@ export function Header({ lang, path, state, announcement, active }: { lang: Lang
     <>
       <div className="topbar">
         <div className="wrap">
-          <span><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)} · Poljanska 11</span>
-          {announcement && <span className="ann">{announcement}</span>}
+          <span>{SHOW_HOURS && <><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)} · </>}Poljanska cesta 11, Ljubljana</span>
+          {SHOW_HOURS && announcement && <span className="ann">{announcement}</span>}
         </div>
       </div>
       <header className="header">
@@ -54,18 +55,18 @@ export function Footer({ lang, hours }: { lang: Lang; hours: Hours[] }) {
   return (
     <footer className="footer">
       <div className="wrap">
-        <div className="cols">
+        <div className={SHOW_HOURS ? "cols" : "cols no-hours"}>
           <div>
             <LogoWord className="foot-logo" />
             <p>Striparna Stripolis · {t.address}</p>
             <p><a href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions} →</a></p>
           </div>
-          <div>
+          {SHOW_HOURS && <div>
             <h3>{t.hoursTitle}</h3>
             {hours.map(h => (
               <p key={h.dow}>{t.daysShort[h.dow]} {h.is_open ? `${h.opens}–${h.closes}` : t.closed}</p>
             ))}
-          </div>
+          </div>}
           <div>
             <h3>{t.contact}</h3>
             <p>041 971 641</p>

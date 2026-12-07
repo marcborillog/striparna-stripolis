@@ -238,6 +238,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .footer { background: var(--grain), var(--deep); color: var(--paper); padding-block: 72px 28px; margin-top: 24px; position: relative; font: 14px/1.7 var(--mono); }
 .footer::before { content: ""; position: absolute; left: 0; right: 0; top: -23px; height: 24px; background: var(--torn) no-repeat center / 100% 100%; }
 .footer .cols { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.4fr; gap: 32px; }
+.footer .cols.no-hours { grid-template-columns: 1.3fr 1fr 1.6fr; }
+@media (max-width: 900px) { .footer .cols.no-hours { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .footer .cols.no-hours { grid-template-columns: minmax(0, 1fr); } }
 .footer h3 { font-size: 28px; margin-bottom: 12px; color: var(--orange); }
 .footer p { margin: 0 0 4px; color: #cfc9bf; }
 .footer a { text-decoration: none; border-bottom: 1px solid #5c574e; }

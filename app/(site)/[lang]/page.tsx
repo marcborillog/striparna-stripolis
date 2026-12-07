@@ -11,6 +11,7 @@ import { BookCard } from "@/components/BookCard";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
 import { MysteryBox } from "@/components/MysteryBox";
+import { SHOW_HOURS } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
 import { BOX_PEEK } from "@/db/featured-2026-12-05.mjs";
 
@@ -19,8 +20,8 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
   const m = pageMeta(lang, "", undefined, lang === "en"
-    ? "Striparna Stripolis, Poljanska 11, Ljubljana: comics, graphic novels and manga in Slovenian and English, picked by our team. Open Mon–Fri 9–15, Sat 10–18."
-    : "Striparna Stripolis, Poljanska 11, Ljubljana: stripi, grafični romani in manga v slovenščini in angleščini, ki jih izbira naša ekipa. Odprto pon–pet 9–15, sob 10–18.");
+    ? "Striparna Stripolis, Poljanska 11, Ljubljana: comics, graphic novels and manga in Slovenian and English, picked by our team."
+    : "Striparna Stripolis, Poljanska 11, Ljubljana: stripi, grafični romani in manga v slovenščini in angleščini, ki jih izbira naša ekipa.");
   return { ...m, title: { absolute: lang === "en" ? "Striparna Stripolis · comic shop in Ljubljana" : "Striparna Stripolis · stripi in manga v Ljubljani" } };
 }
 
@@ -51,8 +52,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         hasMap: "https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana",
         telephone: SHOP.phone, email: SHOP.email, sameAs: [SHOP.instagram, SHOP.facebook],
         address: { "@type": "PostalAddress", streetAddress: SHOP.street, addressLocality: SHOP.city, postalCode: SHOP.zip, addressCountry: "SI" },
-        openingHoursSpecification: hours.filter(h => h.is_open).map(h => ({ "@type": "OpeningHoursSpecification",
-          dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][h.dow], opens: h.opens, closes: h.closes })),
+        ...(SHOW_HOURS ? { openingHoursSpecification: hours.filter(h => h.is_open).map(h => ({ "@type": "OpeningHoursSpecification",
+          dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][h.dow], opens: h.opens, closes: h.closes })) } : {}),
       }) }} />
       <main>
         <section className="hero">
@@ -66,7 +67,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                 <Link className="btn" href={`/${lang}/shop`}>{t.shopCta} →</Link>
                 <Link className="btn ghost" href={`/${lang}/visit`}>{t.visitCta} →</Link>
               </div>
-              <p className="status-chip"><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)}</p>
+              {SHOW_HOURS && <p className="status-chip"><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)}</p>}
             </div>
             <div className="fan">
               {fan.map((p, i) => (
@@ -159,7 +160,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               <p style={{ marginTop: 14, fontSize: 19 }}>{t.visitText}</p>
               <p className="addr">{t.address}</p>
               <div className="ctas"><a className="btn" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions} →</a><a className="btn ghost" href="tel:+38641971641">{t.call}</a></div>
-              <h3 style={{ margin: "28px 0 10px" }}>{t.hoursTitle}</h3>
+              {SHOW_HOURS && <><h3 style={{ margin: "28px 0 10px" }}>{t.hoursTitle}</h3>
               <ul className="hours">
                 {hours.map(h => (
                   <li key={h.dow} className={h.dow === today.dow ? "today" : ""}>
@@ -168,7 +169,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                     <span className="who"></span>
                   </li>
                 ))}
-              </ul>
+              </ul></>}
             </div>
             <figure className="loc-photo">
               <img src="/img/tienda-sofas.jpg" alt={lang === "sl" ? "Kavča in police v Striparni Stripolis" : "Sofas and shelves at Striparna Stripolis"} loading="lazy" />
