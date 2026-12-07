@@ -27,7 +27,7 @@ export function Scene({ sign = "STRIPOLIS" }: { sign?: string }) {
   </g>
   <rect x="0" y="108" width="800" height="14" fill="#1f1b16"/>
   <rect x="200" y="136" width="400" height="56" fill="#1f1b16"/>
-  <text x="400" y="180" text-anchor="middle" font-family="Caveat Brush, cursive" font-size="44" fill="#e8b04a" letter-spacing="3">${sign}</text>
+  <text x="400" y="180" text-anchor="middle" font-family="Neue Haas Display, Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="44" fill="#e8b04a" letter-spacing="3">${sign}</text>
   <rect x="236" y="204" width="328" height="226" fill="#1f1b16"/>
   <rect x="246" y="212" width="308" height="210" fill="#f6f0e3"/>
   ${[0, 1, 2].map(r => `<rect x="248" y="${238 + r * 66}" width="304" height="6" fill="#7a5232" stroke="#1f1b16" stroke-width="1.5"/>`).join("")}
@@ -35,11 +35,11 @@ export function Scene({ sign = "STRIPOLIS" }: { sign?: string }) {
   <path d="M246 212 L330 212 L270 422 L246 422Z" fill="#fff" opacity=".35"/>
   <rect x="604" y="214" width="120" height="216" fill="#d9542e" stroke="#1f1b16" stroke-width="3"/>
   <rect x="620" y="232" width="88" height="80" fill="#f6f0e3" stroke="#1f1b16" stroke-width="3"/>
-  <text x="664" y="286" text-anchor="middle" font-family="Caveat Brush, cursive" font-size="40" fill="#1f1b16">11</text>
+  <text x="664" y="286" text-anchor="middle" font-family="Neue Haas Display, Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="40" fill="#1f1b16">11</text>
   <circle cx="704" cy="340" r="7" fill="#e8b04a" stroke="#1f1b16" stroke-width="2.5"/>
   <rect x="76" y="214" width="120" height="216" fill="#2b5f86" stroke="#1f1b16" stroke-width="3"/>
   <rect x="92" y="232" width="88" height="120" fill="#f6f0e3" stroke="#1f1b16" stroke-width="3"/>
-  <g transform="translate(108 252)"><rect width="56" height="80" fill="#e8b04a" stroke="#1f1b16" stroke-width="2"/><text x="28" y="34" text-anchor="middle" font-family="Caveat Brush, cursive" font-size="15" fill="#1f1b16">TINTA</text><circle cx="28" cy="56" r="12" fill="#d9542e" stroke="#1f1b16" stroke-width="2"/></g>
+  <g transform="translate(108 252)"><rect width="56" height="80" fill="#e8b04a" stroke="#1f1b16" stroke-width="2"/><text x="28" y="34" text-anchor="middle" font-family="Neue Haas Display, Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="15" fill="#1f1b16">TINTA</text><circle cx="28" cy="56" r="12" fill="#d9542e" stroke="#1f1b16" stroke-width="2"/></g>
   <rect x="0" y="430" width="800" height="40" fill="#d9c3a3" stroke="#1f1b16" stroke-width="3"/>
   <rect x="0" y="470" width="800" height="130" fill="#a39886"/>
   
@@ -51,8 +51,8 @@ export function Scene({ sign = "STRIPOLIS" }: { sign?: string }) {
   </g>
   <g transform="translate(30 408)">
     <path d="M0 62 L6 0 L52 0 L58 62Z" fill="#fff" stroke="#1f1b16" stroke-width="3"/>
-    <text x="29" y="26" text-anchor="middle" font-family="Caveat Brush, cursive" font-size="13" fill="#1f1b16">ODPRTO</text>
-    <text x="29" y="46" text-anchor="middle" font-family="Caveat Brush, cursive" font-size="12" fill="#d9542e">TUDI SOB</text>
+    <text x="29" y="26" text-anchor="middle" font-family="Neue Haas Display, Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="13" fill="#1f1b16">ODPRTO</text>
+    <text x="29" y="46" text-anchor="middle" font-family="Neue Haas Display, Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="12" fill="#d9542e">TUDI SOB</text>
   </g>
   </g>`;
   return <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
