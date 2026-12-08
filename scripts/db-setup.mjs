@@ -224,6 +224,22 @@ if (n > 0) {
   await once("migration:shelf-photos-1b-2026-12-05", async () => { await addShelf(shelf1b, {}); await applyFeatured(); });
   await once("migration:featured-firsts-2026-12-05", applyFeatured);
   await once("migration:descriptions-2026-12-07", fillDescriptions);
+  // Dec 8 (Marc): the Saga of the Swamp Thing box set is split and sold as single books 1–6.
+  await once("migration:swamp-thing-split-2026-12-08", async () => {
+    const [box] = await sql`select id, stock, cost_cents from products where isbn = '9781779512567'`;
+    if (!box || box.stock < 1) return;
+    const per = box.cost_cents ? Math.round(box.cost_cents / 6) : null;
+    const byIsbn = { 1: "9781401220839", 2: "9781401225445", 3: "9781401227678" };
+    for (let v = 1; v <= 6; v++) {
+      const [p] = byIsbn[v] ? await sql`select id from products where isbn = ${byIsbn[v]} and title ilike '%swamp%'` : await sql`select id from products where slug = ${`saga-of-the-swamp-thing-0${v}`}`;
+      if (p) await sql`update products set stock = stock + ${box.stock}, author = case when author = '' then 'Alan Moore' else author end, updated_at = now() where id = ${p.id}`;
+      else await sql`insert into products (slug, title, author, price_cents, cost_cents, stock, online, kind, lang, supplier_id)
+        values (${`saga-of-the-swamp-thing-0${v}`}, ${`Saga of the Swamp Thing 0${v}`}, 'Alan Moore', 1999, ${per}, ${box.stock}, false, 'comic', 'en',
+                (select id from suppliers where name ilike 'pinceel%' limit 1))`;
+    }
+    await sql`update products set stock = 0, online = false, updated_at = now() where id = ${box.id}`;
+    console.log("Swamp Thing box set split into books 1–6.");
+  });
   // Dec 8: admin built around Pinceel boxes. VAT on sales not confirmed yet → 0 until Izar says otherwise.
   await once("migration:pinceel-admin-2026-12-08", async () => {
     await sql`insert into settings values ('vat_pct', ${sql.json(0)}) on conflict do nothing`;
