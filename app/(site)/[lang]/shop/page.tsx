@@ -6,6 +6,7 @@ import { pageBase } from "@/lib/page";
 import { Header, Footer } from "@/components/Chrome";
 import { ProductCard } from "@/components/ProductCard";
 import { RequestForm } from "@/components/forms";
+import { TOPICS } from "@/lib/topics";
 
 export const generateMetadata = staticMeta("/shop", ["Trgovina: stripi, grafični romani in manga", "Vsi stripi na naši polici: slovenski in angleški stripi, grafični romani, manga in otroški stripi. Rezervirajte na spletu in prevzemite na Poljanski 11 v Ljubljani."], ["Shop: comics, graphic novels and manga", "Every comic on our shelf: Slovenian and English comics, graphic novels, manga and comics for kids. Reserve online and pick up at Poljanska 11, Ljubljana."]);
 
@@ -38,6 +39,11 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
                 <input className="input" id="q" name="q" defaultValue={q} placeholder={t.search} />
               </form>
             </div>
+            <p className="small" style={{ marginTop: 12 }}>
+              {Object.values(TOPICS).filter(tp => all.some(tp.match)).map((tp, i) => (
+                <span key={tp.path}>{i > 0 && " · "}<Link href={`/${lang}/${tp.path}`}>{lang === "en" ? tp.en[0] : tp.sl[0]}</Link></span>
+              ))}
+            </p>
           </div>
         </div>
         <section className="band" style={{ paddingTop: 32 }}>

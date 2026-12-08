@@ -164,6 +164,70 @@ async function linkCovers() {
   }
 }
 
+// Covers still hotlinked from the old Ecwid shop (cloudfront) are copied into product_images, so they
+// keep working once that shop closes. Runs every build; does nothing once none are left. Never fails the build.
+async function selfHostCovers() {
+  const rows = await sql`select id, image_url from products where image_url like '%cloudfront.net%'`;
+  if (!rows.length) return;
+  let sharp = null;
+  try { sharp = (await import("sharp")).default; } catch {}
+  let ok = 0;
+  const started = Date.now();
+  for (const r of rows) {
+    if (Date.now() - started > 90_000) break;
+    try {
+      const res = await fetch(r.image_url, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) continue;
+      let buf = Buffer.from(await res.arrayBuffer());
+      let mime = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+      if (!mime.startsWith("image/") || buf.length < 2000) continue;
+      if (sharp) { buf = await sharp(buf).resize({ width: 800, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer(); mime = "image/jpeg"; }
+      await sql`insert into product_images (product_id, mime, data) values (${r.id}, ${mime}, ${buf})
+                on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
+      await sql`update products set image_url = ${`/img/p/${r.id}?v=${Date.now()}`} where id = ${r.id}`;
+      ok++;
+    } catch {}
+  }
+  console.log(`Self-hosted ${ok} of ${rows.length} old-shop covers.`);
+}
+
+// ISBNs for online comics that have none, from Open Library, only when title, writer and the volume number
+// all match one work clearly. A wrong ISBN is worse than none, so anything unsure is left empty.
+// Each product is tried once (isbn_checked), so builds stay fast.
+async function backfillIsbns() {
+  await sql`alter table products add column if not exists isbn_checked boolean not null default false`;
+  const rows = await sql`select id, title, author, lang from products where online and isbn = '' and not isbn_checked and author <> '' order by id limit 80`;
+  if (!rows.length) return;
+  const words = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 1 && !["the", "of", "and", "vol", "volume", "book", "hc", "tp"].includes(w));
+  const num = s => (s.match(/\d+/g) || []).pop() || "";
+  let ok = 0;
+  const started = Date.now();
+  for (const p of rows) {
+    if (Date.now() - started > 90_000) break;
+    try {
+      const writer = p.author.split(/[,&/]| in | and /)[0].trim();
+      const u = `https://openlibrary.org/search.json?title=${encodeURIComponent(p.title)}&author=${encodeURIComponent(writer)}&fields=title,author_name,isbn,language&limit=5`;
+      const res = await fetch(u, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "StriparnaStripolis/1.0 (shop catalogue)" } });
+      if (!res.ok) continue;
+      const docs = (await res.json()).docs || [];
+      const want = words(p.title);
+      const hit = docs.find(d => {
+        const got = words(d.title || "");
+        const same = want.filter(w => got.includes(w)).length / Math.max(want.length, got.length);
+        const byWriter = (d.author_name || []).some(a => words(a).some(w => words(writer).includes(w)));
+        return same >= 0.8 && byWriter && num(d.title || "") === num(p.title);
+      });
+      const lang3 = p.lang === "sl" ? "slv" : p.lang === "en" ? "eng" : "";
+      // Only works with one or two editions: with more, we can't tell which edition is on our shelf.
+      const isbns = hit ? [...new Set((hit.isbn || []).filter(i => /^97[89]\d{10}$/.test(i)))] : [];
+      const isbn = isbns.length >= 1 && isbns.length <= 2 ? isbns[0] : "";
+      if (isbn && (!lang3 || (hit.language || []).includes(lang3))) { await sql`update products set isbn = ${isbn} where id = ${p.id}`; ok++; }
+      await sql`update products set isbn_checked = true where id = ${p.id}`;
+    } catch {}
+  }
+  console.log(`Found ISBNs for ${ok} of ${rows.length} comics.`);
+}
+
 // Loads a prepared post calendar (db/campaigns/*.json: day, channel, format, idea, books) as a campaign
 // Replaces the posts of an existing campaign with a new calendar file (keeps the campaign itself).
 async function replaceCampaignPosts(name, file) {
@@ -256,6 +320,8 @@ if (n > 0) {
   });
   await once("migration:campaign-bozic-2026", () => importCampaign("Christmas 2026 (Božič)", "Sell what is on the shelf as Christmas gifts (4–31 Dec).", "bozic-2026.json"));
   await once("migration:campaign-bozic-2026-v2", () => replaceCampaignPosts("Christmas 2026 (Božič)", "bozic-2026-v2.json"));
+  await selfHostCovers();
+  await backfillIsbns();
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();
   process.exit(0);

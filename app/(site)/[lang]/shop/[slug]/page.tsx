@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { authorPages } from "@/lib/topics";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { dict } from "@/lib/i18n";
@@ -35,12 +36,13 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   if (!p || !p.online) notFound();
   const text = lang === "en" ? p.description_en : p.description_sl;
   const all = await getProducts({ onlineOnly: true });
+  const authorSlug = [...authorPages(all)].find(([, a]) => a.items.some(x => x.id === p.id))?.[0];
   const related = all.filter(x => x.id !== p.id && (x.author.split(",")[0] === p.author.split(",")[0] || x.kind === p.kind)).slice(0, 5);
   return (
     <>
       <Header lang={lang} path={`/shop/${p.slug}`} state={state} announcement={announcement} active="shop" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-        "@context": "https://schema.org", "@type": ["Book", "Product"], name: p.title, author: { "@type": "Person", name: p.author }, sku: p.slug, ...(p.isbn ? { isbn: p.isbn } : {}),
+        "@context": "https://schema.org", "@type": ["Book", "Product"], name: p.title, author: p.author.split(/\s*(?:,|&| in | and )\s*/).filter(Boolean).map(name => ({ "@type": "Person", name })), sku: p.slug, ...(p.isbn ? { isbn: p.isbn } : {}),
         image: p.image_url ? (p.image_url.startsWith("http") ? p.image_url : `${SITE_URL}${p.image_url}`) : undefined, description: text.slice(0, 300) || p.title,
         inLanguage: p.lang === "sl" ? "sl" : p.lang === "en" ? "en" : undefined,
         offers: { "@type": "Offer", price: (p.price_cents / 100).toFixed(2), priceCurrency: "EUR", url: `${SITE_URL}/${lang}/shop/${p.slug}`,
@@ -53,7 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
           <div className="prod" style={{ marginTop: 28 }}>
             <Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} eager />
             <div>
-              <div className="who">{p.author}</div>
+              <div className="who">{authorSlug ? <Link href={`/${lang}/avtor/${authorSlug}`}>{p.author}</Link> : p.author}</div>
               <h1>{p.title}</h1>
               <div className="facts">
                 <span>{t.edition}: <b>{t.langNames[p.lang] || p.lang}</b></span>
