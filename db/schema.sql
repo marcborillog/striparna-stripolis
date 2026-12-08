@@ -137,3 +137,17 @@ alter table purchase_orders add column if not exists sent_at timestamptz;       
 alter table purchase_orders add column if not exists received_at timestamptz;
 alter table products add column if not exists price_tbc boolean not null default false;     -- price is an estimate, check the cover
 alter table products add column if not exists hero_rank int;                                 -- 1–4: the covers in the home page hero
+
+-- Money going out: everything the shop pays for (stock, rent, postage, ads…). Amounts include VAT.
+create table if not exists expenses (
+  id serial primary key,
+  day date not null default current_date,
+  category text not null default 'other',   -- see lib/finance.ts CATEGORIES
+  note text not null default '',
+  amount_cents int not null,
+  paid_by text not null default 'card',     -- cash | card | bank
+  supplier_id int references suppliers(id) on delete set null,
+  who text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists expenses_day on expenses (day);

@@ -370,3 +370,22 @@ export async function deleteCampaign(f: FormData) {
   await sql`delete from campaigns where id = ${id}`;
   done("/admin/marketing", "/admin");
 }
+
+/* ---------- expenses (money going out) ---------- */
+export async function addExpense(f: FormData) {
+  await guard();
+  const amount = Math.round(Number(s(f, "amount").replace(/\s/g, "").replace(",", ".")) * 100);
+  if (!amount || amount <= 0 || amount > 10_000_000) return;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(s(f, "day")) ? s(f, "day") : nowInLjubljana().date;
+  const paid = ["cash", "card", "bank"].includes(s(f, "paid_by")) ? s(f, "paid_by") : "card";
+  const sup = n(f, "supplier_id") || null;
+  const who = (await verifySession((await cookies()).get(COOKIE)?.value)) || "";
+  await sql`insert into expenses (day, category, note, amount_cents, paid_by, supplier_id, who)
+            values (${day}, ${s(f, "category", 30) || "other"}, ${s(f, "note", 300)}, ${amount}, ${paid}, ${sup}, ${who})`;
+  done("/admin", "/admin/expenses");
+}
+export async function deleteExpense(f: FormData) {
+  await guard();
+  await sql`delete from expenses where id = ${n(f, "id")}`;
+  done("/admin", "/admin/expenses");
+}

@@ -103,3 +103,52 @@ b.out { color: var(--red); }
 .atable thead th { font-size: 13px; color: var(--soft); font-weight: 600; }
 form.li { flex-wrap: wrap; }
 form.li .grow { flex: 1 1 14em; }
+
+/* ---------- money dashboard ---------- */
+.money-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg a { padding: 7px 12px; font-size: 14px; text-decoration: none; color: var(--soft); border-right: 1px solid var(--line); }
+.seg a:last-child { border-right: 0; }
+.seg a[aria-current] { background: var(--strong); color: var(--paper); font-weight: 600; }
+.actions3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.act { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: 1px solid var(--strong); border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 16px; }
+.act:hover { background: var(--tint); }
+.act b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--strong); color: var(--paper); font-size: 18px; flex: none; }
+.kpis.big .kpi b { font-size: 30px; }
+.kpis.big .kpi span { display: block; font-size: 15px; color: var(--ink); font-weight: 600; margin-top: 2px; }
+.kpis.big .kpi small { display: block; font-size: 12px; color: var(--soft); margin-top: 2px; }
+.kpi b.pos { color: var(--ok); }
+.bar-row { margin-bottom: 12px; }
+.bar-lbl { display: flex; gap: 10px; align-items: baseline; font-size: 15px; margin-bottom: 4px; }
+.bar-lbl span:first-child { flex: 1; }
+.bar-lbl b { font-variant-numeric: tabular-nums; }
+.bar-lbl .muted { min-width: 3.2em; text-align: right; font-size: 13px; }
+.bar { height: 8px; background: var(--tint); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ok); border-radius: 99px; }
+.bar.out i { background: var(--red); }
+.chart { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; height: 170px; align-items: end; }
+.chart .col { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 6px; text-align: center; font-size: 13px; color: var(--soft); }
+.chart .pair { display: flex; gap: 4px; justify-content: center; align-items: flex-end; height: 100%; }
+.chart .pair i { width: min(22px, 40%); min-height: 2px; border-radius: 3px 3px 0 0; }
+.chart i.in, .legend .sw.in { background: var(--ok); }
+.chart i.out, .legend .sw.out { background: var(--red); }
+.legend { font-size: 13px; color: var(--soft); margin-top: 10px; display: flex; gap: 6px; align-items: center; }
+.legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 8px; }
+.side .more { font-size: 12px; color: var(--soft); margin: 16px 10px 4px; text-transform: uppercase; letter-spacing: .06em; }
+/* expenses form */
+.exp-form { display: grid; gap: 14px; max-width: 760px; }
+.exp-form label { display: grid; gap: 6px; font-size: 14px; color: var(--soft); }
+.exp-form .amount input { font-size: 28px; font-weight: 600; max-width: 220px; min-height: 56px; font-variant-numeric: tabular-nums; }
+.exp-form .cats { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.exp-form .cats legend { font-size: 14px; color: var(--soft); margin-bottom: 6px; }
+.exp-form .chip { display: inline-flex; align-items: center; gap: 0; padding: 8px 14px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; color: var(--ink); font-size: 15px; }
+.exp-form .chip input { position: absolute; opacity: 0; pointer-events: none; }
+.exp-form .chip:has(input:checked) { background: var(--strong); color: var(--paper); border-color: var(--strong); }
+.exp-form .chip:has(input:focus-visible) { outline: 2px solid var(--strong); outline-offset: 2px; }
+.exp-form .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.exp-form .btn { justify-self: start; }
+@media (max-width: 760px) {
+  .actions3, .exp-form .row3 { grid-template-columns: minmax(0, 1fr); }
+  .chart { height: 140px; }
+}
+.side .item.small { font-size: 14px; color: var(--soft); }

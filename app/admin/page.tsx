@@ -1,98 +1,179 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
-import { adict } from "@/lib/admin-i18n";
-import { addDaysISO, dowOfISO, euro, nowInLjubljana } from "@/lib/format";
-import { getClosures, getHours } from "@/lib/data";
+import { euro, nowInLjubljana } from "@/lib/format";
+import { unitCost } from "@/lib/money";
+import { CATEGORIES, PERIODS, SOURCES, catLabel, moneyIn, range, sourceOf, stripeFee, summarise, vatPct, type Period } from "@/lib/finance";
 import { AdminShell, adminLang, adminUser } from "@/components/AdminShell";
-import { addClosure, removeClosure } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard() {
+const T = {
+  sl: {
+    hi: (n: string) => (n ? `Živjo, ${n}.` : "Živjo."),
+    periods: { month: "Ta mesec", last: "Prejšnji mesec", year: "Letos", all: "Vse" } as Record<Period, string>,
+    in: "Prišlo", out: "Šlo ven", result: "Ostane", margin: "Marža na prodanem",
+    inHint: "prodaja v štacuni in na spletu", outHint: "stroški + ocena provizij kartic", resultHint: "prišlo − šlo ven", marginHint: "zaslužek na izvod po nabavni ceni, brez DDV",
+    sell: "Prodaja v štacuni", spend: "Vpiši strošek", restock: "Naroči stripe",
+    from: "Od kod pride denar", where: "Za kaj gre denar", noOut: "Še noben strošek. Vpiši ga z gumbom zgoraj.", noIn: "V tem obdobju še ni prodaje.",
+    cardFees: "Provizije kartic (ocena)", months: "Zadnjih 6 mesecev", inL: "prišlo", outL: "šlo ven",
+    top: "Najbolje prodajano", copies: "izv.", stock: "Zaloga", atCost: "po nabavni ceni", atPrice: "po prodajni ceni", ifSold: "zaslužek, če prodamo vse",
+    collect: "Rezervacije, ki še niso plačane", todo: "Za urediti", orders: "spletnih naročil", low: "naslovov skoraj pošlo",
+    note: "Nabavne cene so ocene (cena brez DDV − rabat dobavitelja), dokler pri naslovu ni vpisana prava. Rabate urediš v »Nastavitve cen«.",
+  },
+  en: {
+    hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."),
+    periods: { month: "This month", last: "Last month", year: "This year", all: "All time" } as Record<Period, string>,
+    in: "Money in", out: "Money out", result: "Left over", margin: "Margin on sales",
+    inHint: "shop and web sales", outHint: "expenses + estimated card fees", resultHint: "in − out", marginHint: "profit per copy at cost price, excl. VAT",
+    sell: "Sell in the shop", spend: "Add an expense", restock: "Order comics",
+    from: "Where the money comes from", where: "What the money goes on", noOut: "No expenses yet. Add one with the button above.", noIn: "No sales in this period yet.",
+    cardFees: "Card fees (estimate)", months: "Last 6 months", inL: "in", outL: "out",
+    top: "Best sellers", copies: "sold", stock: "Stock", atCost: "at cost", atPrice: "at selling price", ifSold: "profit if it all sells",
+    collect: "Reservations not paid yet", todo: "To do", orders: "web orders", low: "titles running out",
+    note: "Costs are estimates (price excl. VAT − supplier discount) until a title has its real cost. Edit discounts in “Price settings”.",
+  },
+};
+
+const ym = (iso: string) => iso.slice(0, 7);
+
+export default async function Money({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const lang = await adminLang();
-  const a = adict(lang);
-  const now = nowInLjubljana();
-  const [hours, closures] = await Promise.all([getHours(), getClosures(now.date)]);
-  const [orders, requests, low, posts, tasks, [value]] = await Promise.all([
-    sql<{ id: number; name: string; status: string }[]>`select id, name, status from orders where status in ('new','paid') order by id`,
-    sql<{ id: number }[]>`select id from requests where status = 'open'`,
-    sql<{ id: number }[]>`select id from products where stock < min_stock and on_order = 0`,
-    sql<{ id: number; day: string; channel: string; text: string; status: string }[]>`
-      select id, to_char(day,'YYYY-MM-DD') as day, channel, text, status from posts where day >= ${now.date} and status <> 'posted' order by day limit 6`,
-    sql<{ id: number; text: string; area: string }[]>`select id, text, area from tasks where not done order by id limit 6`,
-    sql<{ v: number }[]>`select coalesce(sum(price_cents * stock), 0)::int as v from products`,
+  const t = T[lang];
+  const { p: raw } = await searchParams;
+  const period: Period = PERIODS.includes(raw as Period) ? (raw as Period) : "month";
+  const today = nowInLjubljana().date;
+  const [from, to] = range(period, today);
+  const [y, m] = today.split("-").map(Number);
+  const sixAgo = `${m > 5 ? y : y - 1}-${String(((m + 6) % 12) + 1).padStart(2, "0")}-01`;
+
+  const vat = await vatPct();
+  const [sales, expenses, recent, recentExp, stock, [pending], [todo]] = await Promise.all([
+    moneyIn(from, to),
+    sql<{ category: string; amount_cents: number }[]>`
+      select category, amount_cents from expenses where (${from}::date is null or day >= ${from}::date) and (${to}::date is null or day < ${to}::date)`,
+    moneyIn(sixAgo, null),
+    sql<{ day: string; amount_cents: number }[]>`select to_char(day,'YYYY-MM-DD') as day, amount_cents from expenses where day >= ${sixAgo}::date`,
+    sql<{ stock: number; price_cents: number; cost_cents: number | null; discount_pct: number | null }[]>`
+      select p.stock, p.price_cents, p.cost_cents, s.discount_pct from products p left join suppliers s on s.id = p.supplier_id where p.stock > 0 and p.kind <> 'merch'`,
+    sql<{ n: number; v: number }[]>`select count(*)::int as n, coalesce(sum(total_cents),0)::int as v from orders where channel <> 'shop' and payment <> 'stripe' and status in ('new','ready')`,
+    sql<{ orders: number; low: number }[]>`select (select count(*) from orders where status in ('new','paid'))::int as orders,
+      (select count(*) from products where stock < min_stock and on_order = 0 and online)::int as low`,
   ]);
 
-  const todayH = hours.find(h => h.dow === now.dow);
-  const closedToday = closures.some(c => c.day === now.date);
-  const todayPost = posts.find(p => p.day === now.date);
-  const next: [string, string] | null =
-    orders[0] ? [a.steps.order(orders[0].id, orders[0].name), "/admin/orders"]
-    : requests.length ? [a.steps.request(requests.length), "/admin/supply"]
-    : low.length ? [a.steps.low(low.length), "/admin/supply"]
-    : todayPost ? [a.steps.post(todayPost.text), "/admin/marketing"]
-    : tasks[0] ? [tasks[0].text, "/admin/tasks"] : null;
+  const s = summarise(sales, vat);
+  const cardOrders = new Map<number, number>();
+  for (const r of sales) if (sourceOf(r) === "web_card") cardOrders.set(r.order_id, r.total_cents);
+  const fees = [...cardOrders.values()].reduce((a, v) => a + stripeFee(v), 0);
+  const spent = expenses.reduce((a, e) => a + e.amount_cents, 0) + fees;
+  const result = s.rev - spent;
+
+  const bySource = SOURCES.map(src => ({ ...src, v: sales.filter(r => sourceOf(r) === src.key).reduce((a, r) => a + r.qty * r.price_cents, 0) })).filter(x => x.v > 0);
+  const byCat = [...CATEGORIES.map(c => ({ key: c.key, label: c[lang], v: expenses.filter(e => e.category === c.key).reduce((a, e) => a + e.amount_cents, 0) })),
+    { key: "cardfees", label: t.cardFees, v: fees }].filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  for (const e of expenses) if (!CATEGORIES.some(c => c.key === e.category)) byCat.push({ key: e.category, label: catLabel(e.category, lang), v: e.amount_cents });
+
+  const tops = [...sales.reduce((mp, r) => mp.set(r.title, (mp.get(r.title) ?? 0) + r.qty), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 6 + i, 1)); return d.toISOString().slice(0, 7);
+  }).map(k => {
+    const rows = recent.filter(r => ym(r.day) === k);
+    const cards = new Map<number, number>(); for (const r of rows) if (sourceOf(r) === "web_card") cards.set(r.order_id, r.total_cents);
+    return { k, in: rows.reduce((a, r) => a + r.qty * r.price_cents, 0), out: recentExp.filter(e => ym(e.day) === k).reduce((a, e) => a + e.amount_cents, 0) + [...cards.values()].reduce((a, v) => a + stripeFee(v), 0) };
+  });
+  const peak = Math.max(1, ...months.flatMap(x => [x.in, x.out]));
+
+  let atCost = 0, atPrice = 0, netStock = 0;
+  for (const p of stock) { atCost += p.stock * unitCost(p.price_cents, p.cost_cents, p.discount_pct, vat); atPrice += p.stock * p.price_cents; netStock += p.stock * p.price_cents / (1 + vat / 100); }
+
+  const e = (c: number) => euro(Math.round(c), lang);
+  const pct = (x: number) => `${Math.round(x * 100)} %`;
+  const share = (v: number, total: number) => (total ? Math.round((v / total) * 100) : 0);
+  const totalIn = bySource.reduce((a, x) => a + x.v, 0), totalOut = byCat.reduce((a, x) => a + x.v, 0);
+  const monthName = (k: string) => new Intl.DateTimeFormat(lang === "sl" ? "sl-SI" : "en-GB", { month: "short", timeZone: "UTC" }).format(new Date(`${k}-01T00:00:00Z`));
 
   return (
     <AdminShell active="">
-      <h1>{a.hi((await adminUser()) || "")}</h1>
-      <div className="next">
-        <span className="label">{a.next}</span>
-        <span className="txt">{next ? next[0] : a.nothing}</span>
-        {next && <Link className="btn" href={next[1]}>{a.open}</Link>}
+      <div className="money-head">
+        <h1>{t.hi((await adminUser()) || "")}</h1>
+        <nav className="seg" aria-label="Period">
+          {PERIODS.map(p => <Link key={p} href={p === "month" ? "/admin" : `/admin?p=${p}`} aria-current={p === period ? "true" : undefined}>{t.periods[p]}</Link>)}
+        </nav>
       </div>
 
-      <div className="kpis">
-        <Link className="kpi" href="/admin/orders"><b className={orders.length ? "hot" : ""}>{orders.length}</b><span>{a.kpi.orders}</span></Link>
-        <Link className="kpi" href="/admin/supply"><b className={low.length ? "hot" : ""}>{low.length}</b><span>{a.kpi.low}</span></Link>
-        <Link className="kpi" href="/admin/supply"><b>{requests.length}</b><span>{a.kpi.requests}</span></Link>
-        <Link className="kpi" href="/admin/tasks"><b>{tasks.length}</b><span>{a.kpi.tasks}</span></Link>
-        <Link className="kpi" href="/admin/inventory"><b>{euro(value.v, lang).replace(/[.,]00/, "")}</b><span>{a.kpi.value}</span></Link>
+      <div className="actions3">
+        <Link className="act" href="/admin/till"><b>＋</b>{t.sell}</Link>
+        <Link className="act" href="/admin/expenses"><b>−</b>{t.spend}</Link>
+        <Link className="act" href="/admin/supply"><b>↻</b>{t.restock}</Link>
+      </div>
+
+      <div className="kpis big">
+        <div className="kpi"><b className="pos">{e(s.rev)}</b><span>{t.in}</span><small>{t.inHint}</small></div>
+        <div className="kpi"><b>{e(spent)}</b><span>{t.out}</span><small>{t.outHint}</small></div>
+        <div className="kpi"><b className={result < 0 ? "hot" : "pos"}>{e(result)}</b><span>{t.result}</span><small>{t.resultHint}</small></div>
+        <div className="kpi"><b>{s.netRev ? pct(s.margin) : "—"}</b><span>{t.margin}</span><small>{t.marginHint}</small></div>
       </div>
 
       <div className="cols2">
         <div className="box">
-          <h2>{a.today} · {a.days[now.dow]}</h2>
-          <p style={{ fontWeight: 700 }}>
-            <span className={`dot ${todayH?.is_open && !closedToday ? "on" : ""}`} />
-            {closedToday || !todayH?.is_open ? a.closedToday : `${todayH.opens}–${todayH.closes} · ${a.opens}: ${todayH.staff || a.nobody}`}
-          </p>
-          {closedToday
-            ? <form action={removeClosure}><input type="hidden" name="day" value={now.date} /><button className="sbtn">{a.reopenToday}</button></form>
-            : todayH?.is_open && <form action={addClosure}><input type="hidden" name="day" value={now.date} /><button className="sbtn">{a.closeToday}</button></form>}
-          <h3 style={{ marginTop: 20 }}>{a.week}</h3>
-          {Array.from({ length: 7 }, (_, i) => {
-            const iso = addDaysISO(now.date, i);
-            const h = hours.find(x => x.dow === dowOfISO(iso));
-            const shut = closures.some(c => c.day === iso) || !h?.is_open;
-            return (
-              <div className="li" key={iso}>
-                <span className="grow">{a.daysShort[dowOfISO(iso)]} {Number(iso.slice(8))}. {Number(iso.slice(5, 7))}.</span>
-                <span className={shut ? "muted" : ""}>{shut ? "—" : `${h!.opens}–${h!.closes}`}</span>
-                <span className="muted small" style={{ minWidth: 48, textAlign: "right" }}>{shut ? "" : h!.staff}</span>
-              </div>
-            );
-          })}
+          <h2>{t.from}</h2>
+          {bySource.length ? bySource.map(x => (
+            <div className="bar-row" key={x.key}>
+              <div className="bar-lbl"><span>{x[lang]}</span><b>{e(x.v)}</b><span className="muted">{share(x.v, totalIn)} %</span></div>
+              <div className="bar"><i style={{ width: `${share(x.v, totalIn)}%` }} /></div>
+            </div>
+          )) : <p className="muted">{t.noIn}</p>}
+          {pending.n > 0 && <p className="muted small" style={{ marginTop: 12 }}>{t.collect}: <b>{e(pending.v)}</b> ({pending.n})</p>}
         </div>
-        <div>
-          <div className="box">
-            <h2><Link href="/admin/marketing" style={{ textDecoration: "none" }}>{a.nav.marketing} →</Link></h2>
-            {posts.length ? posts.map(p => (
-              <div className="li" key={p.id}>
-                <span className="tag">{p.channel}</span>
-                <span className="grow">{p.text}</span>
-                <span className="muted small">{p.day.slice(8)}. {p.day.slice(5, 7)}.</span>
-              </div>
-            )) : <p className="muted">—</p>}
-          </div>
-          <div className="box">
-            <h2><Link href="/admin/tasks" style={{ textDecoration: "none" }}>{a.nav.tasks} →</Link></h2>
-            {tasks.map(t => (
-              <div className="li" key={t.id}><span className="tag">{t.area}</span><span className="grow">{t.text}</span></div>
-            ))}
-          </div>
+        <div className="box">
+          <h2>{t.where}</h2>
+          {byCat.length ? byCat.map(x => (
+            <div className="bar-row" key={x.key}>
+              <div className="bar-lbl"><span>{x.label}</span><b>{e(x.v)}</b><span className="muted">{share(x.v, totalOut)} %</span></div>
+              <div className="bar out"><i style={{ width: `${share(x.v, totalOut)}%` }} /></div>
+            </div>
+          )) : <p className="muted">{t.noOut}</p>}
         </div>
       </div>
+
+      <div className="box">
+        <h2>{t.months}</h2>
+        <div className="chart" role="img" aria-label={months.map(x => `${monthName(x.k)}: ${t.inL} ${e(x.in)}, ${t.outL} ${e(x.out)}`).join("; ")}>
+          {months.map(x => (
+            <div className="col" key={x.k}>
+              <div className="pair">
+                <i className="in" style={{ height: `${(x.in / peak) * 100}%` }} title={`${t.inL} ${e(x.in)}`} />
+                <i className="out" style={{ height: `${(x.out / peak) * 100}%` }} title={`${t.outL} ${e(x.out)}`} />
+              </div>
+              <span>{monthName(x.k)}</span>
+            </div>
+          ))}
+        </div>
+        <p className="legend"><span className="sw in" />{t.inL} <span className="sw out" />{t.outL}</p>
+      </div>
+
+      <div className="cols2">
+        <div className="box">
+          <h2>{t.top}</h2>
+          {tops.length ? tops.map(([title, q]) => (
+            <div className="li" key={title}><span className="grow">{title}</span><span className="muted small">{q} {t.copies}</span></div>
+          )) : <p className="muted">{t.noIn}</p>}
+        </div>
+        <div className="box">
+          <h2><Link href="/admin/inventory" style={{ textDecoration: "none" }}>{t.stock} →</Link></h2>
+          <div className="li"><span className="grow">{t.atCost}</span><b>{e(atCost)}</b></div>
+          <div className="li"><span className="grow">{t.atPrice}</span><b>{e(atPrice)}</b></div>
+          <div className="li"><span className="grow">{t.ifSold}</span><b>{e(netStock - atCost)}</b></div>
+          {(todo.orders > 0 || todo.low > 0) && (
+            <p className="small" style={{ marginTop: 12 }}>
+              {t.todo}: {todo.orders > 0 && <Link href="/admin/orders">{todo.orders} {t.orders}</Link>}
+              {todo.orders > 0 && todo.low > 0 && " · "}
+              {todo.low > 0 && <Link href="/admin/supply">{todo.low} {t.low}</Link>}
+            </p>
+          )}
+        </div>
+      </div>
+      <p className="muted small">{t.note}</p>
     </AdminShell>
   );
 }

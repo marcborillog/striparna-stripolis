@@ -8,7 +8,10 @@ import { logout, setAdminLang } from "@/app/admin/actions";
 import { COOKIE, verifySession } from "@/lib/auth";
 
 export async function adminLang(): Promise<Lang> {
-  return (await cookies()).get("admin_lang")?.value === "sl" ? "sl" : "en";
+  const c = (await cookies()).get("admin_lang")?.value;
+  if (c === "sl" || c === "en") return c;
+  // No choice saved yet: Izar gets Slovenian, Marc English.
+  return (await adminUser())?.toLowerCase().startsWith("izar") ? "sl" : "en";
 }
 
 /** Who is logged in (Izar or Marc), from the signed session cookie. */
@@ -26,8 +29,11 @@ export async function AdminShell({ active, children }: { active: string; childre
            (select count(*) from requests where status = 'open')::int as req,
            (select count(*) from tasks where not done)::int as tasks`;
   const items: [string, string, number][] = [
-    ["", a.nav.home, 0], ["till", a.nav.till, 0], ["inventory", a.nav.inventory, 0], ["supply", a.nav.supply, c.low + c.req], ["orders", a.nav.orders, c.orders], ["accounts", a.nav.accounts, 0],
-    ["marketing", a.nav.marketing, 0], ["hours", a.nav.hours, 0], ["tasks", a.nav.tasks, c.tasks],
+    ["", a.nav.home, 0], ["till", a.nav.till, 0], ["expenses", a.nav.expenses, 0], ["inventory", a.nav.inventory, 0],
+    ["orders", a.nav.orders, c.orders], ["supply", a.nav.supply, c.low + c.req],
+  ];
+  const more: [string, string, number][] = [
+    ["accounts", a.nav.accounts, 0], ["marketing", a.nav.marketing, 0], ["tasks", a.nav.tasks, c.tasks], ["hours", a.nav.hours, 0],
   ];
   const back = `/admin${active ? `/${active}` : ""}`;
   return (
@@ -36,6 +42,12 @@ export async function AdminShell({ active, children }: { active: string; childre
         <Link href="/admin" className="brand"><b>Stripolis</b><span>{a.title}</span></Link>
         {items.map(([k, label, count]) => (
           <Link key={k} href={`/admin${k ? `/${k}` : ""}`} className="item" aria-current={active === k ? "page" : undefined}>
+            {label}{count > 0 && <span className="pill">{count}</span>}
+          </Link>
+        ))}
+        <div className="more">{a.nav.more}</div>
+        {more.map(([k, label, count]) => (
+          <Link key={k} href={`/admin/${k}`} className="item small" aria-current={active === k ? "page" : undefined}>
             {label}{count > 0 && <span className="pill">{count}</span>}
           </Link>
         ))}

@@ -2,7 +2,7 @@ import type { Lang } from "./types";
 
 const sl = {
   title: "Štacuna",
-  nav: { home: "Pregled", till: "Blagajna", inventory: "Zaloga", supply: "Dobava", orders: "Naročila", accounts: "Finance", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
+  nav: { home: "Denar", till: "Prodaja v štacuni", expenses: "Stroški", inventory: "Zaloga", supply: "Naroči stripe", orders: "Spletna naročila", accounts: "Nastavitve cen", more: "Več", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
   login: { title: "Prijava v štacuno", password: "Geslo", go: "Vstopi", wrong: "Napačno geslo." },
   hi: (n: string) => (n ? `Živjo, ${n}.` : "Živjo."),
   next: "Naslednji korak",
@@ -68,7 +68,7 @@ type AD = typeof sl;
 
 const en: AD = {
   title: "Shop",
-  nav: { home: "Overview", till: "Till", inventory: "Inventory", supply: "Restock", orders: "Orders", accounts: "Accounts", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
+  nav: { home: "Money", till: "Sell in the shop", expenses: "Expenses", inventory: "Stock", supply: "Order comics", orders: "Web orders", accounts: "Price settings", more: "More", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
   login: { title: "Shop login", password: "Password", go: "Enter", wrong: "Wrong password." },
   hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."),
   next: "Next step",
