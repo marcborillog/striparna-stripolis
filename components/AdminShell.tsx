@@ -6,6 +6,8 @@ import { adict } from "@/lib/admin-i18n";
 import type { Lang } from "@/lib/types";
 import { logout, setAdminLang } from "@/app/admin/actions";
 import { COOKIE, verifySession } from "@/lib/auth";
+import { Suspense } from "react";
+import { AdminBusy } from "@/components/AdminBusy";
 
 export async function adminLang(): Promise<Lang> {
   const c = (await cookies()).get("admin_lang")?.value;
@@ -36,6 +38,7 @@ export async function AdminShell({ active, children }: { active: string; childre
   const back = `/admin${active ? `/${active}` : ""}`;
   return (
     <div className="adm">
+      <Suspense fallback={null}><AdminBusy /></Suspense>
       <nav className="side" aria-label="Admin">
         <Link href="/admin" className="brand"><b>Stripolis</b><span>{a.title}</span></Link>
         {items.map(([k, label, count]) => (

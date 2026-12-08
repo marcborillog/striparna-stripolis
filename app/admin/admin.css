@@ -210,3 +210,13 @@ form.li .grow { flex: 1 1 14em; }
 .oitem .oacts .sbtn { min-height: 38px; }
 @media (max-width: 760px) { .oitem { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; } .oitem .othumb { width: 64px; } }
 .sellask { display: grid; gap: 6px; margin-top: 6px; padding: 8px; background: var(--tint); border-radius: 6px; }
+/* loading feedback (components/AdminBusy.tsx) */
+.adm-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: #e8124f; z-index: 1000; opacity: 0; pointer-events: none; }
+.adm-loading .adm-bar { opacity: 1; animation: adm-bar 8s cubic-bezier(.1,.7,.2,1) forwards; }
+@keyframes adm-bar { from { width: 0; } to { width: 92%; } }
+.adm-loading, .adm-loading * { cursor: progress; }
+[data-busy] { position: relative; color: transparent !important; pointer-events: none; }
+[data-busy]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-color: var(--soft) var(--soft) var(--soft) transparent; animation: adm-spin .7s linear infinite; }
+.btn[data-busy]::after, .sbtn.dark[data-busy]::after { border-color: #fff #fff #fff transparent; }
+@keyframes adm-spin { to { transform: rotate(360deg); } }
