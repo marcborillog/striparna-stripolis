@@ -191,3 +191,11 @@ create table if not exists boxes (
   created_at timestamptz not null default now()
 );
 alter table boxes add column if not exists ai_note text not null default '';
+
+-- photos uploaded from the admin (served at /img/p/<product id>)
+create table if not exists product_images (
+  product_id int primary key references products(id) on delete cascade,
+  mime text not null default 'image/jpeg',
+  data bytea not null,
+  updated_at timestamptz not null default now()
+);

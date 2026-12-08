@@ -5,7 +5,8 @@ import { euro } from "@/lib/format";
 import type { Product, Supplier } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { Cover } from "@/components/Cover";
-import { toggleProduct } from "../actions";
+import { mergeProducts, toggleProduct } from "../actions";
+import { similarity } from "@/lib/match";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,14 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
       order by (stock < min_stock) desc, author, title`,
     sql<Supplier[]>`select * from suppliers order by name`,
   ]);
+  // Same comic entered twice? Same ISBN, or the same title with the same volume number.
+  const dups: [Product, Product][] = [];
+  if (!q.trim() && !show) {
+    for (let i = 0; i < products.length; i++) for (let j = i + 1; j < products.length; j++) {
+      const x = products[i], y = products[j];
+      if ((x.isbn && x.isbn === y.isbn) || similarity(x.title, y.title) >= 0.85) dups.push(x.id < y.id ? [x, y] : [y, x]);
+    }
+  }
   const supName = (id: number | null) => suppliers.find(s => s.id === id)?.name || a.none;
   return (
     <AdminShell active="inventory">
@@ -33,6 +42,18 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
         <button className="sbtn dark">{a.search}</button>
         <Link className="sbtn" href={show === "low" ? "/admin/inventory" : "/admin/inventory?show=low"} aria-current={show === "low" ? "true" : undefined}>{show === "low" ? "✓ " : ""}{lang === "sl" ? "Samo pošlo" : "Sold out only"}</Link>
       </form>
+      {dups.length > 0 && (
+        <div className="warns" style={{ marginBottom: 18 }}>
+          <b className="small">{lang === "sl" ? "Morda isti strip dvakrat" : "Possibly the same comic twice"}</b>
+          {dups.map(([k, d]) => (
+            <form action={mergeProducts} key={`${k.id}-${d.id}`} className="li small">
+              <input type="hidden" name="keep" value={k.id} /><input type="hidden" name="drop" value={d.id} />
+              <span className="grow">«{k.title}» ({k.stock}) = «{d.title}» ({d.stock})</span>
+              <button className="sbtn">{lang === "sl" ? "Združi" : "Merge"}</button>
+            </form>
+          ))}
+        </div>
+      )}
       <div style={{ overflowX: "auto" }}>
         <table className="tbl stack">
           <thead><tr><th></th><th>{a.title_}</th><th className="num">{a.price}</th><th>{a.stock}</th><th>{a.supplier}</th><th>{a.online}</th><th></th></tr></thead>

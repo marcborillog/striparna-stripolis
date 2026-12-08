@@ -14,7 +14,7 @@ const T = {
     sell: "Prodaj strip", upload: "Naloži račun",
     covered: (f: string) => `${f} pokrito ✓`, profit: "Dobiček", perHead: "na osebo", missing: (f: string) => `Do ${f} manjka še`, of: "pokrito",
     sales: "Prodaja", cash: "gotovina (blagajna)", bank: "banka (kartica + splet)", vat: "DDV", cogs: "Kaj so nas stali prodani stripi (s prevozom)", fees: "Provizije Stripe (ocena)",
-    earned: "Zaslužek", fixed: "Najemnina + računi", result: "Ostane",
+    earned: "Zaslužek", fixed: "Najemnina + računi", result: "Ostane", toCover: "Do pokritja fiksnih stroškov še",
     shouldHave: "Ta mesec bi moralo priti", inCash: "v blagajno", inBank: "na banko", paidBoxes: "plačani računi (banka)",
     boxes: "Paketi", onWay: (n: number) => `${n} na poti`, toPay: "za plačati", none: "ni nič odprtega",
     settings: "Nastavitve", fixedL: "Fiksni stroški na mesec (€)", vatL: "DDV na prodajo (%)", vatHint: "Vprašaj Izarja, ali Zavod obračunava DDV. Do takrat 0 %.", save: "Shrani",
@@ -25,7 +25,7 @@ const T = {
     sell: "Sell a comic", upload: "Upload invoice",
     covered: (f: string) => `${f} covered ✓`, profit: "Profit", perHead: "per head", missing: (f: string) => `Still missing to reach ${f}`, of: "covered",
     sales: "Sales", cash: "cash (till)", bank: "bank (card + web)", vat: "VAT", cogs: "What the comics sold cost us (incl. transport)", fees: "Stripe fees (estimate)",
-    earned: "Earned", fixed: "Rent + bills", result: "Left over",
+    earned: "Earned", fixed: "Rent + bills", result: "Left over", toCover: "Still to cover the fixed costs",
     shouldHave: "This month should have gone", inCash: "into the till", inBank: "into the bank", paidBoxes: "invoices paid (bank)",
     boxes: "Boxes", onWay: (n: number) => `${n} on the way`, toPay: "to pay", none: "nothing open",
     settings: "Settings", fixedL: "Fixed costs per month (€)", vatL: "VAT on sales (%)", vatHint: "Ask Izar whether the Zavod charges VAT. 0 % until then.", save: "Save",
@@ -56,7 +56,6 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
   const earned = s.rev - vatPart - s.cogs - fees;
   const left = earned - fixed;
   const e = (c: number) => euro(Math.round(c), lang);
-  const pctCovered = Math.max(0, Math.min(100, Math.round((earned / fixed) * 100)));
 
   return (
     <AdminShell active="">
@@ -73,23 +72,6 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
         <Link className="act" href="/admin/boxes"><b>↥</b>{t.upload}</Link>
       </div>
 
-      <div className="box result">
-        {left >= 0 ? (
-          <>
-            <span className="pos">{t.covered(e(fixed))}</span>
-            <span className="big pos">{t.profit}: {e(left)}</span>
-            <span>→ <b>{e(left / HEADS)}</b> {t.perHead} (Izar, Marc)</span>
-          </>
-        ) : (
-          <>
-            <span>{t.missing(e(fixed))}</span>
-            <span className="big hot">{e(-left)}</span>
-            <div className="bar" style={{ marginTop: 8 }}><i style={{ width: `${pctCovered}%` }} /></div>
-            <span className="muted small">{pctCovered} % {t.of}</span>
-          </>
-        )}
-      </div>
-
       <div className="box">
         <div className="li"><span className="grow"><b>{t.sales}</b></span><b>{e(s.rev)}</b></div>
         <div className="li sub"><span className="grow">· {t.cash}</span><span>{e(cash)}</span></div>
@@ -99,7 +81,9 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
         {fees > 0 && <div className="li"><span className="grow">− {t.fees}</span><span>{e(fees)}</span></div>}
         <div className="li"><span className="grow"><b>= {t.earned}</b></span><b>{e(earned)}</b></div>
         <div className="li"><span className="grow">− {t.fixed}</span><span>{e(fixed)}</span></div>
-        <div className="li"><span className="grow"><b>= {t.result}</b></span><b className={left < 0 ? "hot" : "pos"}>{e(left)}</b></div>
+        {left >= 0
+          ? <div className="li"><span className="grow"><b>= {t.profit}</b> <span className="muted small">· {e(left / HEADS)} {t.perHead}</span></span><b>{e(left)}</b></div>
+          : <div className="li"><span className="grow">{t.toCover}</span><span>{e(-left)}</span></div>}
       </div>
 
       <div className="cols2">

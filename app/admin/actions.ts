@@ -331,7 +331,7 @@ export async function sellInShop(f: FormData) {
     const [o] = await sql<{ id: number }[]>`
       insert into orders (name, email, channel, payment, status, total_cents, shipping)
       values ('Štacuna', '', 'shop', ${pay}, 'done', ${price * qty}, 'pickup') returning id`;
-    await sql`insert into order_items (order_id, product_id, title, qty, price_cents) values (${o.id}, ${p.id}, ${`${p.author}: ${p.title}`}, ${qty}, ${price})`;
+    await sql`insert into order_items (order_id, product_id, title, qty, price_cents) values (${o.id}, ${p.id}, ${p.author ? `${p.author}: ${p.title}` : p.title}, ${qty}, ${price})`;
     await sql`update products set stock = greatest(0, stock - ${qty}), updated_at = now() where id = ${p.id}`;
   }
   done("/admin/till", "/admin/inventory", "/admin");
@@ -488,7 +488,18 @@ export async function uploadInvoice(f: FormData) {
   if (!inv) redirect("/admin/boxes?err=unread");
   const [dup] = inv.doc_no ? await sql<{ id: number }[]>`select id from boxes where supplier = ${inv.supplier} and doc_no = ${inv.doc_no}` : [];
   if (dup) redirect(`/admin/boxes?err=dup&id=${dup.id}`);
-  const lines = withUnitCost(inv.lines, inv.transport_cents).map(l => ({ ...l, title: titleCase(l.title) }));
+  // Which of our comics is each line? ISBN first, then title (same volume number), then AI for the rest.
+  const { bestMatch, aiMatch } = await import("@/lib/match");
+  const catalogue = await sql<{ id: number; title: string; author: string; isbn: string }[]>`select id, title, author, isbn from products where kind <> 'merch'`;
+  const lines: (ReturnType<typeof withUnitCost>[number] & { match_id?: number; match_how?: string })[] =
+    withUnitCost(inv.lines, inv.transport_cents).map(l => ({ ...l, title: titleCase(l.title) }));
+  for (const l of lines) {
+    const byIsbn = l.isbn ? catalogue.find(p => p.isbn === l.isbn) : undefined;
+    const m = byIsbn ? { p: byIsbn } : bestMatch(l.title, catalogue);
+    if (m) { l.match_id = m.p.id; l.match_how = byIsbn ? "isbn" : "title"; }
+  }
+  const ai = await aiMatch(lines.map((l, i) => ({ i, title: l.title, isbn: l.isbn })).filter(x => !lines[x.i].match_id), catalogue);
+  for (const [i, id] of ai) { lines[i].match_id = id; lines[i].match_how = "ai"; }
   const who = (await verifySession((await cookies()).get(COOKIE)?.value)) || "";
   const [b] = await sql<{ id: number }[]>`insert into boxes (supplier, doc_no, invoice_date, due_date, total_cents, transport_cents, lines, who)
     values (${inv.supplier}, ${inv.doc_no}, ${inv.date}, ${inv.due}, ${inv.total_cents}, ${inv.transport_cents}, ${sql.json(lines)}, ${who}) returning id`;
@@ -566,3 +577,66 @@ export async function reviewBox(f: FormData) {
 // One action per button: the clicked button's name/value is not always sent with the form.
 export async function sellCash(f: FormData) { f.set("pay", "cash"); return sellInShop(f); }
 export async function sellCard(f: FormData) { f.set("pay", "card"); return sellInShop(f); }
+
+/** Two entries for the same comic: keep one, add the other's stock, move its sales, delete it. */
+export async function mergeProducts(f: FormData) {
+  await guard();
+  const keep = n(f, "keep"), drop = n(f, "drop");
+  if (!keep || !drop || keep === drop) return;
+  const [d] = await sql<{ stock: number; isbn: string; cost_cents: number | null; price_cents: number; price_tbc: boolean; image_url: string; description_sl: string; description_en: string; supplier_id: number | null }[]>`select * from products where id = ${drop}`;
+  if (!d) return;
+  await sql`update products set stock = stock + ${d.stock},
+      isbn = case when isbn = '' then ${d.isbn} else isbn end,
+      cost_cents = coalesce(${d.cost_cents}, cost_cents),
+      price_cents = case when price_tbc and not ${d.price_tbc} then ${d.price_cents} else price_cents end,
+      price_tbc = price_tbc and ${d.price_tbc},
+      image_url = case when image_url = '' then ${d.image_url} else image_url end,
+      description_sl = case when description_sl = '' then ${d.description_sl} else description_sl end,
+      description_en = case when description_en = '' then ${d.description_en} else description_en end,
+      supplier_id = coalesce(supplier_id, ${d.supplier_id}), updated_at = now()
+    where id = ${keep}`;
+  await sql`update order_items set product_id = ${keep} where product_id = ${drop}`;
+  await sql`delete from products where id = ${drop}`;
+  done("/admin/inventory", "/admin/online", "/admin/till", "/admin");
+}
+
+/* ---------- online stock ---------- */
+export async function uploadPhoto(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const raw = s(f, "photo", 12_000_000); // data:image/jpeg;base64,… (resized in the browser)
+  const m = raw.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (!id || !m) return;
+  await sql`insert into product_images (product_id, mime, data) values (${id}, ${m[1]}, ${Buffer.from(m[2], "base64")})
+            on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
+  await sql`update products set image_url = ${`/img/p/${id}?v=${Date.now()}`}, updated_at = now() where id = ${id}`;
+  done("/admin/online", "/admin/inventory");
+}
+export async function findCoverFor(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [p] = await sql<{ isbn: string }[]>`select isbn from products where id = ${id}`;
+  const { findCover } = await import("@/lib/invoice");
+  const url = p ? await findCover(p.isbn) : null;
+  if (url) await sql`update products set image_url = ${url}, updated_at = now() where id = ${id}`;
+  done("/admin/online");
+  redirect(`/admin/online?${url ? "cover" : "nocover"}=${id}#p${id}`);
+}
+export async function describeWithAI(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [p] = await sql<{ title: string; author: string; isbn: string; lang: string }[]>`select title, author, isbn, lang from products where id = ${id}`;
+  const { aiDescribe } = await import("@/lib/invoice");
+  const d = p ? await aiDescribe(p) : null;
+  if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, author = case when author = '' then ${d.author} else author end, updated_at = now() where id = ${id}`;
+  done("/admin/online");
+  redirect(`/admin/online?${d ? "ai" : "noai"}=${id}#p${id}`);
+}
+export async function saveOnline(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  await sql`update products set author = ${s(f, "author", 300)}, description_sl = ${s(f, "description_sl", 3000)}, description_en = ${s(f, "description_en", 3000)},
+            image_url = ${s(f, "image_url", 500)}, updated_at = now() where id = ${id}`;
+  done("/admin/online", "/admin/inventory");
+  redirect(`/admin/online?saved=${id}#p${id}`);
+}

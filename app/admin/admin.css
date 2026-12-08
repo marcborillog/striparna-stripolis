@@ -202,3 +202,11 @@ form.li .grow { flex: 1 1 14em; }
 .warns ul { margin: 4px 0 0; padding-left: 18px; }
 .ainote { background: #efedff; border-radius: 6px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; }
 .tbl.lines .match { margin-top: 6px; min-height: 32px; padding: 2px 8px; font-size: 13px; max-width: 280px; }
+.tbl.lines .match.isnew { border-color: #e0b070; }
+.oitem { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 16px; align-items: start; }
+.oitem .othumb { width: 90px; }
+.oitem .ohead { display: grid; gap: 4px; margin-bottom: 10px; }
+.oitem .oacts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.oitem .oacts .sbtn { min-height: 38px; }
+@media (max-width: 760px) { .oitem { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; } .oitem .othumb { width: 64px; } }
+.sellask { display: grid; gap: 6px; margin-top: 6px; padding: 8px; background: var(--tint); border-radius: 6px; }

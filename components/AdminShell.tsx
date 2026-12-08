@@ -30,7 +30,7 @@ export async function AdminShell({ active, children }: { active: string; childre
            (select count(*) from tasks where not done)::int as tasks,
            (select count(*) from boxes where status = 'coming')::int as boxes`;
   const items: [string, string, number][] = [
-    ["", a.nav.home, 0], ["till", a.nav.till, 0], ["boxes", a.nav.boxes, c.boxes], ["inventory", a.nav.inventory, 0], ["orders", a.nav.orders, c.orders],
+    ["", a.nav.home, 0], ["till", a.nav.till, 0], ["boxes", a.nav.boxes, c.boxes], ["inventory", a.nav.inventory, 0], ["online", a.nav.online, 0], ["orders", a.nav.orders, c.orders],
   ];
   const more: [string, string, number][] = [];
   const back = `/admin${active ? `/${active}` : ""}`;

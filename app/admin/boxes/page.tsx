@@ -3,10 +3,11 @@ import { euro } from "@/lib/format";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { arriveBox, deleteBox, payBox, reviewBox, uploadInvoice } from "../actions";
 import { vatPct } from "@/lib/finance";
+import { similarity } from "@/lib/match";
 
 export const dynamic = "force-dynamic";
 
-type Line = { isbn: string; title: string; qty: number; sp_cents: number; disc_pct: number; net_cents: number; unit_cost: number; got?: number; product_id?: number };
+type Line = { isbn: string; title: string; qty: number; sp_cents: number; disc_pct: number; net_cents: number; unit_cost: number; got?: number; product_id?: number; match_id?: number; match_how?: string };
 type Box = { id: number; supplier: string; doc_no: string; inv: string | null; due: string | null; total_cents: number; transport_cents: number; lines: Line[]; status: string; arrived: string | null; paid: string | null; ai_note: string };
 type P = { id: number; title: string; author: string; isbn: string; price_cents: number };
 const STOP = new Set(["edition", "international", "omnibus", "complete", "volume", "collection", "deluxe", "with", "from", "the", "and"]);
@@ -55,12 +56,15 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
   // Our titles for every invoice line: same ISBN, or a likely title match for comics that have no ISBN yet.
   const isbns = [...new Set(boxes.filter(b => b.status === "coming").flatMap(b => b.lines.map(l => l.isbn)))];
   const byIsbn = new Map((isbns.length ? await sql<P[]>`select id, title, author, isbn, price_cents from products where isbn = any(${isbns})` : []).map(p => [p.isbn, p]));
-  const guesses = new Map<string, P[]>();
-  for (const b of boxes) if (b.status === "coming") for (const l of b.lines) {
-    if (byIsbn.has(l.isbn) || guesses.has(l.isbn)) continue;
-    const w = keyWords(l.title);
-    guesses.set(l.isbn, w.length ? await sql<P[]>`select id, title, author, isbn, price_cents from products where isbn = '' and title ilike ${`%${w.join("%")}%`} limit 3` : []);
-  }
+  const comingLines = boxes.filter(b => b.status === "coming").flatMap(b => b.lines);
+  const catalogue = comingLines.length ? await sql<P[]>`select id, title, author, isbn, price_cents from products where kind <> 'merch' order by title` : [];
+  const byId = new Map(catalogue.map(p => [p.id, p]));
+  /** The suggested match first, then other likely titles, so it's easy to pick the right one. */
+  const options = (l: Line) => {
+    const sims = catalogue.map(p => ({ p, s: similarity(l.title, p.title) })).filter(x => x.s >= 0.3 && x.p.id !== l.match_id).sort((a, b) => b.s - a.s).slice(0, 4).map(x => x.p);
+    const m = l.match_id ? byId.get(l.match_id) : undefined;
+    return m ? [m, ...sims] : sims;
+  };
   const warningsFor = (b: Box) => {
     const out: string[] = [];
     const sum = b.lines.reduce((a, l) => a + l.net_cents, 0) + b.transport_cents;
@@ -76,7 +80,7 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
       const netPrice = l.sp_cents / (1 + vat / 100);
       if (netPrice && (netPrice - l.unit_cost) / netPrice < 0.25) out.push(lang === "sl" ? `${l.title}: nizka marža (${Math.round((netPrice - l.unit_cost) / netPrice * 100)} %).` : `${l.title}: low margin (${Math.round((netPrice - l.unit_cost) / netPrice * 100)} %).`);
     }
-    const fresh = b.lines.filter(l => !byIsbn.has(l.isbn) && !(guesses.get(l.isbn)?.length)).length;
+    const fresh = b.lines.filter(l => !l.match_id && !byIsbn.has(l.isbn)).length;
     if (fresh) out.push(lang === "sl" ? `${fresh} naslovov še nimamo: dodani bodo kot novi, na spletu skriti.` : `${fresh} titles are new to us: they'll be added hidden from the website.`);
     return out;
   };
@@ -124,12 +128,10 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
               <tr key={i}>
                 <td><input type="checkbox" name={`ok_${i}`} defaultChecked aria-label={l.title} /></td>
                 <td>{l.title}<br /><span className="muted small">{l.isbn}</span>
-                  {!byIsbn.has(l.isbn) && (
-                    <select className="ainput match" name={`m_${i}`} defaultValue={guesses.get(l.isbn)?.[0]?.id ?? 0} aria-label={`${t.same}: ${l.title}`}>
-                      <option value={0}>{t.isNew}</option>
-                      {(guesses.get(l.isbn) ?? []).map(p => <option key={p.id} value={p.id}>{t.same} «{p.title}» ({e(p.price_cents)})</option>)}
-                    </select>
-                  )}
+                  <select className={`ainput match ${l.match_id ? "" : "isnew"}`} name={`m_${i}`} defaultValue={l.match_id ?? 0} aria-label={`${t.same}: ${l.title}`}>
+                    <option value={0}>＋ {t.isNew}</option>
+                    {options(l).map(p => <option key={p.id} value={p.id}>{p.id === l.match_id ? (l.match_how === "ai" ? "✨ " : "✓ ") : ""}{t.same} «{p.title}»{p.author ? ` – ${p.author}` : ""} ({e(p.price_cents)})</option>)}
+                  </select>
                 </td>
                 <td className="num"><input className="ainput qty" name={`q_${i}`} type="number" min="0" defaultValue={l.qty} aria-label={`${t.th[2]}: ${l.title}`} /></td>
                 <td className="num">{e(l.sp_cents)}</td>

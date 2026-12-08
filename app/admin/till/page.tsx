@@ -4,7 +4,8 @@ import { euro, nowInLjubljana } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { Cover } from "@/components/Cover";
-import { sellCard, sellCash, undoSale } from "../actions";
+import { sellInShop, undoSale } from "../actions";
+import { SellButtons } from "@/components/SellButtons";
 
 export const dynamic = "force-dynamic";
 
@@ -66,12 +67,7 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
               <b>{p.title}</b>
               <span className="muted small">{p.author}</span>
               <span className="small">{euro(p.price_cents, lang)} · {sl ? "na polici" : "in stock"}: <b className={p.stock <= 0 ? "out" : ""}>{p.stock}</b></span>
-              <form action={sellCash} style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-                <input type="hidden" name="id" value={p.id} />
-                <input type="hidden" name="q" value={q} />
-                <button className="sbtn dark" name="pay" value="cash" disabled={p.stock <= 0}>{sl ? "Gotovina" : "Cash"}</button>
-                <button className="sbtn" formAction={sellCard} name="pay" value="card" disabled={p.stock <= 0}>{sl ? "Kartica" : "Card"}</button>
-              </form>
+              <SellButtons id={p.id} q={q} price={p.price_cents} disabled={p.stock <= 0} sl={sl} action={sellInShop} />
             </div>
           </div>
         ))}

@@ -97,3 +97,33 @@ export async function aiReview(payload: unknown, lang: "sl" | "en"): Promise<str
   if (!res.ok) return `OpenAI: ${res.status}`;
   return ((await res.json()).choices?.[0]?.message?.content || "").trim();
 }
+
+/** Short shop descriptions in the team's voice, SL + EN. */
+export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string }): Promise<{ sl: string; en: string; author: string } | null> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return null;
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model: process.env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0.6, response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: "You write the short web description for a comic in Striparna Stripolis, an independent comic shop in Ljubljana. Voice: the shop team, warm, knowledgeable, concrete, no hype words, no 'picked by' anyone. 2–3 sentences, max 320 characters each: what it is about and why it is worth reading. Only state facts you are sure about; if unsure about the book, describe it carefully in general terms. Reply JSON {\"sl\": Slovenian text, \"en\": English text, \"author\": the writer and artist as \"Writer, Artist\" if you are sure, else \"\"}." },
+        { role: "user", content: JSON.stringify(p) },
+      ],
+    }),
+  });
+  if (!res.ok) return null;
+  const j = JSON.parse((await res.json()).choices?.[0]?.message?.content || "{}");
+  return j.sl && j.en ? { sl: String(j.sl), en: String(j.en), author: String(j.author || "").slice(0, 200) } : null;
+}
+
+/** A cover from Open Library by ISBN, if it has one. */
+export async function findCover(isbn: string): Promise<string | null> {
+  if (!/^\d{10,13}$/.test(isbn)) return null;
+  const url = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
+  try {
+    const r = await fetch(`${url}?default=false`, { method: "HEAD", redirect: "follow" });
+    return r.ok ? url : null;
+  } catch { return null; }
+}
