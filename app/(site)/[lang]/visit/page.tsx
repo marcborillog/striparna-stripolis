@@ -37,7 +37,7 @@ export default async function Visit({ params }: { params: Promise<{ lang: string
                 <p className="muted small" style={{ marginTop: 12 }}>{closures.map(c => `${c.day.split("-").reverse().join(". ")}: ${t.closed}${c.note ? ` (${c.note})` : ""}`).join(" · ")}</p>
               )}</>}
               <h3 style={{ margin: "32px 0 8px" }}>{t.contact}</h3>
-              <p>041 971 641 · <a href="mailto:stripolislovenija@gmail.com">stripolislovenija@gmail.com</a></p>
+              <p>041 971 641 · <a href="mailto:info@striparnastripolis.com">info@striparnastripolis.com</a></p>
             </div>
             <figure className="loc-photo" style={{ position: "sticky", top: 100 }}><img src="/img/tienda-estanterias.jpg" alt={lang === "sl" ? "Police s stripi v Striparni Stripolis" : "Comic shelves at Striparna Stripolis"} /><figcaption><span className="eyebrow">Poljanska 11</span><b>Striparna Stripolis</b></figcaption></figure>
           </div>

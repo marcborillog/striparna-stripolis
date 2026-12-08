@@ -16,7 +16,7 @@ export const SHOP = {
   city: "Ljubljana",
   zip: "1000",
   phone: "+386 41 971 641",
-  email: "stripolislovenija@gmail.com",
+  email: "info@striparnastripolis.com",
   instagram: "https://www.instagram.com/stripolisstacuna",
   facebook: "https://www.facebook.com/striparna",
 };

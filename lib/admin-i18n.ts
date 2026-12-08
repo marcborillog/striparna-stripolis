@@ -34,7 +34,7 @@ const sl = {
     close: "Zapri", suppliers: "Dobavitelji", addSup: "Dodaj dobavitelja", name: "Ime", email: "E-pošta", phone: "Telefon", notes: "Opombe", save: "Shrani",
     unassigned: "Brez dobavitelja", assign: "Dobavitelj", customer: "stranka",
     mailIntro: "Pozdravljeni,\n\nza Striparno Stripolis (Poljanska 11, Ljubljana) bi radi naročili:\n\n",
-    mailOutro: "\nProsimo za potrditev cene, rabata in roka dobave.\n\nLep pozdrav,\nStriparna Stripolis\nstripolislovenija@gmail.com · 041 971 641",
+    mailOutro: "\nProsimo za potrditev cene, rabata in roka dobave.\n\nLep pozdrav,\nStriparna Stripolis\ninfo@striparnastripolis.com · 041 971 641",
     subject: "Naročilo – Striparna Stripolis",
   },
   ord: {
@@ -100,7 +100,7 @@ const en: AD = {
     close: "Close", suppliers: "Suppliers", addSup: "Add supplier", name: "Name", email: "Email", phone: "Phone", notes: "Notes", save: "Save",
     unassigned: "No supplier", assign: "Supplier", customer: "customer",
     mailIntro: "Hello,\n\nStriparna Stripolis (Poljanska 11, Ljubljana) would like to order:\n\n",
-    mailOutro: "\nPlease confirm price, trade discount and delivery time.\n\nBest regards,\nStriparna Stripolis\nstripolislovenija@gmail.com · +386 41 971 641",
+    mailOutro: "\nPlease confirm price, trade discount and delivery time.\n\nBest regards,\nStriparna Stripolis\ninfo@striparnastripolis.com · +386 41 971 641",
     subject: "Order – Striparna Stripolis",
   },
   ord: {
