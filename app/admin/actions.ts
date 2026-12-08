@@ -222,6 +222,13 @@ export async function setOrderStatus(f: FormData) {
   done("/admin/orders", "/admin");
 }
 
+/** Remove a cancelled or never-paid order for good (tests, mistakes). Only on a click in the admin. */
+export async function deleteOrder(f: FormData) {
+  await guard();
+  await sql`delete from orders where id = ${n(f, "id")} and status in ('cancelled','pending_payment')`;
+  done("/admin/orders", "/admin");
+}
+
 /* ---------- marketing ---------- */
 export async function addPost(f: FormData) {
   await guard();

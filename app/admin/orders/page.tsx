@@ -4,7 +4,7 @@ import { adict } from "@/lib/admin-i18n";
 import { euro } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
-import { setOrderStatus } from "../actions";
+import { deleteOrder, setOrderStatus } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +47,9 @@ export default async function Orders() {
                 {o.status === "ready" && <a className="sbtn" href={`mailto:${o.email}?subject=${encodeURIComponent(a.readySubject)}&body=${encodeURIComponent(a.readyBody(o.id))}`}>{a.mailReady} ✉</a>}
                 <form action={setOrderStatus}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="cancelled" /><button className="sbtn">{a.cancel}</button></form>
               </div>
+            )}
+            {["cancelled", "pending_payment"].includes(o.status) && (
+              <form action={deleteOrder} style={{ marginTop: 10 }}><input type="hidden" name="id" value={o.id} /><button className="sbtn">{lang === "sl" ? "Izbriši" : "Delete"}</button></form>
             )}
           </div>
         );
