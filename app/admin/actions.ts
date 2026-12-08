@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
-import { COOKIE, isAdmin, makeSession, passwordMatches, verifySession } from "@/lib/auth";
+import { COOKIE, isAdmin, makeSession, verifySession } from "@/lib/auth";
+import { checkPassword, setPassword } from "@/lib/passwords";
 import { euro, nowInLjubljana } from "@/lib/format";
 import { teaser } from "@/components/ProductCard";
 import { sendMail } from "@/lib/mail";
@@ -20,10 +21,21 @@ const done = (...paths: string[]) => { for (const p of paths) revalidatePath(p);
 /* ---------- session ---------- */
 export async function login(_: { error?: string }, f: FormData): Promise<{ error?: string }> {
   const user = s(f, "user", 20);
-  if (!isAdmin(user) || !passwordMatches(user, s(f, "password", 200))) return { error: "wrong" };
+  if (!isAdmin(user) || !(await checkPassword(user, s(f, "password", 200)))) return { error: "wrong" };
   const { value, maxAge } = await makeSession(user);
   (await cookies()).set(COOKIE, value, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge, path: "/" });
   redirect("/admin");
+}
+export async function changePassword(f: FormData) {
+  await guard();
+  const user = await verifySession((await cookies()).get(COOKIE)?.value);
+  if (!user) redirect("/admin/login");
+  const next = s(f, "next", 200);
+  if (!(await checkPassword(user, s(f, "current", 200)))) redirect("/admin/password?err=current");
+  if (next.length < 8) redirect("/admin/password?err=short");
+  if (next !== s(f, "again", 200)) redirect("/admin/password?err=match");
+  await setPassword(user, next);
+  redirect("/admin/password?ok=1");
 }
 export async function logout() {
   (await cookies()).delete(COOKIE);

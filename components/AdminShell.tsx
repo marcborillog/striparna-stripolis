@@ -56,6 +56,7 @@ export async function AdminShell({ active, children }: { active: string; childre
             <button name="lang" value="en" aria-current={lang === "en" ? "true" : undefined}>EN</button>
           </form>
           <a href="/sl" target="_blank" rel="noreferrer">{a.nav.site}</a>
+          <Link href="/admin/password">{lang === "sl" ? "Spremeni geslo" : "Change password"}</Link>
           <form action={logout}><button>{a.nav.logout}{user ? ` (${user})` : ""}</button></form>
         </div>
       </nav>
