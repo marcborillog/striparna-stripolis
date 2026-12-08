@@ -223,3 +223,11 @@ form.li .grow { flex: 1 1 14em; }
 .tag.ok { background: #e5f4e4; color: #1d6b2a; border-color: transparent; }
 .coverf { display: inline-flex; align-items: center; gap: 6px; }
 .linkbtn { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--soft); cursor: pointer; }
+.oitem { position: relative; transition: opacity .35s, transform .35s; }
+.oitem.leaving { opacity: .3; }
+.oitem .oacts { border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
+.oitem .oacts:disabled { opacity: .45; }
+.obusy { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600;
+  background: color-mix(in srgb, var(--paper) 82%, transparent); border-radius: inherit; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--soft); border-right-color: transparent; animation: adm-spin .7s linear infinite; }
+.sbtn.approve { border-color: #1d6b2a; color: #1d6b2a; font-weight: 600; }

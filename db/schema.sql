@@ -200,3 +200,4 @@ create table if not exists product_images (
   updated_at timestamptz not null default now()
 );
 alter table products add column if not exists cover_search text not null default '';   -- 'none' = searched online, nothing found
+alter table products add column if not exists reviewed boolean not null default false;  -- web listing checked by a person (Online stock)

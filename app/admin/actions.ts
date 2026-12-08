@@ -648,3 +648,49 @@ export async function saveOnline(f: FormData) {
   done("/admin/online", "/admin/inventory");
   back(f, "saved");
 }
+
+/* ---------- online stock, called from the item cards (no page jump) ---------- */
+const refreshOnline = () => done("/admin/online", "/admin/inventory");
+export async function onlineToggle(id: number) {
+  await guard();
+  await sql`update products set online = not online, updated_at = now() where id = ${id}`;
+  refreshOnline();
+}
+export async function onlineApprove(id: number, ok: boolean) {
+  await guard();
+  await sql`update products set reviewed = ${ok}, updated_at = now() where id = ${id}`;
+  refreshOnline();
+}
+export async function onlineCover(id: number): Promise<boolean> {
+  await guard();
+  const [p] = await sql<{ isbn: string; title: string; author: string }[]>`select isbn, title, author from products where id = ${id}`;
+  const { findCover } = await import("@/lib/invoice");
+  const url = p ? await findCover(p) : null;
+  await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url ? "" : "none"}, updated_at = now() where id = ${id}`;
+  refreshOnline();
+  return !!url;
+}
+export async function onlineDescribe(id: number): Promise<boolean> {
+  await guard();
+  const [p] = await sql<{ title: string; author: string; isbn: string; lang: string }[]>`select title, author, isbn, lang from products where id = ${id}`;
+  const { aiDescribe } = await import("@/lib/invoice");
+  const d = p ? await aiDescribe(p) : null;
+  if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, author = case when author = '' then ${d.author} else author end, updated_at = now() where id = ${id}`;
+  refreshOnline();
+  return !!d;
+}
+export async function onlineSave(id: number, v: { author: string; description_sl: string; description_en: string; image_url: string }) {
+  await guard();
+  await sql`update products set author = ${v.author.slice(0, 300)}, description_sl = ${v.description_sl.slice(0, 3000)}, description_en = ${v.description_en.slice(0, 3000)},
+            image_url = ${v.image_url.slice(0, 500)}, updated_at = now() where id = ${id}`;
+  refreshOnline();
+}
+export async function onlinePhoto(id: number, dataUrl: string) {
+  await guard();
+  const m = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (!m) return;
+  await sql`insert into product_images (product_id, mime, data) values (${id}, ${m[1]}, ${Buffer.from(m[2], "base64")})
+            on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
+  await sql`update products set image_url = ${`/img/p/${id}?v=${Date.now()}`}, updated_at = now() where id = ${id}`;
+  refreshOnline();
+}

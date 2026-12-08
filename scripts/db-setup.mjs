@@ -240,6 +240,8 @@ if (n > 0) {
     await sql`update products set stock = 0, online = false, updated_at = now() where id = ${box.id}`;
     console.log("Swamp Thing box set split into books 1–6.");
   });
+  // Dec 8: titles already online with a picture and a description count as reviewed.
+  await once("migration:reviewed-2026-12-08", () => sql`update products set reviewed = true where online and image_url <> '' and description_en <> ''`);
   // Dec 8: admin built around Pinceel boxes. VAT on sales not confirmed yet → 0 until Izar says otherwise.
   await once("migration:pinceel-admin-2026-12-08", async () => {
     await sql`insert into settings values ('vat_pct', ${sql.json(0)}) on conflict do nothing`;
