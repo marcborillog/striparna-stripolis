@@ -162,7 +162,18 @@ export async function receivePO(f: FormData) {
     if (l.request_id && l.got > 0) await sql`update requests set status = 'arrived' where id = ${l.request_id}`;
   }
   await sql`update purchase_orders set status = 'received', received_at = now(), lines = ${sql.json(lines)} where id = ${id}`;
-  done("/admin/supply", "/admin", "/admin/inventory", "/admin/accounts");
+  // The invoice becomes an expense, unless the comics are on consignment (paid only when sold).
+  const inv = euroCents(s(f, "invoice"));
+  if (inv && f.get("consign") !== "on") {
+    const [po2] = await sql<{ supplier_id: number | null; expense_id: number | null }[]>`select supplier_id, expense_id from purchase_orders where id = ${id}`;
+    if (po2 && !po2.expense_id) {
+      const who = (await verifySession((await cookies()).get(COOKIE)?.value)) || "";
+      const [e] = await sql<{ id: number }[]>`insert into expenses (category, note, amount_cents, paid_by, supplier_id, who)
+        values ('stock', ${`#${id}`}, ${inv}, ${s(f, "paid_by") === "cash" ? "cash" : "bank"}, ${po2.supplier_id}, ${who}) returning id`;
+      await sql`update purchase_orders set expense_id = ${e.id} where id = ${id}`;
+    }
+  }
+  done("/admin/supply", "/admin", "/admin/inventory", "/admin/expenses");
 }
 export async function addRequest(f: FormData) {
   await guard();
@@ -193,7 +204,7 @@ export async function saveAccounts(f: FormData) {
     const m = k.match(/^d_(\d+)$/);
     if (m) await sql`update suppliers set discount_pct = ${Math.max(0, Math.min(90, Math.round(Number(v) || 0)))} where id = ${Number(m[1])}`;
   }
-  done("/admin/accounts");
+  done("/admin");
 }
 
 /* ---------- orders ---------- */
@@ -297,14 +308,29 @@ export async function sellInShop(f: FormData) {
   const pay = s(f, "pay") === "card" ? "card" : "cash";
   const [p] = await sql<{ id: number; author: string; title: string; price_cents: number; stock: number }[]>`select id, author, title, price_cents, stock from products where id = ${id}`;
   if (p) {
+    const price = euroCents(s(f, "price")) ?? p.price_cents; // a different price = discount
     const [o] = await sql<{ id: number }[]>`
       insert into orders (name, email, channel, payment, status, total_cents, shipping)
-      values ('Štacuna', '', 'shop', ${pay}, 'done', ${p.price_cents * qty}, 'pickup') returning id`;
-    await sql`insert into order_items (order_id, product_id, title, qty, price_cents) values (${o.id}, ${p.id}, ${`${p.author}: ${p.title}`}, ${qty}, ${p.price_cents})`;
+      values ('Štacuna', '', 'shop', ${pay}, 'done', ${price * qty}, 'pickup') returning id`;
+    await sql`insert into order_items (order_id, product_id, title, qty, price_cents) values (${o.id}, ${p.id}, ${`${p.author}: ${p.title}`}, ${qty}, ${price})`;
     await sql`update products set stock = greatest(0, stock - ${qty}), updated_at = now() where id = ${p.id}`;
   }
   done("/admin/till", "/admin/inventory", "/admin");
   redirect(`/admin/till?sold=${id}${s(f, "q") ? `&q=${encodeURIComponent(s(f, "q"))}` : ""}`);
+}
+/** A sale with no title: postcards, second-hand, a ticket… */
+export async function sellOther(f: FormData) {
+  await guard();
+  const amount = euroCents(s(f, "amount"));
+  if (!amount) return;
+  const pay = s(f, "pay") === "card" ? "card" : "cash";
+  const what = s(f, "note", 200) || "Drugo";
+  const [o] = await sql<{ id: number }[]>`
+    insert into orders (name, email, channel, payment, status, total_cents, shipping, note)
+    values ('Štacuna', '', 'shop', ${pay}, 'done', ${amount}, 'pickup', ${what}) returning id`;
+  await sql`insert into order_items (order_id, product_id, title, qty, price_cents) values (${o.id}, null, ${what}, 1, ${amount})`;
+  done("/admin/till", "/admin");
+  redirect("/admin/till?other=1");
 }
 export async function undoSale(f: FormData) {
   await guard();
@@ -372,17 +398,51 @@ export async function deleteCampaign(f: FormData) {
 }
 
 /* ---------- expenses (money going out) ---------- */
+/** "12,50" / "12.50" / "1.200,00" → cents. null when not a valid amount. */
+function euroCents(raw: string, allowZero = false): number | null {
+  let v = raw.replace(/[\s€]/g, "");
+  if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, "").replace(",", ".");
+  else v = v.replace(/,/g, "");
+  const c = Math.round(Number(v) * 100);
+  if (!Number.isFinite(c) || c < 0 || c > 10_000_000 || (!allowZero && c === 0)) return null;
+  return c;
+}
 export async function addExpense(f: FormData) {
   await guard();
-  const amount = Math.round(Number(s(f, "amount").replace(/\s/g, "").replace(",", ".")) * 100);
-  if (!amount || amount <= 0 || amount > 10_000_000) return;
+  const amount = euroCents(s(f, "amount"));
+  if (!amount) return;
   const day = /^\d{4}-\d{2}-\d{2}$/.test(s(f, "day")) ? s(f, "day") : nowInLjubljana().date;
-  const paid = ["cash", "card", "bank"].includes(s(f, "paid_by")) ? s(f, "paid_by") : "card";
+  const paid = ["cash", "bank", "izar", "marc"].includes(s(f, "paid_by")) ? s(f, "paid_by") : "bank";
   const sup = n(f, "supplier_id") || null;
   const who = (await verifySession((await cookies()).get(COOKIE)?.value)) || "";
   await sql`insert into expenses (day, category, note, amount_cents, paid_by, supplier_id, who)
             values (${day}, ${s(f, "category", 30) || "other"}, ${s(f, "note", 300)}, ${amount}, ${paid}, ${sup}, ${who})`;
   done("/admin", "/admin/expenses");
+}
+export async function addIncome(f: FormData) {
+  await guard();
+  const amount = euroCents(s(f, "amount"));
+  if (!amount) return;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(s(f, "day")) ? s(f, "day") : nowInLjubljana().date;
+  const who = (await verifySession((await cookies()).get(COOKIE)?.value)) || "";
+  await sql`insert into income (day, source, note, amount_cents, paid_to, who)
+            values (${day}, ${s(f, "source", 30) || "other"}, ${s(f, "note", 300)}, ${amount}, ${s(f, "paid_to") === "cash" ? "cash" : "bank"}, ${who})`;
+  done("/admin", "/admin/expenses");
+}
+export async function deleteIncome(f: FormData) {
+  await guard();
+  await sql`delete from income where id = ${n(f, "id")}`;
+  done("/admin", "/admin/expenses");
+}
+/** Counted cash in the till, or the bank balance read from the bank app. */
+export async function saveBalance(f: FormData) {
+  await guard();
+  const amount = euroCents(s(f, "amount"), true);
+  if (amount === null) return;
+  const who = (await verifySession((await cookies()).get(COOKIE)?.value)) || "";
+  await sql`insert into balances (day, kind, amount_cents, who) values (${nowInLjubljana().date}, ${s(f, "kind") === "bank" ? "bank" : "cash"}, ${amount}, ${who})`;
+  done("/admin", "/admin/till");
+  if (s(f, "back")) redirect(s(f, "back"));
 }
 export async function deleteExpense(f: FormData) {
   await guard();

@@ -152,3 +152,33 @@ form.li .grow { flex: 1 1 14em; }
   .chart { height: 140px; }
 }
 .side .item.small { font-size: 14px; color: var(--soft); }
+.price-in { width: 78px !important; min-height: 34px; padding: 2px 8px; font-size: 14px; }
+.other-sale { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 18px; }
+.other-sale > b { flex-basis: 100%; }
+.other-sale input[name=amount] { width: 120px; font-size: 18px; font-weight: 600; }
+.other-sale input[name=note] { flex: 1; min-width: 180px; }
+.other-sale .sbtn { min-height: 44px; padding: 0 18px; }
+.tcard .sbtn { min-height: 40px; padding: 0 14px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 18px; }
+.tabs a { padding: 8px 14px; text-decoration: none; color: var(--soft); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a[aria-current] { color: var(--ink); border-color: var(--strong); font-weight: 600; }
+.balances { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.balances form { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 260px; }
+.balances .ainput { width: 120px; min-height: 36px; padding: 4px 10px; }
+.balances b { font-size: 18px; }
+.settings summary { cursor: pointer; font-weight: 600; }
+.rcv-inv { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-top: 10px; }
+.rcv-inv label { display: grid; gap: 4px; }
+.rcv-inv .ainput { width: 120px; min-height: 36px; padding: 4px 10px; }
+.rcv-inv .chk { display: flex; gap: 6px; align-items: center; }
+.balances form { flex-wrap: wrap; }
+@media (max-width: 760px) { .balances form .grow { flex-basis: 100%; } .balances form .ainput { flex: 1; } }
+@media (max-width: 760px) {
+  .ledger .li { flex-wrap: wrap; row-gap: 2px; }
+  .ledger .li .grow { flex-basis: 100%; order: 9; }
+  .ledger .li > b { margin-left: auto; }
+}
+@media (max-width: 760px) {
+  .ledger .li .tag { max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ledger .li > span.muted.small { min-width: 0 !important; }
+}

@@ -24,6 +24,31 @@ export const SOURCES = [
   { key: "web_pickup", sl: "Splet · plačano ob prevzemu", en: "Web · paid at pickup" },
 ] as const;
 
+/** Money in that is not a sale. Keys stored in income.source. */
+export const INCOME: { key: string; sl: string; en: string }[] = [
+  { key: "events", sl: "Dogodki in sejmi", en: "Events & fairs" },
+  { key: "grant", sl: "Subvencije", en: "Grants" },
+  { key: "workshops", sl: "Delavnice", en: "Workshops" },
+  { key: "other", sl: "Drugo", en: "Other" },
+];
+export const incomeLabel = (key: string, lang: Lang) => INCOME.find(c => c.key === key)?.[lang] ?? key;
+
+/** Who paid an expense. Izar/Marc = out of their own pocket: the shop owes it back. */
+export const PAID_BY: { key: string; sl: string; en: string }[] = [
+  { key: "cash", sl: "Iz blagajne", en: "From the till" },
+  { key: "bank", sl: "Z računa / kartice", en: "Bank or card" },
+  { key: "izar", sl: "Izar (osebno)", en: "Izar (own money)" },
+  { key: "marc", sl: "Marc (osebno)", en: "Marc (own money)" },
+];
+export const paidLabel = (key: string, lang: Lang) => PAID_BY.find(c => c.key === key)?.[lang] ?? (key === "card" ? PAID_BY[1][lang] : key);
+
+/** Other income in [from, to). */
+export async function otherIn(from: string | null, to: string | null) {
+  return sql<{ day: string; source: string; amount_cents: number }[]>`
+    select to_char(day,'YYYY-MM-DD') as day, source, amount_cents from income
+    where (${from}::date is null or day >= ${from}::date) and (${to}::date is null or day < ${to}::date)`;
+}
+
 export type Period = "month" | "last" | "year" | "all";
 export const PERIODS: Period[] = ["month", "last", "year", "all"];
 
@@ -67,12 +92,26 @@ export async function vatPct() {
 
 /** Revenue, cost of the copies sold and gross profit for a set of sale rows. */
 export function summarise(rows: SaleRow[], vat: number) {
+  // Free-amount sales (no title) count as money in but not in the margin: we don't know what they cost.
   let rev = 0, netRev = 0, cogs = 0, units = 0;
   for (const r of rows) {
     rev += r.qty * r.price_cents;
+    if (!r.product_id) continue;
     netRev += r.qty * net(r.price_cents, vat);
     cogs += r.qty * unitCost(r.price_cents, r.cost_cents, r.discount_pct, vat);
     units += r.qty;
   }
   return { rev, netRev, cogs, units, gross: netRev - cogs, margin: netRev ? (netRev - cogs) / netRev : 0 };
+}
+
+/** Cash that should be in the till: last count + cash sales and cash income since − expenses paid from the till since. */
+export async function cashNow() {
+  const [c] = await sql<{ counted: number | null; at: string | null; sales: number; income: number; spent: number }[]>`
+    with last as (select amount_cents, created_at from balances where kind = 'cash' order by created_at desc limit 1)
+    select (select amount_cents from last) as counted,
+           (select to_char(created_at at time zone 'Europe/Ljubljana', 'DD. MM. HH24:MI') from last) as at,
+           (select coalesce(sum(total_cents),0)::int from orders where channel = 'shop' and payment = 'cash' and status = 'done' and created_at > coalesce((select created_at from last), '-infinity')) as sales,
+           (select coalesce(sum(amount_cents),0)::int from income where paid_to = 'cash' and created_at > coalesce((select created_at from last), '-infinity')) as income,
+           (select coalesce(sum(amount_cents),0)::int from expenses where paid_by = 'cash' and created_at > coalesce((select created_at from last), '-infinity')) as spent`;
+  return { ...c, expected: c.counted === null ? null : c.counted + c.sales + c.income - c.spent };
 }

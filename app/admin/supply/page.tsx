@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { sql } from "@/lib/db";
 import { adict } from "@/lib/admin-i18n";
 import type { Product, Supplier } from "@/lib/types";
@@ -66,7 +67,11 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
   );
 
   return (
-    <AdminShell active="supply">
+    <AdminShell active="orders">
+      <nav className="tabs">
+        <Link href="/admin/orders">{lang === "sl" ? "Stranke (splet)" : "Customers (web)"}</Link>
+        <Link href="/admin/supply" aria-current="page">{lang === "sl" ? "Dobavitelji" : "Suppliers"}</Link>
+      </nav>
       <h1>{a.title}</h1>
       <p className="lead">{t.lead}</p>
       {err && <p className="box" role="alert" style={{ borderColor: "var(--red, #b3261e)" }}>{err}</p>}
@@ -158,6 +163,13 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
                     </label>
                   </div>
                 ))}
+                <div className="rcv-inv">
+                  <label className="small">{lang === "sl" ? "Znesek računa (€)" : "Invoice total (€)"}
+                    <input className="ainput" name="invoice" inputMode="decimal" placeholder="0,00" />
+                  </label>
+                  <label className="small chk"><input type="checkbox" name="consign" />{lang === "sl" ? "V komisiji (plačamo, ko prodamo)" : "On consignment (pay when sold)"}</label>
+                  <span className="muted small">{lang === "sl" ? "Račun se sam vpiše med stroške." : "The invoice is added to expenses by itself."}</span>
+                </div>
                 <button className="sbtn dark" style={{ marginTop: 8 }}>{t.confirmRcv}</button>
               </form>
             ))}

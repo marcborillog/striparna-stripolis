@@ -2,7 +2,7 @@ import type { Lang } from "./types";
 
 const sl = {
   title: "Štacuna",
-  nav: { home: "Denar", till: "Prodaja v štacuni", expenses: "Stroški", inventory: "Zaloga", supply: "Naroči stripe", orders: "Spletna naročila", accounts: "Nastavitve cen", more: "Več", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
+  nav: { home: "Denar", till: "Prodaja v štacuni", expenses: "Stroški", inventory: "Zaloga", supply: "Naroči stripe", orders: "Naročila", accounts: "Nastavitve cen", more: "Več", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
   login: { title: "Prijava v štacuno", password: "Geslo", go: "Vstopi", wrong: "Napačno geslo." },
   hi: (n: string) => (n ? `Živjo, ${n}.` : "Živjo."),
   next: "Naslednji korak",
@@ -26,7 +26,7 @@ const sl = {
     title: "Zaloga", search: "Išči", add: "Dodaj naslov", sold: "Prodano −1", stock: "Na polici", min: "Min.", supplier: "Dobavitelj",
     online: "Na spletu", featured: "Izpostavljeno", edit: "Uredi", save: "Shrani", del: "Izbriši", price: "Cena (€)", title_: "Naslov", author: "Avtor",
     lang: "Jezik izdaje", kind: "Vrsta", badge: "Nalepka", image: "Povezava do naslovnice", descSl: "Opis (slovensko)", descEn: "Opis (angleško)",
-    slug: "Spletni naslov (slug)", cost: "Nabavna cena (€, prazno = ocena iz rabata)", isbn: "ISBN", none: "—", onOrder: "naročeno", hint: "Klikni −/+, ko kaj prodaš ali dobiš. Rdeče = pošlo.",
+    slug: "Spletni naslov (slug)", cost: "Nabavna cena (€, prazno = ocena iz rabata)", isbn: "ISBN", none: "—", onOrder: "naročeno", hint: "Prodaja gre vedno skozi Prodajo v štacuni, prejem skozi Naročila. Za popravek klikni Uredi. Rdeče = pošlo.",
   },
   sup: {
     title: "Dobava", toOrder: "Za naročiti", empty: "Nič ni treba naročiti.", draft: "Osnutek e-pošte", sendMail: "Odpri v e-pošti", mark: "Označi kot naročeno",
@@ -68,7 +68,7 @@ type AD = typeof sl;
 
 const en: AD = {
   title: "Shop",
-  nav: { home: "Money", till: "Sell in the shop", expenses: "Expenses", inventory: "Stock", supply: "Order comics", orders: "Web orders", accounts: "Price settings", more: "More", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
+  nav: { home: "Money", till: "Sell in the shop", expenses: "Expenses", inventory: "Stock", supply: "Order comics", orders: "Orders", accounts: "Price settings", more: "More", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
   login: { title: "Shop login", password: "Password", go: "Enter", wrong: "Wrong password." },
   hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."),
   next: "Next step",
@@ -92,7 +92,7 @@ const en: AD = {
     title: "Inventory", search: "Search", add: "Add title", sold: "Sold −1", stock: "On shelf", min: "Min.", supplier: "Supplier",
     online: "Online", featured: "Featured", edit: "Edit", save: "Save", del: "Delete", price: "Price (€)", title_: "Title", author: "Author",
     lang: "Edition language", kind: "Type", badge: "Sticker", image: "Cover image URL", descSl: "Description (Slovenian)", descEn: "Description (English)",
-    slug: "URL slug", cost: "Cost price (€, empty = estimate from discount)", isbn: "ISBN", none: "—", onOrder: "on order", hint: "Tap −/+ when you sell or receive a copy. Red = sold out.",
+    slug: "URL slug", cost: "Cost price (€, empty = estimate from discount)", isbn: "ISBN", none: "—", onOrder: "on order", hint: "Sales always go through Sell in the shop, deliveries through Orders. To correct a number, click Edit. Red = running out.",
   },
   sup: {
     title: "Restock", toOrder: "To order", empty: "Nothing to order.", draft: "Email draft", sendMail: "Open in email", mark: "Mark as ordered",

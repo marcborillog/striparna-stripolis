@@ -2,7 +2,8 @@ import Link from "next/link";
 import { sql } from "@/lib/db";
 import { euro, nowInLjubljana } from "@/lib/format";
 import { unitCost } from "@/lib/money";
-import { CATEGORIES, PERIODS, SOURCES, catLabel, moneyIn, range, sourceOf, stripeFee, summarise, vatPct, type Period } from "@/lib/finance";
+import { CATEGORIES, INCOME, PERIODS, SOURCES, catLabel, cashNow, moneyIn, otherIn, range, sourceOf, stripeFee, summarise, vatPct, type Period } from "@/lib/finance";
+import { saveAccounts, saveBalance } from "./actions";
 import { AdminShell, adminLang, adminUser } from "@/components/AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -10,27 +11,31 @@ export const dynamic = "force-dynamic";
 const T = {
   sl: {
     hi: (n: string) => (n ? `Živjo, ${n}.` : "Živjo."),
+    have: "Imamo zdaj", cashL: "V blagajni", bankL: "Na računu", notCounted: "še ni vpisano", counted: "vpisano", cashHint: (d: string) => `prešteto ${d} + prodaja od takrat`, update: "Posodobi",
+    settings: "Nastavitve cen", disc: "Rabat %", vat: "DDV %", save: "Shrani", settingsHint: "Rabat dobavitelja se uporabi za oceno nabavne cene, dokler pri naslovu ni vpisana prava.",
     periods: { month: "Ta mesec", last: "Prejšnji mesec", year: "Letos", all: "Vse" } as Record<Period, string>,
     in: "Prišlo", out: "Šlo ven", result: "Ostane", margin: "Marža na prodanem",
-    inHint: "prodaja v štacuni in na spletu", outHint: "stroški + ocena provizij kartic", resultHint: "prišlo − šlo ven", marginHint: "zaslužek na izvod po nabavni ceni, brez DDV",
+    inHint: "prodaja + drugi prihodki", outHint: "stroški + ocena provizij kartic", resultHint: "prišlo − šlo ven", marginHint: "zaslužek na izvod po nabavni ceni, brez DDV",
     sell: "Prodaja v štacuni", spend: "Vpiši strošek", restock: "Naroči stripe",
     from: "Od kod pride denar", where: "Za kaj gre denar", noOut: "Še noben strošek. Vpiši ga z gumbom zgoraj.", noIn: "V tem obdobju še ni prodaje.",
     cardFees: "Provizije kartic (ocena)", months: "Zadnjih 6 mesecev", inL: "prišlo", outL: "šlo ven",
     top: "Najbolje prodajano", copies: "izv.", stock: "Zaloga", atCost: "po nabavni ceni", atPrice: "po prodajni ceni", ifSold: "zaslužek, če prodamo vse",
     collect: "Rezervacije, ki še niso plačane", todo: "Za urediti", orders: "spletnih naročil", low: "naslovov skoraj pošlo",
-    note: "Nabavne cene so ocene (cena brez DDV − rabat dobavitelja), dokler pri naslovu ni vpisana prava. Rabate urediš v »Nastavitve cen«.",
+    note: "Nabavne cene so ocene (cena brez DDV − rabat dobavitelja), dokler pri naslovu ni vpisana prava. Rabate urediš spodaj v »Nastavitve cen«.",
   },
   en: {
     hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."),
+    have: "We have now", cashL: "In the till", bankL: "In the bank", notCounted: "not entered yet", counted: "entered", cashHint: (d: string) => `counted ${d} + sales since`, update: "Update",
+    settings: "Price settings", disc: "Discount %", vat: "VAT %", save: "Save", settingsHint: "The supplier discount is used to estimate cost until a title has its real cost.",
     periods: { month: "This month", last: "Last month", year: "This year", all: "All time" } as Record<Period, string>,
     in: "Money in", out: "Money out", result: "Left over", margin: "Margin on sales",
-    inHint: "shop and web sales", outHint: "expenses + estimated card fees", resultHint: "in − out", marginHint: "profit per copy at cost price, excl. VAT",
+    inHint: "sales + other income", outHint: "expenses + estimated card fees", resultHint: "in − out", marginHint: "profit per copy at cost price, excl. VAT",
     sell: "Sell in the shop", spend: "Add an expense", restock: "Order comics",
     from: "Where the money comes from", where: "What the money goes on", noOut: "No expenses yet. Add one with the button above.", noIn: "No sales in this period yet.",
     cardFees: "Card fees (estimate)", months: "Last 6 months", inL: "in", outL: "out",
     top: "Best sellers", copies: "sold", stock: "Stock", atCost: "at cost", atPrice: "at selling price", ifSold: "profit if it all sells",
     collect: "Reservations not paid yet", todo: "To do", orders: "web orders", low: "titles running out",
-    note: "Costs are estimates (price excl. VAT − supplier discount) until a title has its real cost. Edit discounts in “Price settings”.",
+    note: "Costs are estimates (price excl. VAT − supplier discount) until a title has its real cost. Edit discounts below in “Price settings”.",
   },
 };
 
@@ -59,15 +64,26 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
     sql<{ orders: number; low: number }[]>`select (select count(*) from orders where status in ('new','paid'))::int as orders,
       (select count(*) from products where stock < min_stock and on_order = 0 and online)::int as low`,
   ]);
+  const [extra, extraRecent, bal, suppliers, cashNowV] = await Promise.all([
+    otherIn(from, to),
+    otherIn(sixAgo, null),
+    sql<{ kind: string; amount_cents: number; at: string }[]>`select distinct on (kind) kind, amount_cents, to_char(day, 'DD. MM.') as at from balances order by kind, created_at desc`,
+    sql<{ id: number; name: string; discount_pct: number }[]>`select id, name, discount_pct from suppliers order by name`,
+    cashNow(),
+  ]);
+  const extraSum = extra.reduce((a, x) => a + x.amount_cents, 0);
 
   const s = summarise(sales, vat);
   const cardOrders = new Map<number, number>();
   for (const r of sales) if (sourceOf(r) === "web_card") cardOrders.set(r.order_id, r.total_cents);
   const fees = [...cardOrders.values()].reduce((a, v) => a + stripeFee(v), 0);
   const spent = expenses.reduce((a, e) => a + e.amount_cents, 0) + fees;
-  const result = s.rev - spent;
+  const result = s.rev + extraSum - spent;
 
-  const bySource = SOURCES.map(src => ({ ...src, v: sales.filter(r => sourceOf(r) === src.key).reduce((a, r) => a + r.qty * r.price_cents, 0) })).filter(x => x.v > 0);
+  const bySource = [
+    ...SOURCES.map(src => ({ key: src.key, label: src[lang], v: sales.filter(r => sourceOf(r) === src.key).reduce((a, r) => a + r.qty * r.price_cents, 0) })),
+    ...INCOME.map(src => ({ key: `in_${src.key}`, label: src[lang], v: extra.filter(x => x.source === src.key).reduce((a, x) => a + x.amount_cents, 0) })),
+  ].filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   const byCat = [...CATEGORIES.map(c => ({ key: c.key, label: c[lang], v: expenses.filter(e => e.category === c.key).reduce((a, e) => a + e.amount_cents, 0) })),
     { key: "cardfees", label: t.cardFees, v: fees }].filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   for (const e of expenses) if (!CATEGORIES.some(c => c.key === e.category)) byCat.push({ key: e.category, label: catLabel(e.category, lang), v: e.amount_cents });
@@ -79,7 +95,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
   }).map(k => {
     const rows = recent.filter(r => ym(r.day) === k);
     const cards = new Map<number, number>(); for (const r of rows) if (sourceOf(r) === "web_card") cards.set(r.order_id, r.total_cents);
-    return { k, in: rows.reduce((a, r) => a + r.qty * r.price_cents, 0), out: recentExp.filter(e => ym(e.day) === k).reduce((a, e) => a + e.amount_cents, 0) + [...cards.values()].reduce((a, v) => a + stripeFee(v), 0) };
+    return { k, in: rows.reduce((a, r) => a + r.qty * r.price_cents, 0) + extraRecent.filter(x => ym(x.day) === k).reduce((a, x) => a + x.amount_cents, 0), out: recentExp.filter(e => ym(e.day) === k).reduce((a, e) => a + e.amount_cents, 0) + [...cards.values()].reduce((a, v) => a + stripeFee(v), 0) };
   });
   const peak = Math.max(1, ...months.flatMap(x => [x.in, x.out]));
 
@@ -101,6 +117,23 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
         </nav>
       </div>
 
+      <div className="box balances">
+        <b style={{ flexBasis: "100%", fontSize: 15 }}>{t.have}</b>
+        {(["cash", "bank"] as const).map(k => {
+          const b0 = bal.find(x => x.kind === k);
+          // Cash: what should be there now (last count ± what moved since). Bank: last balance entered.
+          const b = k === "cash" && b0 && cashNowV.expected !== null ? { ...b0, amount_cents: cashNowV.expected } : b0;
+          return (
+            <form action={saveBalance} key={k}>
+              <input type="hidden" name="kind" value={k} /><input type="hidden" name="back" value="/admin" />
+              <span className="grow">{k === "cash" ? t.cashL : t.bankL}: <b>{b ? e(b.amount_cents) : "—"}</b> <span className="muted small">{b ? (k === "cash" ? t.cashHint(b.at) : `${t.counted} ${b.at}`) : t.notCounted}</span></span>
+              <input className="ainput" name="amount" inputMode="decimal" placeholder="0,00" aria-label={`${k === "cash" ? t.cashL : t.bankL} €`} required />
+              <button className="sbtn">{t.update}</button>
+            </form>
+          );
+        })}
+      </div>
+
       <div className="actions3">
         <Link className="act" href="/admin/till"><b>＋</b>{t.sell}</Link>
         <Link className="act" href="/admin/expenses"><b>−</b>{t.spend}</Link>
@@ -108,7 +141,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
       </div>
 
       <div className="kpis big">
-        <div className="kpi"><b className="pos">{e(s.rev)}</b><span>{t.in}</span><small>{t.inHint}</small></div>
+        <div className="kpi"><b className="pos">{e(s.rev + extraSum)}</b><span>{t.in}</span><small>{t.inHint}</small></div>
         <div className="kpi"><b>{e(spent)}</b><span>{t.out}</span><small>{t.outHint}</small></div>
         <div className="kpi"><b className={result < 0 ? "hot" : "pos"}>{e(result)}</b><span>{t.result}</span><small>{t.resultHint}</small></div>
         <div className="kpi"><b>{s.netRev ? pct(s.margin) : "—"}</b><span>{t.margin}</span><small>{t.marginHint}</small></div>
@@ -119,7 +152,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
           <h2>{t.from}</h2>
           {bySource.length ? bySource.map(x => (
             <div className="bar-row" key={x.key}>
-              <div className="bar-lbl"><span>{x[lang]}</span><b>{e(x.v)}</b><span className="muted">{share(x.v, totalIn)} %</span></div>
+              <div className="bar-lbl"><span>{x.label}</span><b>{e(x.v)}</b><span className="muted">{share(x.v, totalIn)} %</span></div>
               <div className="bar"><i style={{ width: `${share(x.v, totalIn)}%` }} /></div>
             </div>
           )) : <p className="muted">{t.noIn}</p>}
@@ -173,6 +206,21 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
           )}
         </div>
       </div>
+      <details className="box settings" id="settings">
+        <summary>{t.settings}</summary>
+        <p className="muted small">{t.settingsHint}</p>
+        <form action={saveAccounts}>
+          {suppliers.map(sp => (
+            <div className="li" key={sp.id}><span className="grow">{sp.name}</span>
+              <label className="small" style={{ display: "flex", gap: 6, alignItems: "center" }}>{t.disc}
+                <input className="ainput" name={`d_${sp.id}`} type="number" min="0" max="90" defaultValue={sp.discount_pct ?? 30} style={{ width: 76, minHeight: 34, padding: "2px 8px" }} /></label>
+            </div>
+          ))}
+          <div className="li"><span className="grow">{t.vat}</span>
+            <input className="ainput" name="vat" inputMode="decimal" defaultValue={vat} aria-label={t.vat} style={{ width: 76, minHeight: 34, padding: "2px 8px" }} /></div>
+          <button className="sbtn dark" style={{ marginTop: 10 }}>{t.save}</button>
+        </form>
+      </details>
       <p className="muted small">{t.note}</p>
     </AdminShell>
   );

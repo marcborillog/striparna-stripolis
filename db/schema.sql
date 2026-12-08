@@ -151,3 +151,25 @@ create table if not exists expenses (
   created_at timestamptz not null default now()
 );
 create index if not exists expenses_day on expenses (day);
+
+-- money that comes in but is not a sale (grants, festivals, workshops…)
+create table if not exists income (
+  id serial primary key,
+  day date not null default current_date,
+  source text not null default 'other',
+  note text not null default '',
+  amount_cents int not null,
+  paid_to text not null default 'bank',     -- cash | bank
+  who text not null default '',
+  created_at timestamptz not null default now()
+);
+-- counted cash in the till / bank balance read from the bank app
+create table if not exists balances (
+  id serial primary key,
+  day date not null default current_date,
+  kind text not null,                       -- cash | bank
+  amount_cents int not null,
+  who text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table purchase_orders add column if not exists expense_id int;

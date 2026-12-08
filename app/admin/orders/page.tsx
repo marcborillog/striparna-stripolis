@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { sql } from "@/lib/db";
 import { adict } from "@/lib/admin-i18n";
 import { euro } from "@/lib/format";
@@ -17,6 +18,10 @@ export default async function Orders() {
   const next: Record<string, "ready" | "done" | undefined> = { new: "ready", paid: "ready", ready: "done" };
   return (
     <AdminShell active="orders">
+      <nav className="tabs">
+        <Link href="/admin/orders" aria-current="page">{lang === "sl" ? "Stranke (splet)" : "Customers (web)"}</Link>
+        <Link href="/admin/supply">{lang === "sl" ? "Dobavitelji" : "Suppliers"}</Link>
+      </nav>
       <h1>{a.title}</h1>
       <p className="lead">{lang === "sl" ? "Novo → pripravljeno (obvesti stranko) → prevzeto ali poslano." : "New → ready (email the customer) → collected or shipped."}</p>
       {orders.length === 0 && <p className="box muted">{a.empty}</p>}

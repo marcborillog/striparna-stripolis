@@ -5,7 +5,7 @@ import { euro } from "@/lib/format";
 import type { Product, Supplier } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { Cover } from "@/components/Cover";
-import { adjustStock, toggleProduct } from "../actions";
+import { toggleProduct } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -43,12 +43,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
                 <td><b>{p.title}</b><br /><span className="muted small">{p.author}</span></td>
                 <td className="num">{euro(p.price_cents, lang)}{p.price_tbc && <><br /><span className="muted small" title="Estimated list price, check the printed price">to confirm</span></>}</td>
                 <td>
-                  <form action={adjustStock} className="stepper">
-                    <input type="hidden" name="id" value={p.id} />
-                    <button name="delta" value="-1" aria-label={a.sold} title={a.sold}>−</button>
-                    <b className={p.stock < p.min_stock ? "out" : ""}>{p.stock}</b>
-                    <button name="delta" value="1" aria-label="+1">+</button>
-                  </form>
+                  <b className={p.stock < p.min_stock ? "out" : ""} style={{ fontVariantNumeric: "tabular-nums" }}>{p.stock}</b>
                   {p.on_order > 0 && <span className="tag" style={{ marginLeft: 8 }}>+{p.on_order} {a.onOrder}</span>}
                 </td>
                 <td className="small">{supName(p.supplier_id)}</td>
