@@ -224,6 +224,13 @@ if (n > 0) {
   await once("migration:shelf-photos-1b-2026-12-05", async () => { await addShelf(shelf1b, {}); await applyFeatured(); });
   await once("migration:featured-firsts-2026-12-05", applyFeatured);
   await once("migration:descriptions-2026-12-07", fillDescriptions);
+  // Dec 8: admin built around Pinceel boxes. VAT on sales not confirmed yet → 0 until Izar says otherwise.
+  await once("migration:pinceel-admin-2026-12-08", async () => {
+    await sql`insert into settings values ('vat_pct', ${sql.json(0)}) on conflict do nothing`;
+    await sql`insert into settings values ('fixed_monthly', ${sql.json(73000)}) on conflict do nothing`;
+    const [p] = await sql`select id from suppliers where name ilike 'pinceel%'`;
+    if (!p) await sql`insert into suppliers (name, email, notes, discount_pct) values ('Pinceel', '', 'Distributor, Leuven (BE). Invoices: 35 % off SP incl., DPD transport.', 35)`;
+  });
   await once("migration:campaign-bozic-2026-v3", () => replaceCampaignPosts("Christmas 2026 (Božič)", "bozic-2026-v2.json"));
   await linkCovers();
   await once("migration:team-picks-2026-12-05", async () => {

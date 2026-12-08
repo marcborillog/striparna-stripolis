@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { euro, nowInLjubljana } from "@/lib/format";
-import { cashNow } from "@/lib/finance";
 import type { Product } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { Cover } from "@/components/Cover";
-import { saveBalance, sellInShop, sellOther, undoSale } from "../actions";
+import { sellCard, sellCash, undoSale } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +13,12 @@ type Sale = { id: number; payment: string; status: string; total_cents: number; 
 export default async function Till({ searchParams }: { searchParams: Promise<{ q?: string; sold?: string; other?: string }> }) {
   const lang = await adminLang();
   const sl = lang === "sl";
-  const { q = "", sold, other } = await searchParams;
+  const { q = "", sold } = await searchParams;
   const like = `%${q.trim()}%`;
   const today = nowInLjubljana().date;
   const [products, sales] = await Promise.all([
     sql<Product[]>`select * from products
-      where (${q.trim()} = '' or author ilike ${like} or title ilike ${like})
+      where (${q.trim()} = '' or author ilike ${like} or title ilike ${like} or isbn = ${q.trim()})
       order by (stock > 0) desc, featured desc, author, title limit ${q.trim() ? 60 : 24}`,
     sql<Sale[]>`select o.id, o.payment, o.status, o.total_cents, to_char(o.created_at at time zone 'Europe/Ljubljana', 'HH24:MI') as time,
         coalesce((select title from order_items where order_id = o.id limit 1), '') as title,
@@ -28,8 +27,6 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
       where (o.created_at at time zone 'Europe/Ljubljana')::date = ${today}::date and o.status <> 'cancelled' and o.status <> 'pending_payment'
       order by o.id desc`,
   ]);
-  const cash = await cashNow();
-  const expected = cash.expected;
   const shop = sales.filter(x => x.payment === "cash" || x.payment === "card");
   const web = sales.filter(x => !(x.payment === "cash" || x.payment === "card"));
   const sum = (xs: Sale[]) => xs.reduce((t, x) => t + x.total_cents, 0);
@@ -53,21 +50,12 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
         <div className="kpi"><b>{euro(sum(web), lang)}</b><span>{sl ? "danes na spletu" : "online today"} · {web.length}</span></div>
       </div>
 
-      {other && <p className="box" role="status" style={{ fontWeight: 600 }}>✓ {sl ? "Prodano" : "Sold"}</p>}
       {justSold && <p className="box" role="status" style={{ fontWeight: 600 }}>✓ {sl ? "Prodano" : "Sold"}: {justSold.title} · {sl ? "ostane" : "left"} {justSold.stock}</p>}
 
       <form style={{ display: "flex", gap: 8, margin: "4px 0 18px", flexWrap: "wrap" }}>
         <input className="ainput" name="q" defaultValue={q} placeholder={sl ? "Naslov ali avtor" : "Title or author"} style={{ maxWidth: 360 }} autoFocus />
         <button className="sbtn dark">{sl ? "Išči" : "Search"}</button>
         {q && <Link className="sbtn" href="/admin/till">×</Link>}
-      </form>
-
-      <form action={sellOther} className="box other-sale">
-        <b>{sl ? "Druga prodaja (brez naslova)" : "Other sale (no title)"}</b>
-        <input className="ainput" name="amount" inputMode="decimal" placeholder="0,00 €" required aria-label={sl ? "Znesek" : "Amount"} />
-        <input className="ainput" name="note" placeholder={sl ? "Kaj? npr. razglednica, rabljen strip" : "What? e.g. postcard, used comic"} maxLength={200} />
-        <button className="sbtn dark" name="pay" value="cash">{sl ? "Gotovina" : "Cash"}</button>
-        <button className="sbtn" name="pay" value="card">{sl ? "Kartica" : "Card"}</button>
       </form>
 
       <div className="till">
@@ -78,12 +66,11 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
               <b>{p.title}</b>
               <span className="muted small">{p.author}</span>
               <span className="small">{euro(p.price_cents, lang)} · {sl ? "na polici" : "in stock"}: <b className={p.stock <= 0 ? "out" : ""}>{p.stock}</b></span>
-              <form action={sellInShop} style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+              <form action={sellCash} style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                 <input type="hidden" name="id" value={p.id} />
                 <input type="hidden" name="q" value={q} />
-                <input className="ainput price-in" name="price" inputMode="decimal" placeholder={(p.price_cents / 100).toFixed(2).replace(".", ",")} aria-label={sl ? "Druga cena (popust)" : "Other price (discount)"} title={sl ? "Prazno = redna cena. Vpiši drugo ceno za popust." : "Empty = list price. Type another price for a discount."} />
                 <button className="sbtn dark" name="pay" value="cash" disabled={p.stock <= 0}>{sl ? "Gotovina" : "Cash"}</button>
-                <button className="sbtn" name="pay" value="card" disabled={p.stock <= 0}>{sl ? "Kartica" : "Card"}</button>
+                <button className="sbtn" formAction={sellCard} name="pay" value="card" disabled={p.stock <= 0}>{sl ? "Kartica" : "Card"}</button>
               </form>
             </div>
           </div>
@@ -108,18 +95,6 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
         })}
       </div>
 
-      <h2 style={{ marginTop: 28 }}>{sl ? "Zapiranje: preštej blagajno" : "Closing: count the till"}</h2>
-      <form action={saveBalance} className="box other-sale">
-        <input type="hidden" name="kind" value="cash" />
-        <input type="hidden" name="back" value="/admin/till" />
-        <span className="grow small">
-          {expected === null
-            ? (sl ? "Prvič: preštej gotovino v blagajni in jo vpiši. Od tu naprej ti povem, koliko bi moralo biti." : "First time: count the cash in the till and enter it. From then on I tell you how much there should be.")
-            : <>{sl ? "Moralo bi biti" : "There should be"} <b>{euro(expected, lang)}</b> <span className="muted">({sl ? "zadnje štetje" : "last count"} {cash.at}: {euro(cash.counted!, lang)} + {euro(cash.sales + cash.income, lang)} − {euro(cash.spent, lang)})</span></>}
-        </span>
-        <input className="ainput" name="amount" inputMode="decimal" placeholder={sl ? "Prešteto €" : "Counted €"} required aria-label={sl ? "Prešteta gotovina" : "Counted cash"} />
-        <button className="sbtn dark">{sl ? "Shrani" : "Save"}</button>
-      </form>
     </AdminShell>
   );
 }

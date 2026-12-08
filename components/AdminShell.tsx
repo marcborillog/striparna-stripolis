@@ -23,18 +23,16 @@ export async function AdminShell({ active, children }: { active: string; childre
   const lang = await adminLang();
   const a = adict(lang);
   const user = await adminUser();
-  const [c] = await sql<{ orders: number; low: number; req: number; tasks: number }[]>`
+  const [c] = await sql<{ orders: number; low: number; req: number; tasks: number; boxes: number }[]>`
     select (select count(*) from orders where status in ('new','paid'))::int as orders,
            (select count(*) from products where stock < min_stock and on_order = 0)::int as low,
            (select count(*) from requests where status = 'open')::int as req,
-           (select count(*) from tasks where not done)::int as tasks`;
+           (select count(*) from tasks where not done)::int as tasks,
+           (select count(*) from boxes where status = 'coming')::int as boxes`;
   const items: [string, string, number][] = [
-    ["", a.nav.home, 0], ["till", a.nav.till, 0], ["expenses", a.nav.expenses, 0], ["inventory", a.nav.inventory, 0],
-    ["orders", a.nav.orders, c.orders + c.low + c.req],
+    ["", a.nav.home, 0], ["till", a.nav.till, 0], ["boxes", a.nav.boxes, c.boxes], ["inventory", a.nav.inventory, 0], ["orders", a.nav.orders, c.orders],
   ];
-  const more: [string, string, number][] = [
-    ["marketing", a.nav.marketing, 0], ["tasks", a.nav.tasks, c.tasks],
-  ];
+  const more: [string, string, number][] = [];
   const back = `/admin${active ? `/${active}` : ""}`;
   return (
     <div className="adm">
@@ -45,7 +43,7 @@ export async function AdminShell({ active, children }: { active: string; childre
             {label}{count > 0 && <span className="pill">{count}</span>}
           </Link>
         ))}
-        <div className="more">{a.nav.more}</div>
+        {more.length > 0 && <div className="more">{a.nav.more}</div>}
         {more.map(([k, label, count]) => (
           <Link key={k} href={`/admin/${k}`} className="item small" aria-current={active === k ? "page" : undefined}>
             {label}{count > 0 && <span className="pill">{count}</span>}

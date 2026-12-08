@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: { serverActions: { bodySizeLimit: "8mb" } }, // invoice PDFs
   images: {
     remotePatterns: [{ protocol: "https", hostname: "d2j6dbq0eux0bg.cloudfront.net" }],
   },

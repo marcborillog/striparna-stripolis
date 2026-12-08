@@ -449,3 +449,101 @@ export async function deleteExpense(f: FormData) {
   await sql`delete from expenses where id = ${n(f, "id")}`;
   done("/admin", "/admin/expenses");
 }
+
+/* ---------- boxes (supplier invoices) ---------- */
+const SMALL = new Set(["of", "the", "and", "a", "an", "in", "on", "to", "for", "at", "by", "de", "van", "hc", "tp"]);
+const titleCase = (x: string) => x === x.toUpperCase()
+  ? x.toLowerCase().split(" ").map((w, i) => (w === "hc" || w === "tp") ? w.toUpperCase() : (i > 0 && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ")
+  : x;
+
+export async function uploadInvoice(f: FormData) {
+  await guard();
+  const file = f.get("pdf");
+  if (!(file instanceof File) || file.size === 0) redirect("/admin/boxes?err=nofile");
+  const { pdfText, parsePinceel, parseWithAI, withUnitCost } = await import("@/lib/invoice");
+  let inv = null;
+  try {
+    const text = await pdfText(new Uint8Array(await (file as File).arrayBuffer()));
+    inv = parsePinceel(text) ?? (await parseWithAI(text));
+  } catch { /* unreadable PDF */ }
+  if (!inv) redirect("/admin/boxes?err=unread");
+  const [dup] = inv.doc_no ? await sql<{ id: number }[]>`select id from boxes where supplier = ${inv.supplier} and doc_no = ${inv.doc_no}` : [];
+  if (dup) redirect(`/admin/boxes?err=dup&id=${dup.id}`);
+  const lines = withUnitCost(inv.lines, inv.transport_cents).map(l => ({ ...l, title: titleCase(l.title) }));
+  const who = (await verifySession((await cookies()).get(COOKIE)?.value)) || "";
+  const [b] = await sql<{ id: number }[]>`insert into boxes (supplier, doc_no, invoice_date, due_date, total_cents, transport_cents, lines, who)
+    values (${inv.supplier}, ${inv.doc_no}, ${inv.date}, ${inv.due}, ${inv.total_cents}, ${inv.transport_cents}, ${sql.json(lines)}, ${who}) returning id`;
+  done("/admin/boxes", "/admin");
+  redirect(`/admin/boxes?new=${b.id}${inv.warnings.length ? `&warn=${encodeURIComponent(inv.warnings.join("; "))}` : ""}`);
+}
+
+type BoxLine = { isbn: string; title: string; qty: number; sp_cents: number; unit_cost: number; got?: number; product_id?: number };
+
+/** The box is here: every ticked line goes into the shop's stock (hidden from the website if the title is new). */
+export async function arriveBox(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [b] = await sql<{ lines: BoxLine[]; supplier: string }[]>`select lines, supplier from boxes where id = ${id} and status = 'coming'`;
+  if (!b) return;
+  const [sup] = await sql<{ id: number }[]>`select id from suppliers where name ilike ${b.supplier + "%"} limit 1`;
+  const out: BoxLine[] = [];
+  for (const [i, l] of b.lines.entries()) {
+    const got = f.get(`ok_${i}`) === "on" ? Math.max(0, Math.min(l.qty * 2, n(f, `q_${i}`) || l.qty)) : 0;
+    let pid: number | undefined;
+    if (got > 0) {
+      const chosen = n(f, `m_${i}`); // an existing title picked by hand, 0 = new
+      const [p] = chosen ? await sql<{ id: number }[]>`select id from products where id = ${chosen}`
+        : l.isbn ? await sql<{ id: number }[]>`select id from products where isbn = ${l.isbn} order by stock desc limit 1` : [];
+      if (p) {
+        pid = p.id;
+        await sql`update products set stock = stock + ${got}, cost_cents = ${l.unit_cost}, price_cents = ${l.sp_cents}, price_tbc = false, isbn = case when isbn = '' then ${l.isbn} else isbn end,
+                  supplier_id = coalesce(supplier_id, ${sup?.id ?? null}), on_order = greatest(0, on_order - ${got}), updated_at = now() where id = ${p.id}`;
+      } else {
+        const base = slugify(l.title) || `knjiga-${l.isbn}`;
+        const [{ taken }] = await sql<{ taken: boolean }[]>`select exists(select 1 from products where slug = ${base}) as taken`;
+        const [np] = await sql<{ id: number }[]>`insert into products (slug, title, price_cents, cost_cents, isbn, stock, online, supplier_id, lang, kind)
+          values (${taken ? `${base}-${l.isbn.slice(-4)}` : base}, ${l.title}, ${l.sp_cents}, ${l.unit_cost}, ${l.isbn}, ${got}, false, ${sup?.id ?? null}, 'en', 'comic') returning id`;
+        pid = np.id;
+      }
+    }
+    out.push({ ...l, got, product_id: pid });
+  }
+  await sql`update boxes set status = 'arrived', arrived_at = now(), lines = ${sql.json(out)} where id = ${id}`;
+  done("/admin/boxes", "/admin", "/admin/inventory", "/admin/till");
+  redirect(`/admin/boxes?arrived=${id}`);
+}
+export async function payBox(f: FormData) {
+  await guard();
+  await sql`update boxes set paid_at = case when paid_at is null then now() else null end where id = ${n(f, "id")}`;
+  done("/admin/boxes", "/admin");
+}
+export async function deleteBox(f: FormData) {
+  await guard();
+  await sql`delete from boxes where id = ${n(f, "id")} and status = 'coming'`;
+  done("/admin/boxes", "/admin");
+}
+export async function saveFixed(f: FormData) {
+  await guard();
+  const fixed = euroCents(s(f, "fixed"), true);
+  if (fixed !== null) await sql`insert into settings values ('fixed_monthly', ${sql.json(fixed)}) on conflict (key) do update set value = excluded.value`;
+  const vat = Math.max(0, Math.min(30, Number(s(f, "vat").replace(",", ".")) || 0));
+  await sql`insert into settings values ('vat_pct', ${sql.json(vat)}) on conflict (key) do update set value = excluded.value`;
+  done("/admin");
+}
+export async function reviewBox(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [b] = await sql<{ supplier: string; doc_no: string; invoice_date: string; total_cents: number; transport_cents: number; lines: BoxLine[] }[]>`
+    select supplier, doc_no, invoice_date::text, total_cents, transport_cents, lines from boxes where id = ${id}`;
+  if (!b) return;
+  const isbns = b.lines.map(l => l.isbn).filter(Boolean);
+  const ours = await sql`select title, author, isbn, price_cents, stock, online from products where isbn = any(${isbns}) or stock > 0 order by title limit 300`;
+  const { aiReview } = await import("@/lib/invoice");
+  const lang = (await cookies()).get("admin_lang")?.value === "en" ? "en" : ((await verifySession((await cookies()).get(COOKIE)?.value))?.toLowerCase().startsWith("izar") ? "sl" : "en");
+  const note = await aiReview({ invoice: b, warnings: s(f, "warnings", 4000), our_products: ours }, lang);
+  await sql`update boxes set ai_note = ${note} where id = ${id}`;
+  done("/admin/boxes");
+}
+// One action per button: the clicked button's name/value is not always sent with the form.
+export async function sellCash(f: FormData) { f.set("pay", "cash"); return sellInShop(f); }
+export async function sellCard(f: FormData) { f.set("pay", "card"); return sellInShop(f); }

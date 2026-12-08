@@ -173,3 +173,21 @@ create table if not exists balances (
   created_at timestamptz not null default now()
 );
 alter table purchase_orders add column if not exists expense_id int;
+
+-- a supplier invoice = a box on its way (Pinceel)
+create table if not exists boxes (
+  id serial primary key,
+  supplier text not null default 'Pinceel',
+  doc_no text not null default '',
+  invoice_date date,
+  due_date date,
+  total_cents int not null default 0,
+  transport_cents int not null default 0,
+  lines jsonb not null default '[]',        -- [{isbn,title,qty,sp_cents,disc_pct,net_cents,unit_cost,got?,product_id?}]
+  status text not null default 'coming',    -- coming | arrived
+  arrived_at timestamptz,
+  paid_at timestamptz,
+  who text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table boxes add column if not exists ai_note text not null default '';

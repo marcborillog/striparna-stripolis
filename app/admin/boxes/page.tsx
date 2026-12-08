@@ -1,0 +1,161 @@
+import { sql } from "@/lib/db";
+import { euro } from "@/lib/format";
+import { AdminShell, adminLang } from "@/components/AdminShell";
+import { arriveBox, deleteBox, payBox, reviewBox, uploadInvoice } from "../actions";
+import { vatPct } from "@/lib/finance";
+
+export const dynamic = "force-dynamic";
+
+type Line = { isbn: string; title: string; qty: number; sp_cents: number; disc_pct: number; net_cents: number; unit_cost: number; got?: number; product_id?: number };
+type Box = { id: number; supplier: string; doc_no: string; inv: string | null; due: string | null; total_cents: number; transport_cents: number; lines: Line[]; status: string; arrived: string | null; paid: string | null; ai_note: string };
+type P = { id: number; title: string; author: string; isbn: string; price_cents: number };
+const STOP = new Set(["edition", "international", "omnibus", "complete", "volume", "collection", "deluxe", "with", "from", "the", "and"]);
+const keyWords = (x: string) => x.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length >= 4 && !STOP.has(w)).slice(0, 2);
+
+const T = {
+  sl: {
+    title: "Paketi", lead: "Naloži račun (PDF) dobavitelja. Ko paket pride, klikni »Prišel je« in stripi gredo na zalogo štacune (na spletu ostanejo skriti, dokler jih ne objaviš).",
+    upload: "Naloži račun (PDF)", go: "Preberi račun", coming: "Na poti", arrived: "Prišlo", none: "Ni paketov na poti.",
+    copies: "izvodov", cost: "stane", transport: "prevoz", retail: "prodajna vrednost", margin: "zaslužek, če prodamo vse",
+    th: ["", "Naslov", "Kos", "Prod. cena", "Nas stane / kos"], here: "Prišel je ✓ (na zalogo)", hint: "Odkljukaj, kar manjka. Količino lahko popraviš.",
+    del: "Izbriši (napačen račun)", due: "rok plačila", toPay: "Za plačati", paid: "Plačano", markPaid: "Označi kot plačano", undoPaid: "Ni plačano",
+    err: { nofile: "Izberi PDF.", unread: "Računa ne znam prebrati. Če ni od Pinceela, mora biti v Vercelu nastavljen OPENAI_API_KEY.", dup: "Ta račun je že naložen." } as Record<string, string>,
+    warnT: "Samodejno preverjanje",
+    ai: "✨ Preveri z UI",
+    aiAgain: "✨ Ponovno preveri",
+    isNew: "nov naslov (skrit na spletu)",
+    same: "isti kot",
+    okNew: "Račun prebran. Preveri vrstice spodaj.", okArr: "Stripi so na zalogi.", warn: "Pozor, preveri:", missing: "manjka",
+  },
+  en: {
+    title: "Boxes", lead: "Upload the supplier's invoice (PDF). When the box arrives, click “It's here” and the comics go into the shop's stock (hidden on the website until you publish them).",
+    upload: "Upload invoice (PDF)", go: "Read invoice", coming: "On the way", arrived: "Arrived", none: "No boxes on the way.",
+    copies: "copies", cost: "costs", transport: "transport", retail: "retail value", margin: "profit if all sell",
+    th: ["", "Title", "Qty", "Sell at", "Costs us / copy"], here: "It's here ✓ (add to stock)", hint: "Untick anything missing. You can correct the quantity.",
+    del: "Delete (wrong invoice)", due: "due", toPay: "To pay", paid: "Paid", markPaid: "Mark as paid", undoPaid: "Not paid",
+    err: { nofile: "Choose a PDF.", unread: "I can't read this invoice. If it isn't from Pinceel, OPENAI_API_KEY must be set in Vercel.", dup: "This invoice is already uploaded." } as Record<string, string>,
+    warnT: "Automatic check",
+    ai: "✨ Review with AI",
+    aiAgain: "✨ Review again",
+    isNew: "new title (hidden on web)",
+    same: "same as",
+    okNew: "Invoice read. Check the lines below.", okArr: "The comics are in stock.", warn: "Careful, check:", missing: "missing",
+  },
+};
+
+export default async function Boxes({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const lang = await adminLang();
+  const t = T[lang];
+  const sp = await searchParams;
+  const boxes = await sql<Box[]>`select id, supplier, doc_no, to_char(invoice_date,'DD. MM. YYYY') as inv, to_char(due_date,'DD. MM. YYYY') as due,
+      total_cents, transport_cents, lines, status, ai_note, to_char(arrived_at at time zone 'Europe/Ljubljana','DD. MM.') as arrived, to_char(paid_at,'DD. MM.') as paid
+    from boxes order by (status = 'coming') desc, created_at desc limit 30`;
+  const e = (c: number) => euro(c, lang);
+  const vat = await vatPct();
+  // Our titles for every invoice line: same ISBN, or a likely title match for comics that have no ISBN yet.
+  const isbns = [...new Set(boxes.filter(b => b.status === "coming").flatMap(b => b.lines.map(l => l.isbn)))];
+  const byIsbn = new Map((isbns.length ? await sql<P[]>`select id, title, author, isbn, price_cents from products where isbn = any(${isbns})` : []).map(p => [p.isbn, p]));
+  const guesses = new Map<string, P[]>();
+  for (const b of boxes) if (b.status === "coming") for (const l of b.lines) {
+    if (byIsbn.has(l.isbn) || guesses.has(l.isbn)) continue;
+    const w = keyWords(l.title);
+    guesses.set(l.isbn, w.length ? await sql<P[]>`select id, title, author, isbn, price_cents from products where isbn = '' and title ilike ${`%${w.join("%")}%`} limit 3` : []);
+  }
+  const warningsFor = (b: Box) => {
+    const out: string[] = [];
+    const sum = b.lines.reduce((a, l) => a + l.net_cents, 0) + b.transport_cents;
+    if (b.total_cents && Math.abs(sum - b.total_cents) > 2) out.push(lang === "sl" ? `Vsota vrstic + prevoz (${e(sum)}) ni enaka skupnemu znesku (${e(b.total_cents)}).` : `Lines + transport (${e(sum)}) don't add up to the total (${e(b.total_cents)}).`);
+    const seen = new Map<string, Line>();
+    for (const l of b.lines) {
+      const prev = seen.get(l.isbn);
+      if (prev && prev.sp_cents !== l.sp_cents) out.push(lang === "sl" ? `${l.title} je na računu dvakrat z različno ceno (${e(prev.sp_cents)} in ${e(l.sp_cents)}). Prodajali ga bomo po ${e(l.sp_cents)}.` : `${l.title} appears twice at different prices (${e(prev.sp_cents)} and ${e(l.sp_cents)}). We'll sell it at ${e(l.sp_cents)}.`);
+      seen.set(l.isbn, l);
+      const ours = byIsbn.get(l.isbn);
+      if (ours && ours.price_cents !== l.sp_cents) out.push(lang === "sl" ? `${l.title}: na spletu ${e(ours.price_cents)}, na računu ${e(l.sp_cents)}. Ob prihodu se cena posodobi.` : `${l.title}: ${e(ours.price_cents)} on the website, ${e(l.sp_cents)} on the invoice. The price updates on arrival.`);
+      if (l.disc_pct && b.supplier === "Pinceel" && l.disc_pct !== 35) out.push(lang === "sl" ? `${l.title}: rabat ${l.disc_pct} % namesto 35 %.` : `${l.title}: ${l.disc_pct} % discount instead of 35 %.`);
+      const netPrice = l.sp_cents / (1 + vat / 100);
+      if (netPrice && (netPrice - l.unit_cost) / netPrice < 0.25) out.push(lang === "sl" ? `${l.title}: nizka marža (${Math.round((netPrice - l.unit_cost) / netPrice * 100)} %).` : `${l.title}: low margin (${Math.round((netPrice - l.unit_cost) / netPrice * 100)} %).`);
+    }
+    const fresh = b.lines.filter(l => !byIsbn.has(l.isbn) && !(guesses.get(l.isbn)?.length)).length;
+    if (fresh) out.push(lang === "sl" ? `${fresh} naslovov še nimamo: dodani bodo kot novi, na spletu skriti.` : `${fresh} titles are new to us: they'll be added hidden from the website.`);
+    return out;
+  };
+  const coming = boxes.filter(b => b.status === "coming"), done = boxes.filter(b => b.status !== "coming");
+  const Summary = ({ b }: { b: Box }) => {
+    const copies = b.lines.reduce((a, l) => a + l.qty, 0), retail = b.lines.reduce((a, l) => a + l.qty * l.sp_cents, 0);
+    return <p className="small" style={{ margin: "4px 0 10px" }}>{copies} {t.copies} · {t.cost} <b>{e(b.total_cents)}</b> ({t.transport} {e(b.transport_cents)}) · {t.retail} {e(retail)} · {t.margin} <b>{e(retail - b.total_cents)}</b></p>;
+  };
+  const Pay = ({ b }: { b: Box }) => (
+    <form action={payBox} style={{ display: "inline" }}>
+      <input type="hidden" name="id" value={b.id} />
+      {b.paid ? <span className="tag">{t.paid} {b.paid}</span> : <span className="tag hot">{t.toPay}{b.due ? ` · ${t.due} ${b.due}` : ""}</span>}{" "}
+      <button className="sbtn">{b.paid ? t.undoPaid : t.markPaid}</button>
+    </form>
+  );
+  return (
+    <AdminShell active="boxes">
+      <h1>{t.title}</h1>
+      <p className="lead">{t.lead}</p>
+      {sp.err && <p className="box" role="alert" style={{ borderColor: "var(--red)" }}>{t.err[sp.err] ?? sp.err}</p>}
+      {sp.new && <p className="box" role="status">✓ {t.okNew}</p>}
+      {sp.warn && <p className="box" role="alert">{t.warn} {sp.warn}</p>}
+      {sp.arrived && <p className="box" role="status">✓ {t.okArr}</p>}
+
+      <form action={uploadInvoice} className="box upload">
+        <label><b>{t.upload}</b><input type="file" name="pdf" accept="application/pdf" required /></label>
+        <button className="btn">{t.go}</button>
+      </form>
+
+      <h2>{t.coming}</h2>
+      {coming.length === 0 && <p className="box muted">{t.none}</p>}
+      {coming.map(b => (
+        <form action={arriveBox} className="box boxcard" key={b.id}>
+          <input type="hidden" name="id" value={b.id} />
+          <div className="boxhead"><b>{b.supplier} #{b.doc_no}</b> <span className="muted small">{b.inv}</span> <Pay b={b} /></div>
+          <Summary b={b} />
+          {(() => { const w = warningsFor(b); return w.length > 0 && (
+            <div className="warns"><b className="small">{t.warnT}</b><ul>{w.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+          ); })()}
+          {b.ai_note && <div className="ainote"><b className="small">✨ UI</b><div style={{ whiteSpace: "pre-wrap" }}>{b.ai_note}</div></div>}
+          <input type="hidden" name="warnings" value={warningsFor(b).join(" | ")} />
+          <div className="tblwrap"><table className="tbl lines">
+            <thead><tr>{t.th.map((h, i) => <th key={i} className={i > 1 ? "num" : ""}>{h}</th>)}</tr></thead>
+            <tbody>{b.lines.map((l, i) => (
+              <tr key={i}>
+                <td><input type="checkbox" name={`ok_${i}`} defaultChecked aria-label={l.title} /></td>
+                <td>{l.title}<br /><span className="muted small">{l.isbn}</span>
+                  {!byIsbn.has(l.isbn) && (
+                    <select className="ainput match" name={`m_${i}`} defaultValue={guesses.get(l.isbn)?.[0]?.id ?? 0} aria-label={`${t.same}: ${l.title}`}>
+                      <option value={0}>{t.isNew}</option>
+                      {(guesses.get(l.isbn) ?? []).map(p => <option key={p.id} value={p.id}>{t.same} «{p.title}» ({e(p.price_cents)})</option>)}
+                    </select>
+                  )}
+                </td>
+                <td className="num"><input className="ainput qty" name={`q_${i}`} type="number" min="0" defaultValue={l.qty} aria-label={`${t.th[2]}: ${l.title}`} /></td>
+                <td className="num">{e(l.sp_cents)}</td>
+                <td className="num">{e(l.unit_cost)}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+          <p className="muted small">{t.hint}</p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button className="btn">{t.here}</button>
+            <button className="sbtn" formAction={reviewBox}>{b.ai_note ? t.aiAgain : t.ai}</button>
+            <button className="sbtn" formAction={deleteBox}>{t.del}</button>
+          </div>
+        </form>
+      ))}
+
+      {done.length > 0 && <h2 style={{ marginTop: 28 }}>{t.arrived}</h2>}
+      {done.map(b => (
+        <div className="box boxcard" key={b.id}>
+          <div className="boxhead"><b>{b.supplier} #{b.doc_no}</b> <span className="muted small">{t.arrived} {b.arrived}</span> <Pay b={b} /></div>
+          <Summary b={b} />
+          <details><summary className="small">{b.lines.length} …</summary>
+            {b.lines.map((l, i) => <div className="li small" key={i}><span className="grow">{l.title}</span><span>{l.got ?? l.qty}/{l.qty}{(l.got ?? l.qty) < l.qty ? ` · ${t.missing}` : ""}</span></div>)}
+          </details>
+        </div>
+      ))}
+    </AdminShell>
+  );
+}
