@@ -220,3 +220,6 @@ form.li .grow { flex: 1 1 14em; }
   border: 2px solid currentColor; border-color: var(--soft) var(--soft) var(--soft) transparent; animation: adm-spin .7s linear infinite; }
 .btn[data-busy]::after, .sbtn.dark[data-busy]::after { border-color: #fff #fff #fff transparent; }
 @keyframes adm-spin { to { transform: rotate(360deg); } }
+.tag.ok { background: #e5f4e4; color: #1d6b2a; border-color: transparent; }
+.coverf { display: inline-flex; align-items: center; gap: 6px; }
+.linkbtn { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--soft); cursor: pointer; }

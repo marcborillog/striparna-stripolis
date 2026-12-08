@@ -118,12 +118,25 @@ export async function aiDescribe(p: { title: string; author: string; isbn: strin
   return j.sl && j.en ? { sl: String(j.sl), en: String(j.en), author: String(j.author || "").slice(0, 200) } : null;
 }
 
-/** A cover from Open Library by ISBN, if it has one. */
-export async function findCover(isbn: string): Promise<string | null> {
-  if (!/^\d{10,13}$/.test(isbn)) return null;
-  const url = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
+/** A cover from Open Library: by ISBN first, otherwise by title + author. */
+export async function findCover(p: { isbn: string; title: string; author: string }): Promise<string | null> {
+  const ok = async (url: string) => {
+    try { const r = await fetch(`${url}?default=false`, { method: "HEAD", redirect: "follow" }); return r.ok; } catch { return false; }
+  };
+  if (/^\d{10,13}$/.test(p.isbn)) {
+    const url = `https://covers.openlibrary.org/b/isbn/${p.isbn}-L.jpg`;
+    if (await ok(url)) return url;
+  }
   try {
-    const r = await fetch(`${url}?default=false`, { method: "HEAD", redirect: "follow" });
-    return r.ok ? url : null;
-  } catch { return null; }
+    const q = new URLSearchParams({ title: p.title.replace(/[,:].*$/, "").slice(0, 120), limit: "5", fields: "cover_i,title,author_name" });
+    const writer = p.author.split(",")[0].trim();
+    if (writer) q.set("author", writer);
+    const r = await fetch(`https://openlibrary.org/search.json?${q}`, { headers: { "user-agent": "StripolisShop/1.0" } });
+    if (r.ok) {
+      const j = await r.json();
+      const hit = (j.docs || []).find((d: { cover_i?: number }) => d.cover_i);
+      if (hit) return `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg`;
+    }
+  } catch { /* offline */ }
+  return null;
 }

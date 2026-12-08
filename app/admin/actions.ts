@@ -58,7 +58,13 @@ export async function toggleProduct(f: FormData) {
   const field = s(f, "field");
   if (field === "online") await sql`update products set online = not online where id = ${n(f, "id")}`;
   if (field === "featured") await sql`update products set featured = not featured where id = ${n(f, "id")}`;
-  done("/admin/inventory");
+  done("/admin/inventory", "/admin/online");
+  back(f, "toggled");
+}
+/** Go back to the list the button was on (same tab, same item kept in view). */
+function back(f: FormData, msg: string) {
+  const b = s(f, "back", 300);
+  if (b.startsWith("/admin/")) redirect(`${b}${b.includes("?") ? "&" : "?"}${msg}=1#p${n(f, "id")}`);
 }
 const slugify = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export async function saveProduct(f: FormData) {
@@ -611,16 +617,18 @@ export async function uploadPhoto(f: FormData) {
             on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
   await sql`update products set image_url = ${`/img/p/${id}?v=${Date.now()}`}, updated_at = now() where id = ${id}`;
   done("/admin/online", "/admin/inventory");
+  back(f, "photo");
 }
 export async function findCoverFor(f: FormData) {
   await guard();
   const id = n(f, "id");
-  const [p] = await sql<{ isbn: string }[]>`select isbn from products where id = ${id}`;
+  const [p] = await sql<{ isbn: string; title: string; author: string }[]>`select isbn, title, author from products where id = ${id}`;
   const { findCover } = await import("@/lib/invoice");
-  const url = p ? await findCover(p.isbn) : null;
-  if (url) await sql`update products set image_url = ${url}, updated_at = now() where id = ${id}`;
+  const url = p ? await findCover(p) : null;
+  // Remember a failed search, so the button turns into "no cover online, take a photo".
+  await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url ? "" : "none"}, updated_at = now() where id = ${id}`;
   done("/admin/online");
-  redirect(`/admin/online?${url ? "cover" : "nocover"}=${id}#p${id}`);
+  back(f, url ? "cover" : "nocover");
 }
 export async function describeWithAI(f: FormData) {
   await guard();
@@ -630,7 +638,7 @@ export async function describeWithAI(f: FormData) {
   const d = p ? await aiDescribe(p) : null;
   if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, author = case when author = '' then ${d.author} else author end, updated_at = now() where id = ${id}`;
   done("/admin/online");
-  redirect(`/admin/online?${d ? "ai" : "noai"}=${id}#p${id}`);
+  back(f, d ? "ai" : "noai");
 }
 export async function saveOnline(f: FormData) {
   await guard();
@@ -638,5 +646,5 @@ export async function saveOnline(f: FormData) {
   await sql`update products set author = ${s(f, "author", 300)}, description_sl = ${s(f, "description_sl", 3000)}, description_en = ${s(f, "description_en", 3000)},
             image_url = ${s(f, "image_url", 500)}, updated_at = now() where id = ${id}`;
   done("/admin/online", "/admin/inventory");
-  redirect(`/admin/online?saved=${id}#p${id}`);
+  back(f, "saved");
 }

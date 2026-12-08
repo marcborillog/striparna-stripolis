@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 
 /** Take or pick a photo, shrink it in the browser (max 1000 px), then submit it as a data URL. */
-export function PhotoUpload({ id, action, label }: { id: number; action: (f: FormData) => void; label: string }) {
+export function PhotoUpload({ id, action, label, back }: { id: number; action: (f: FormData) => void; label: string; back?: string }) {
   const form = useRef<HTMLFormElement>(null);
   const hidden = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export function PhotoUpload({ id, action, label }: { id: number; action: (f: For
   };
   return (
     <form action={action} ref={form} style={{ display: "inline" }}>
-      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="id" value={id} />{back && <input type="hidden" name="back" value={back} />}
       <input type="hidden" name="photo" ref={hidden} />
       <label className="sbtn" style={{ cursor: "pointer" }}>
         {busy ? "…" : label}

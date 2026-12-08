@@ -199,3 +199,4 @@ create table if not exists product_images (
   data bytea not null,
   updated_at timestamptz not null default now()
 );
+alter table products add column if not exists cover_search text not null default '';   -- 'none' = searched online, nothing found
