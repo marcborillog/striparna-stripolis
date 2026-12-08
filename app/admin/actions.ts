@@ -1,6 +1,7 @@
 "use server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { COOKIE, isAdmin, makeSession, verifySession } from "@/lib/auth";
@@ -523,6 +524,7 @@ export async function arriveBox(f: FormData) {
   if (!b) return;
   const [sup] = await sql<{ id: number }[]>`select id from suppliers where name ilike ${b.supplier + "%"} limit 1`;
   const out: BoxLine[] = [];
+  const created: number[] = [];
   for (const [i, l] of b.lines.entries()) {
     const got = f.get(`ok_${i}`) === "on" ? Math.max(0, Math.min(l.qty * 2, n(f, `q_${i}`) || l.qty)) : 0;
     let pid: number | undefined;
@@ -540,13 +542,34 @@ export async function arriveBox(f: FormData) {
         const [np] = await sql<{ id: number }[]>`insert into products (slug, title, price_cents, cost_cents, isbn, stock, online, supplier_id, lang, kind)
           values (${taken ? `${base}-${l.isbn.slice(-4)}` : base}, ${l.title}, ${l.sp_cents}, ${l.unit_cost}, ${l.isbn}, ${got}, false, ${sup?.id ?? null}, 'en', 'comic') returning id`;
         pid = np.id;
+        created.push(np.id);
       }
     }
     out.push({ ...l, got, product_id: pid });
   }
   await sql`update boxes set status = 'arrived', arrived_at = now(), lines = ${sql.json(out)} where id = ${id}`;
+  // New titles: look for a cover and let the AI write the description, after the page has answered (keeps "It's here" fast).
+  if (created.length) {
+    await sql`update products set cover_search = 'pending' where id = any(${created})`;
+    after(() => enrich(created));
+  }
   done("/admin/boxes", "/admin", "/admin/inventory", "/admin/till");
   redirect(`/admin/boxes?arrived=${id}`);
+}
+async function enrich(ids: number[]) {
+  const { findCover, aiDescribe } = await import("@/lib/invoice");
+  const ps = await sql<{ id: number; isbn: string; title: string; author: string; lang: string; description_en: string; image_url: string }[]>`
+    select id, isbn, title, author, lang, description_en, image_url from products where id = any(${ids})`;
+  await Promise.all(ps.map(async p => {
+    const [url, d] = await Promise.all([
+      p.image_url ? Promise.resolve(null) : findCover(p).catch(() => null),
+      p.description_en ? Promise.resolve(null) : aiDescribe(p).catch(() => null),
+    ]);
+    await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url || p.image_url ? "" : "none"},
+      description_sl = coalesce(${d?.sl ?? null}, description_sl), description_en = coalesce(${d?.en ?? null}, description_en),
+      author = case when author = '' then ${d?.author ?? ""} else author end, updated_at = now() where id = ${p.id}`;
+  }));
+  done("/admin/online", "/admin/inventory");
 }
 export async function payBox(f: FormData) {
   await guard();
@@ -692,5 +715,22 @@ export async function onlinePhoto(id: number, dataUrl: string) {
   await sql`insert into product_images (product_id, mime, data) values (${id}, ${m[1]}, ${Buffer.from(m[2], "base64")})
             on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
   await sql`update products set image_url = ${`/img/p/${id}?v=${Date.now()}`}, updated_at = now() where id = ${id}`;
+  refreshOnline();
+}
+/** Cover + description for one comic, only the parts it is missing. Used by "for all" in Online stock. */
+export async function onlineEnrich(id: number) {
+  await guard();
+  const [p] = await sql<{ id: number; isbn: string; title: string; author: string; lang: string; description_en: string; image_url: string; cover_search: string }[]>`
+    select id, isbn, title, author, lang, description_en, image_url, cover_search from products where id = ${id}`;
+  if (!p) return;
+  const { findCover, aiDescribe } = await import("@/lib/invoice");
+  const [url, d] = await Promise.all([
+    p.image_url || p.cover_search === "none" ? Promise.resolve(null) : findCover(p).catch(() => null),
+    p.description_en ? Promise.resolve(null) : aiDescribe(p).catch(() => null),
+  ]);
+  await sql`update products set image_url = coalesce(${url}, image_url),
+      cover_search = case when ${!!url} or image_url <> '' then '' when ${!p.image_url && p.cover_search !== "none"} then 'none' else cover_search end,
+      description_sl = coalesce(${d?.sl ?? null}, description_sl), description_en = coalesce(${d?.en ?? null}, description_en),
+      author = case when author = '' then ${d?.author ?? ""} else author end, updated_at = now() where id = ${id}`;
   refreshOnline();
 }

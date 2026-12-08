@@ -26,7 +26,7 @@ const T = {
     aiAgain: "✨ Ponovno preveri",
     isNew: "nov naslov (skrit na spletu)",
     same: "isti kot",
-    okNew: "Račun prebran. Preveri vrstice spodaj.", okArr: "Stripi so na zalogi.", warn: "Pozor, preveri:", missing: "manjka",
+    okNew: "Račun prebran. Preveri vrstice spodaj.", okArr: "Stripi so na zalogi. Za nove naslove UI zdaj sama išče naslovnico in piše opis (glej »Na spletu«).", warn: "Pozor, preveri:", missing: "manjka",
   },
   en: {
     title: "Boxes", lead: "Upload the supplier's invoice (PDF). When the box arrives, click “It's here” and the comics go into the shop's stock (hidden on the website until you publish them).",
@@ -40,7 +40,7 @@ const T = {
     aiAgain: "✨ Review again",
     isNew: "new title (hidden on web)",
     same: "same as",
-    okNew: "Invoice read. Check the lines below.", okArr: "The comics are in stock.", warn: "Careful, check:", missing: "missing",
+    okNew: "Invoice read. Check the lines below.", okArr: "The comics are in stock. For new titles the AI is now finding covers and writing descriptions (see “Online stock”).", warn: "Careful, check:", missing: "missing",
   },
 };
 

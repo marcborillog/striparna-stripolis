@@ -231,3 +231,5 @@ form.li .grow { flex: 1 1 14em; }
   background: color-mix(in srgb, var(--paper) 82%, transparent); border-radius: inherit; }
 .spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--soft); border-right-color: transparent; animation: adm-spin .7s linear infinite; }
 .sbtn.approve { border-color: #1d6b2a; color: #1d6b2a; font-weight: 600; }
+.obusy.soft { background: color-mix(in srgb, var(--paper) 70%, transparent); font-weight: 500; font-size: 14px; pointer-events: none; }
+.bulk { display: grid; gap: 4px; } .bulk .btn { justify-self: start; } .bulkrun { display: flex; gap: 10px; align-items: center; font-weight: 600; }

@@ -35,6 +35,7 @@ export function OnlineItem({ p, t, inReview }: { p: P; t: L; inReview: boolean }
   return (
     <div className={`box oitem ${busy ? "is-busy" : ""} ${leaving ? "leaving" : ""}`} id={`p${p.id}`}>
       {busy && <div className="obusy" role="status"><span className="spin" />{busy}</div>}
+      {!busy && p.cover_search === "pending" && <div className="obusy soft" role="status"><span className="spin" />{t.busyAuto}</div>}
       <div className="othumb"><Cover key={p.image_url} src={p.image_url} title={p.title} author={p.author} /></div>
       <div className="obody">
         <div className="ohead">
