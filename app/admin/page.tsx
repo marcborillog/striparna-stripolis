@@ -46,7 +46,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
       coalesce(sum(total_cents) filter (where paid_at is null),0)::int as unpaid, to_char(min(due_date) filter (where paid_at is null),'DD. MM.') as due from boxes`,
     sql<{ v: number }[]>`select coalesce(sum(total_cents),0)::int as v from boxes where paid_at >= ${from}::date and paid_at < ${to}::date`,
   ]);
-  const fixed = Number(fixedRow?.value ?? 73000);
+  const fixed = Number(fixedRow?.value ?? 60000);
   const s = summarise(sales, vat);
   const cash = sales.filter(r => ["shop_cash", "web_pickup"].includes(sourceOf(r))).reduce((a, r) => a + r.qty * r.price_cents, 0);
   const bank = s.rev - cash;

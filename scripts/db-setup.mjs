@@ -313,6 +313,10 @@ if (n > 0) {
     const [p] = await sql`select id from suppliers where name ilike 'pinceel%'`;
     if (!p) await sql`insert into suppliers (name, email, notes, discount_pct) values ('Pinceel', '', 'Distributor, Leuven (BE). Invoices: 35 % off SP incl., DPD transport.', 35)`;
   });
+  // Dec 9: Marc set the monthly fixed costs (rent + bills) to 600 €.
+  await once("migration:fixed-600-2026-12-09", async () => {
+    await sql`insert into settings values ('fixed_monthly', ${sql.json(60000)}) on conflict (key) do update set value = excluded.value`;
+  });
   await once("migration:campaign-bozic-2026-v3", () => replaceCampaignPosts("Christmas 2026 (Božič)", "bozic-2026-v2.json"));
   await linkCovers();
   await once("migration:team-picks-2026-12-05", async () => {
