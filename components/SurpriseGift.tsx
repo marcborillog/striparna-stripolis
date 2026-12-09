@@ -2,9 +2,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Surprise gift: the shop's kraft envelope, pinned while you scroll. The envelope
- * drops in and settles, then a wrapped comic slides up out of it and a handwritten
- * note appears. Progress follows the scroll (scroll back up and it goes back in).
+ * Surprise gift: the shop's kraft envelope, pinned while you scroll. The closed
+ * envelope drops in and settles, opens (cross-fade to the open photo), then a
+ * wrapped comic slides up out of its mouth, between the back and the front panel
+ * (surprise-gift-open-front.webp is the front panel cut out of the open photo). Progress follows the scroll (scroll back up and it goes back in).
  */
 export function SurpriseGift({ head, note, peek, label, children }: { head: ReactNode; note: string; peek?: string; label: string; children?: ReactNode }) {
   const sec = useRef<HTMLElement>(null);
@@ -33,13 +34,17 @@ export function SurpriseGift({ head, note, peek, label, children }: { head: Reac
         <div className="wrap sgift-grid">
           <div className="sgift-copy">{head}</div>
           <div className="sgift-stage" aria-hidden="true">
-            <div className="sgift-comic">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {peek && <img src={peek} alt="" referrerPolicy="no-referrer" />}
-              <span>?</span>
+            <div className="sgift-env">
+              {/* eslint-disable @next/next/no-img-element */}
+              <img className="closed" src="/img/surprise-gift.webp" alt="" />
+              <img className="open" src="/img/surprise-gift-open.webp" alt="" />
+              <div className="sgift-comic">
+                {peek && <img src={peek} alt="" referrerPolicy="no-referrer" />}
+                <span>?</span>
+              </div>
+              <img className="open front" src="/img/surprise-gift-open-front.webp" alt="" />
+              {/* eslint-enable @next/next/no-img-element */}
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="sgift-env" src="/img/surprise-gift.webp" alt="" />
             <div className="sgift-shadow" />
           </div>
           <p className="sgift-note">{note}</p>
