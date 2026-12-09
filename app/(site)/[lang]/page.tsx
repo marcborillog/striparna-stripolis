@@ -48,7 +48,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
     <>
       <Header lang={lang} path="" state={state} announcement={announcement} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-        "@context": "https://schema.org", "@type": "BookStore", name: SHOP.name, url: `${SITE_URL}/${lang}`, "@id": `${SITE_URL}/#shop`, image: `${SITE_URL}/img/tienda-espacio.jpg`, priceRange: "€€", logo: `${SITE_URL}/icon.svg`,
+        "@context": "https://schema.org", "@type": "BookStore", name: SHOP.name, url: `${SITE_URL}/${lang}`, "@id": `${SITE_URL}/#shop`, image: `${SITE_URL}/img/tienda-espacio.jpg`, priceRange: "€€", logo: `${SITE_URL}/icon-512.png`,
         hasMap: "https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana",
         telephone: SHOP.phone, email: SHOP.email, sameAs: [SHOP.instagram, SHOP.facebook],
         address: { "@type": "PostalAddress", streetAddress: SHOP.street, addressLocality: SHOP.city, postalCode: SHOP.zip, addressCountry: "SI" },
