@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { dict } from "@/lib/i18n";
-import { getProducts } from "@/lib/data";
+import { getProducts, freshFromBoxes } from "@/lib/data";
 import { pageBase } from "@/lib/page";
 import { SHOP, SITE_URL } from "@/lib/site";
 import { Header, Footer, statusText } from "@/components/Chrome";
@@ -36,7 +36,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const fan = [...hero, ...withCover.filter(p => !hero.includes(p) && desc(p).length > 120)].slice(0, 4);
   const gift = products.find(p => p.slug === "skrivnostna-skatla-bozic");
   const top = fan[0];
-  const fresh = products.filter(p => p.badge === "new");
+  // Fresh on the shelf: what came in the latest Pinceel boxes (newest first), topped up with titles marked "new".
+  const boxIds = await freshFromBoxes();
+  const fromBoxes = boxIds.map(id => products.find(p => p.id === id)).filter((p): p is (typeof products)[number] => !!p && p.kind !== "merch");
+  const fresh = [...fromBoxes, ...products.filter(p => p.badge === "new" && !fromBoxes.includes(p))].slice(0, 16);
   // People buy series in order: standalones and first volumes first, later volumes last (Marc, 5 Dec).
   const sequel = (p: (typeof products)[number]) => /\b(vol\.?|volume|book|part|tome|knjiga|del)\s*([2-9]|\d{2})\b|\b[2-9]\s*[–-]\s*\d/i.test(p.title);
   const picks = products.filter(p => desc(p).length > 80 && !fresh.includes(p) && p.kind !== "kids" && !p.hero_rank)

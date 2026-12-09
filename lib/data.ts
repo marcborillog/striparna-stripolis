@@ -58,3 +58,12 @@ export async function shopStatus() {
   const [hours, closures] = await Promise.all([getHours(), getClosures(now.date)]);
   return { hours, closures, state: openState(hours, closures), today: now };
 }
+
+/** Product ids from the latest Pinceel boxes that arrived, newest box first (feeds "Fresh on the shelf"). */
+export async function freshFromBoxes(limit = 3): Promise<number[]> {
+  const rows = await sql<{ lines: { product_id?: number; got?: number }[] }[]>`
+    select lines from boxes where status = 'arrived' order by arrived_at desc nulls last, id desc limit ${limit}`.catch(() => []);
+  const ids: number[] = [];
+  for (const r of rows) for (const l of r.lines || []) if (l.product_id && (l.got ?? 1) > 0 && !ids.includes(l.product_id)) ids.push(l.product_id);
+  return ids;
+}
