@@ -10,7 +10,7 @@ import { teaser } from "@/components/ProductCard";
 import { BookCard } from "@/components/BookCard";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
-import { MysteryBox } from "@/components/MysteryBox";
+import { SurpriseGift } from "@/components/SurpriseGift";
 import { SHOW_HOURS } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
 import { BOX_PEEK } from "@/db/featured-2026-12-05.mjs";
@@ -100,16 +100,15 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <MysteryBox note={t.boxNote} peek={peek?.image_url} head={<>
+        <SurpriseGift note={t.boxNote} peek={peek?.image_url} label={t.boxTitle} head={<>
           <span className="eyebrow">{t.boxLabel}</span>
           <h2>{t.boxTitle}</h2>
           <p>{t.boxText}</p>
           <Link className="btn" href={`/${lang}/shop/skrivnostna-skatla-bozic`}>{t.boxCta} →</Link>
         </>} />
 
-
         {fresh.length > 0 && (
-          <section className="band" style={{ paddingTop: 0 }}>
+          <section className="band">
             <div className="wrap">
               <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.newTitle}</h2><Link className="link-arrow" href={`/${lang}/shop`}>{t.allBooks} →</Link></div>}>
                 {fresh.map((p, i) => <BookCard key={p.id} p={p} lang={lang} i={i + 2} />)}

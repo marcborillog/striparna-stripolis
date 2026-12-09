@@ -103,13 +103,13 @@ async function translateToEnglish() {
   console.log("Admin data translated to English.");
 }
 
-const BOX_SL = "Rjava škatla s stripom, ki ga s police izbere naša ekipa. Kateri, izveste šele, ko jo odprete. V opombo napišite, za koga je (starost, kaj rad bere, slovensko ali angleško), in poskrbimo, da bo zadetek. Zraven je kartica z našim zapisom.";
-const BOX_EN = "A plain brown box with a comic from our shelves, picked by our team. You only find out which one when you open it. In the note, tell us who it's for (age, what they like, Slovenian or English) and we'll make it a hit. Comes with a card with our note.";
+const BOX_SL = "Strip z naše police, ki ga naša ekipa izbere prav za osebo, ki ji ga podarjate, zapečaten v kraft ovojnici. Kateri je, izve šele, ko jo odpre. V opombo napišite, za koga je (starost, kaj rad bere, slovensko ali angleško), in poskrbimo, da bo zadetek. Zraven je kartica z našim zapisom.";
+const BOX_EN = "A comic from our shelves, picked by our team for the person you're giving it to, sealed in a kraft envelope. They only find out which one when they open it. In the note, tell us who it's for (age, what they like, Slovenian or English) and we'll make it a hit. Comes with a card with our note.";
 // Christmas mystery box (Marc, 5 Dec 2026): reservable like everything else; price editable in Inventory.
 async function addMysteryBox() {
   const [own] = await sql`select id from suppliers where name ilike 'Stripolis%' order by id limit 1`;
   await sql`insert into products (slug, author, title, price_cents, lang, kind, badge, description_sl, description_en, image_url, stock, min_stock, supplier_id, online, featured)
-    values ('skrivnostna-skatla-bozic', 'Stripolis', 'Skrivnostna škatla (Božič)', 2000, '-', 'merch', 'new',
+    values ('skrivnostna-skatla-bozic', 'Stripolis', 'Surprise gift', 2000, '-', 'merch', 'new',
       ${BOX_SL},
       ${BOX_EN},
       '', 15, 0, ${own?.id ?? null}, true, true)
@@ -316,6 +316,10 @@ if (n > 0) {
   // Dec 9: Marc set the monthly fixed costs (rent + bills) to 600 €.
   await once("migration:fixed-600-2026-12-09", async () => {
     await sql`insert into settings values ('fixed_monthly', ${sql.json(60000)}) on conflict (key) do update set value = excluded.value`;
+  });
+  // Dec 9: the Christmas mystery box becomes the "Surprise gift" envelope (same product and URL).
+  await once("migration:surprise-gift-2026-12-09", async () => {
+    await sql`update products set title = 'Surprise gift', image_url = '/img/surprise-gift-envelope.jpg', description_sl = ${BOX_SL}, description_en = ${BOX_EN}, updated_at = now() where slug = 'skrivnostna-skatla-bozic'`;
   });
   await once("migration:campaign-bozic-2026-v3", () => replaceCampaignPosts("Christmas 2026 (Božič)", "bozic-2026-v2.json"));
   await linkCovers();
