@@ -13,7 +13,7 @@ import { RequestForm } from "@/components/forms";
 import { SurpriseGift } from "@/components/SurpriseGift";
 import { SHOW_HOURS } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
-import { BOX_PEEK } from "@/db/featured-2026-12-05.mjs";
+import { euro } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +34,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const withCover = products.filter(p => p.image_url);
   const hero = products.filter(p => p.hero_rank).sort((a, b) => (a.hero_rank ?? 9) - (b.hero_rank ?? 9));
   const fan = [...hero, ...withCover.filter(p => !hero.includes(p) && desc(p).length > 120)].slice(0, 4);
-  const peek = products.find(p => p.slug === BOX_PEEK);
+  const gift = products.find(p => p.slug === "skrivnostna-skatla-bozic");
   const top = fan[0];
   const fresh = products.filter(p => p.badge === "new");
   // People buy series in order: standalones and first volumes first, later volumes last (Marc, 5 Dec).
@@ -100,11 +100,15 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <SurpriseGift note={t.boxNote} peek={peek?.image_url} label={t.boxTitle} head={<>
+        <SurpriseGift label={t.boxTitle} head={<>
           <span className="eyebrow">{t.boxLabel}</span>
           <h2>{t.boxTitle}</h2>
           <p>{t.boxText}</p>
-          <Link className="btn" href={`/${lang}/shop/skrivnostna-skatla-bozic`}>{t.boxCta} →</Link>
+          <ul className="sgift-list">{t.boxIncl.map(x => <li key={x}>{x}</li>)}</ul>
+          <div className="sgift-buy">
+            <Link className="btn" href={`/${lang}/shop/skrivnostna-skatla-bozic`}>{t.boxCta} →</Link>
+            {gift && <span className="sgift-price">{euro(gift.price_cents, lang)}</span>}
+          </div>
         </>} />
 
         {fresh.length > 0 && (
