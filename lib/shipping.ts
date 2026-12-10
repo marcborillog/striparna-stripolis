@@ -8,12 +8,12 @@ export type Zone = "si" | "eu" | "europe" | "world";
 
 /** Grams of envelope and cardboard added to every parcel. */
 export const PACKAGING_G = 150;
-/** Heaviest parcel we sell online; above it the customer writes to us. */
-export const MAX_G = 10000;
+/** Heaviest parcel we sell online (Slovenia; abroad the table stops at 10 kg); above it the customer writes to us. */
+export const MAX_G = 31500;
 
 // [up to grams, cents]
 const RATES: Record<Zone, [number, number][]> = {
-  si: [[2000, 450], [5000, 550], [10000, 1100]],
+  si: [[2000, 450], [5000, 550], [10000, 1100], [20000, 1450], [31500, 1900]],
   eu: [[500, 850], [1000, 1000], [2000, 1400], [5000, 2100], [10000, 2900]],
   europe: [[500, 950], [1000, 1250], [2000, 1800], [5000, 2700], [10000, 3850]],
   world: [[500, 1200], [1000, 1700], [2000, 2700], [5000, 3400], [10000, 5700]],
