@@ -236,13 +236,19 @@ const isbnOk = (i: string) => {
 };
 /** Looks the book up on the web (OpenAI web search): publisher, ISBN, pages, list price, cover, synopsis — every value
  *  must come from a page it cites. Works for books Open Library / Google don't have (e.g. Slovenian comics). null if nothing reliable. */
-export async function webBook(p: { title: string; author: string; isbn: string; edition?: string }): Promise<WebBook | null> {
+export async function webBook(p: { title: string; author: string; isbn: string; edition?: string; lang?: string }): Promise<WebBook | null> {
   const key = process.env.OPENAI_API_KEY;
   if (!key || (!p.title.trim() && !p.isbn)) return null;
   const book = [p.title && `"${p.title}"`, p.author && `by ${p.author}`, p.isbn && `ISBN ${p.isbn}`, p.edition && `(${p.edition})`].filter(Boolean).join(" ");
-  const q = `Search the web for this comic / graphic novel: ${book}. Use publisher pages, national library catalogues (e.g. COBISS for Slovenian books), and bookshops. Report ONLY what those pages state about exactly this book; never fill a field from memory or by guessing: leave it "" or 0 instead. `
-    + `Reply with ONLY a JSON object: {"found": true|false, "title": "", "authors": [""], "publisher": "", "year": "", "isbn": "ISBN-13 printed on a source", "pages": 0, "price": 0 (the publisher's full list / cover price, not a discounted one), "currency": "EUR|USD|GBP", "cover_url": "direct URL of the cover image (jpg/png/webp) from a source page, or \"\"", "synopsis": "what the book is about, as described by the sources (max 800 chars), or \"\"", "sources": ["URLs you used"]}. If you can't find this exact book, reply {"found": false}.`;
-  for (const [model, tool] of [[process.env.OPENAI_SEARCH_MODEL || "gpt-4.1-mini", "web_search"], ["gpt-4o-mini", "web_search_preview"]]) {
+  const LANGS: Record<string, string> = { sl: "Slovenian", en: "English", fr: "French", de: "German", es: "Spanish", it: "Italian", hr: "Croatian", sr: "Serbian" };
+  const langName = LANGS[p.lang || ""] || "";
+  const word = p.lang === "sl" ? "strip" : p.lang === "hr" || p.lang === "sr" ? "strip" : p.lang === "fr" ? "BD" : "comic";
+  const q = `Find this ${langName ? `${langName} ` : ""}comic / graphic novel on the web: ${book}. `
+    + `Search several times if needed, e.g. "${p.title}" ${word}${p.author ? `, "${p.title}" ${p.author.split(",")[0]}` : ""}, "${p.title}" + publisher / založba / ISBN${p.isbn ? `, ${p.isbn}` : ""}. Small local publishers, national library catalogues (COBISS for Slovenia), newspapers and bookshops all count. `
+    + `Report ONLY what those pages state about exactly this book; never fill a field from memory or by guessing: leave it "" or 0 instead. `
+    + `Reply with ONLY a JSON object: {"found": true|false, "title": "", "authors": [""], "publisher": "", "year": "", "isbn": "ISBN-13 printed on a source", "pages": 0, "price": 0 (the publisher's full list / cover price, not a discounted one), "currency": "EUR|USD|GBP", "cover_url": "direct URL of the cover image (jpg/png/webp) from a source page, or \"\"", "synopsis": "what the book is about, as described by the sources (max 800 chars, in the sources' language), or \"\"", "sources": ["URLs you used, the publisher's page first"]}. If you can't find this exact book, reply {"found": false}.`;
+  // Small model first; if it finds nothing (or isn't available), the bigger one searches harder.
+  for (const [model, tool] of [[process.env.OPENAI_SEARCH_MODEL || "gpt-4.1-mini", "web_search"], ["gpt-4.1", "web_search"], ["gpt-4o-mini", "web_search_preview"]]) {
     try {
       const res = await fetch("https://api.openai.com/v1/responses", {
         method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
@@ -257,7 +263,7 @@ export async function webBook(p: { title: string; author: string; isbn: string; 
       const m = txt.match(/\{[\s\S]*\}/);
       const b = m ? JSON.parse(m[0]) : {};
       const sources = [...new Set([...(Array.isArray(b.sources) ? b.sources.map(String) : []), ...cited].filter(u => /^https?:\/\//.test(u)))].slice(0, 8);
-      if (!b.found || !sources.length) { console.log("webBook: not found", p.title, model); return null; }
+      if (!b.found || !sources.length) { console.log("webBook: not found", p.title, model); continue; }
       const isbn = String(b.isbn || "").replace(/[^0-9X]/gi, "");
       const price = Number(String(b.price ?? "").replace(",", ".").replace(/[^0-9.]/g, ""));
       const out: WebBook = {
@@ -266,11 +272,32 @@ export async function webBook(p: { title: string; author: string; isbn: string; 
         price: price > 0 && price < 500 ? Math.round(price * 100) / 100 : 0, currency: String(b.currency || ""),
         cover_url: /^https?:\/\//.test(String(b.cover_url || "")) ? String(b.cover_url) : "", synopsis: String(b.synopsis || "").slice(0, 1200), sources,
       };
+      // Read the first source pages ourselves: their own cover image (og:image) and description back up / replace the model's.
+      for (const url of sources.slice(0, 3)) {
+        if (out.cover_url && out.synopsis.length > 120) break;
+        const pg = await pageMeta(url);
+        if (!pg) continue;
+        if (!out.cover_url && pg.image) out.cover_url = pg.image;
+        if (out.synopsis.length < 120 && pg.description.length > out.synopsis.length) out.synopsis = pg.description;
+      }
       console.log("webBook", JSON.stringify({ title: out.title, isbn: out.isbn, pages: out.pages, price: out.price, cover: !!out.cover_url, synopsis: out.synopsis.length, sources: sources.slice(0, 3) }));
       return out;
     } catch (e) { console.error("webBook", model, (e as Error).message); }
   }
   return null;
+}
+/** og:image and description of a web page (to take a cover and synopsis straight from the source). */
+async function pageMeta(url: string): Promise<{ image: string; description: string } | null> {
+  try {
+    const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; StripolisShop/1.0)" }, redirect: "follow", signal: AbortSignal.timeout(10_000) });
+    if (!r.ok || !/text\/html/.test(r.headers.get("content-type") || "")) return null;
+    const h = (await r.text()).slice(0, 600_000);
+    const meta = (k: string) => (h.match(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']+)`, "i")) || h.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${k}["']`, "i")))?.[1] || "";
+    const dec = (x: string) => x.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
+    let image = dec(meta("og:image"));
+    if (image && !/^https?:/.test(image)) image = new URL(image, url).href;
+    return { image, description: dec(meta("og:description") || meta("description")).slice(0, 1200) };
+  } catch { return null; }
 }
 /** A cover image URL found on the web, if it really is a picture. */
 /** The cover image a web page shows for this book (for books the catalogues don't have). */

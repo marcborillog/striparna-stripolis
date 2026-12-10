@@ -806,7 +806,7 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   const edText = oe ? `${edition ? `${edition}; ` : ""}${oe.publisher} ${oe.year || ""}${oe.pages ? `, ${oe.pages} pages` : ""}` : edition;
   // 2. The web (pages the search cites): for books the catalogues don't know (Slovenian comics…) and for the synopsis.
   const gFacts = v?.description ? { title: v.title, authors: v.authors, publisher: v.publisher, year: v.publishedDate?.slice(0, 4), pages: v.pageCount, synopsis: v.description.replace(/<[^>]+>/g, " ").slice(0, 1500), sources: ["books.google.com"] } : null;
-  const w = gFacts && isbn ? null : await webBook({ title: input.title.trim() || v?.title || "", author: input.author, isbn, edition: edText });
+  const w = gFacts && isbn ? null : await webBook({ title: input.title.trim() || v?.title || "", author: input.author, isbn, edition: edText, lang: input.lang });
   const title = input.title.trim() || v?.title || ol?.title || w?.title || "";
   if (!title) return { error: "not-found" };
   const author = input.author.trim() || (v?.authors || ol?.authors || w?.authors || []).join(", ");
