@@ -10,9 +10,9 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
   const ref = useRef<HTMLButtonElement>(null);
   const ran = useRef(false);
   const L = lang === "sl"
-    ? { btn: "✨ Dopolni z AI", busy: "Iščem podatke…", need: "Najprej vpiši naslov ali ISBN.", none: "Ničesar nisem našel. Poskusi z ISBN.", done: (x: string) => `Dopolnjeno: ${x}. Preveri in shrani.`, zero: "Vse je že izpolnjeno.", fail: "Napaka pri iskanju, poskusi znova.", key: " Opisa ni, ker ključ za AI (OPENAI_API_KEY v Vercelu) ni veljaven." }
-    : { btn: "✨ Fill in the rest with AI", busy: "Looking it up…", need: "Type a title or ISBN first.", none: "Couldn't find anything. Try with the ISBN.", done: (x: string) => `Filled in: ${x}. Check and save.`, zero: "Everything is already filled in.", fail: "The search failed, try again.", key: " No description: the AI key (OPENAI_API_KEY in Vercel) isn't valid." };
-  const names: Record<string, [string, string]> = { title: ["naslov", "title"], author: ["avtor", "author"], isbn: ["ISBN", "ISBN"], pages: ["strani", "pages"], image_url: ["naslovnica", "cover"], description_sl: ["opis SL", "SL description"], description_en: ["opis EN", "EN description"] };
+    ? { btn: "✨ Dopolni z AI", busy: "Iščem podatke…", need: "Najprej vpiši naslov ali ISBN.", none: "Ničesar nisem našel. Poskusi z ISBN.", done: (x: string) => `Dopolnjeno: ${x}. Preveri in shrani.`, zero: "Vse je že izpolnjeno.", fail: "Napaka pri iskanju, poskusi znova.", ai: { missing: " Opisa ni: v Vercelu ni ključa OPENAI_API_KEY.", invalid: " Opisa ni: ključ za AI (OPENAI_API_KEY) ni veljaven.", quota: " Opisa ni: na računu OpenAI ni kredita. Dodaj ga na platform.openai.com → Settings → Billing.", model: " Opisa ni: ključ nima dostopa do nobenega modela AI.", busy: " Opisa ni: AI je zaseden, poskusi znova.", empty: " AI ni vrnil opisa, poskusi znova." } as Record<string, string> }
+    : { btn: "✨ Fill in the rest with AI", busy: "Looking it up…", need: "Type a title or ISBN first.", none: "Couldn't find anything. Try with the ISBN.", done: (x: string) => `Filled in: ${x}. Check and save.`, zero: "Everything is already filled in.", fail: "The search failed, try again.", ai: { missing: " No description: there's no OPENAI_API_KEY in Vercel.", invalid: " No description: the AI key (OPENAI_API_KEY) isn't valid.", quota: " No description: the OpenAI account has no credit. Add some at platform.openai.com → Settings → Billing.", model: " No description: the key has no access to any AI model.", busy: " No description: the AI is busy, try again.", empty: " The AI gave no description, try again." } as Record<string, string> };
+  const names: Record<string, [string, string]> = { title: ["naslov", "title"], author: ["avtor", "author"], isbn: ["ISBN", "ISBN"], pages: ["strani", "pages"], image_url: ["naslovnica", "cover"], price: ["cena", "price"], description_sl: ["opis SL", "SL description"], description_en: ["opis EN", "EN description"] };
 
   async function run() {
     const form = ref.current?.form;
@@ -29,15 +29,17 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
     if (r.error) { setMsg(r.error === "title-or-isbn" ? L.need : L.none); return; }
     const filled: string[] = [];
     for (const [k, v] of Object.entries(r)) {
-      if (k === "ai") continue;
+      if (k === "ai" || k === "price_src") continue;
       const f = el(k);
       if (!f || v == null || v === "" || v === 0 || f.value.trim()) continue;
       f.value = String(v);
-      filled.push(names[k]?.[lang === "sl" ? 0 : 1] || k);
+      const src = k === "price" && r.price_src ? (lang === "sl" ? { invoice: " (iz Pinceelovega računa)", list: " (katalog)", estimate: " (ocena AI, preveri!)" } : { invoice: " (from the Pinceel invoice)", list: " (list price)", estimate: " (AI estimate, check it!)" })[r.price_src] : "";
+      filled.push((names[k]?.[lang === "sl" ? 0 : 1] || k) + src);
       f.style.background = "#fff6c2";
       f.addEventListener("input", () => { f.style.background = ""; }, { once: true });
+      f.dispatchEvent(new Event("change", { bubbles: true }));
     }
-    setMsg((filled.length ? L.done(filled.join(", ")) : r.description_en || r.image_url ? L.zero : L.none) + (r.ai ? L.key : ""));
+    setMsg((filled.length ? L.done(filled.join(", ")) : r.description_en || r.image_url ? L.zero : L.none) + (r.ai ? L.ai[r.ai] || "" : ""));
   }
 
   useEffect(() => {

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { AiFill } from "@/components/AiFill";
+import { CoverPreview } from "@/components/CoverPreview";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
 import { adict } from "@/lib/admin-i18n";
 import type { Product, Supplier } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
-import { Cover } from "@/components/Cover";
 import { deleteProduct, saveProduct } from "../../actions";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
   const lang = await adminLang();
   const a = adict(lang).inv;
   const suppliers = await sql<Supplier[]>`select * from suppliers order by name`;
-  let p: Partial<Product> = { title: "", author: "", price_cents: 2000, lang: "en", kind: "comic", badge: "new", stock: 1, min_stock: 1, online: true, featured: false, description_sl: "", description_en: "", image_url: "", slug: "" };
+  let p: Partial<Product> = { title: "", author: "", price_cents: 0, lang: "en", kind: "comic", badge: "new", stock: 1, min_stock: 1, online: true, featured: false, description_sl: "", description_en: "", image_url: "", slug: "" };
   if (id !== "new") {
     const [row] = await sql<Product[]>`select * from products where id = ${Number(id) || 0}`;
     if (!row) notFound();
@@ -30,7 +30,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
       <p><Link className="link-arrow" href={list}>← {a.title}</Link></p>
       <h1 style={{ margin: "14px 0 20px" }}>{p.title || a.add}</h1>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,180px) minmax(0,1fr)", gap: 28, alignItems: "start" }}>
-        <Cover src={p.image_url || ""} title={p.title || "?"} author={p.author || ""} />
+        <div style={{ position: "sticky", top: 20 }}><CoverPreview src={p.image_url || ""} title={p.title || "?"} author={p.author || ""} /></div>
         <form action={saveProduct} className="frm box">
           {p.id && <input type="hidden" name="id" value={p.id} />}
           <input type="hidden" name="back" value={back} />
@@ -40,7 +40,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
             <label>{a.author}<input className="ainput" name="author" defaultValue={p.author} /></label>
           </div>
           <div className="row">
-            <label>{a.price}<input className="ainput" name="price" inputMode="decimal" defaultValue={((p.price_cents || 0) / 100).toFixed(2)} /></label>
+            <label>{a.price}<input className="ainput" name="price" inputMode="decimal" defaultValue={p.price_cents ? (p.price_cents / 100).toFixed(2) : ""} /></label>
             <label>{a.stock}<input className="ainput" name="stock" type="number" min="0" defaultValue={p.stock} /></label>
             <label>{a.min}<input className="ainput" name="min_stock" type="number" min="0" defaultValue={p.min_stock} /></label>
           </div>

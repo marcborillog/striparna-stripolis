@@ -702,7 +702,7 @@ export async function describeWithAI(f: FormData) {
   const id = n(f, "id");
   const [p] = await sql<{ title: string; author: string; isbn: string; lang: string }[]>`select title, author, isbn, lang from products where id = ${id}`;
   const { aiDescribe } = await import("@/lib/invoice");
-  const d = p ? await aiDescribe(p) : null;
+  const d = p ? await aiDescribe(p).catch(() => null) : null;
   if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, author = case when author = '' then ${d.author} else author end, updated_at = now() where id = ${id}`;
   done("/admin/online");
   back(f, d ? "ai" : "noai");
@@ -740,7 +740,7 @@ export async function onlineDescribe(id: number): Promise<boolean> {
   await guard();
   const [p] = await sql<{ title: string; author: string; isbn: string; lang: string }[]>`select title, author, isbn, lang from products where id = ${id}`;
   const { aiDescribe } = await import("@/lib/invoice");
-  const d = p ? await aiDescribe(p) : null;
+  const d = p ? await aiDescribe(p).catch(() => null) : null;
   if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, author = case when author = '' then ${d.author} else author end, updated_at = now() where id = ${id}`;
   refreshOnline();
   return !!d;
@@ -779,7 +779,7 @@ export async function onlineEnrich(id: number) {
 }
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
-export type AiFillResult = { ai?: "" | "missing" | "invalid"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
+export type AiFillResult = { price?: string; price_src?: "invoice" | "list" | "estimate"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
 export async function aiFill(input: { title: string; author: string; isbn: string; lang: string }): Promise<AiFillResult> {
   await guard();
   const { googleBook, olBook, findCover, aiDescribe, isbnExists, aiKeyProblem } = await import("@/lib/invoice");
@@ -798,14 +798,26 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   let isbn = typed || gIsbn || ol?.isbn || "";
   // 2. Description (AI, with the synopsis if found) and cover, at the same time.
   const p = { title, author, isbn, lang: input.lang };
-  const [image_url, d] = await Promise.all([findCover(p).catch(() => null), aiDescribe(p).catch(() => null)]);
+  let aiErr = "";
+  const [image_url, d] = await Promise.all([findCover(p).catch(() => null), aiDescribe(p).catch((e: Error) => { aiErr = e.message; return null; })]);
   author = author || d?.author || "";
   // 3. No ISBN anywhere: take the AI's, but only if Open Library confirms it exists.
   if (!isbn && d?.isbn && (await isbnExists(d.isbn))) isbn = d.isbn;
+  // Price: what Pinceel's invoice said for this ISBN (our rule), else the list price, else the AI's estimate. $ / £ → same number in €.
+  let price: string | undefined, price_src: AiFillResult["price_src"];
+  if (isbn) {
+    const [hit] = await sql<{ sp: number }[]>`select (l->>'sp_cents')::int as sp from boxes, jsonb_array_elements(lines) l
+      where l->>'isbn' = ${isbn} and (l->>'sp_cents')::int > 0 order by boxes.id desc limit 1`.catch(() => []);
+    if (hit) { price = (hit.sp / 100).toFixed(2); price_src = "invoice"; }
+  }
+  const lp = g?.saleInfo?.listPrice?.amount || g?.saleInfo?.retailPrice?.amount;
+  if (!price && lp) { price = lp.toFixed(2); price_src = "list"; }
+  if (!price && d?.price) { price = d.price.toFixed(2); price_src = "estimate"; }
   let cover = image_url;
   if (!cover && isbn && isbn !== p.isbn) cover = await findCover({ ...p, isbn }).catch(() => null);
   const res: AiFillResult = {
-    ai: d ? "" : await aiKeyProblem(),
+    ai: d ? "" : aiErr.startsWith("openai:401") ? "invalid" : aiErr.includes("insufficient_quota") ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "empty",
+    price, price_src,
     title, author, isbn, pages: v?.pageCount || ol?.pages || undefined,
     image_url: cover || undefined, description_sl: d?.sl, description_en: d?.en,
   };

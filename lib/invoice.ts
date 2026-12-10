@@ -99,24 +99,35 @@ export async function aiReview(payload: unknown, lang: "sl" | "en"): Promise<str
 }
 
 /** Short shop descriptions in the team's voice, SL + EN. */
-export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string }): Promise<{ sl: string; en: string; author: string; isbn: string; pages: number } | null> {
+export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string }): Promise<{ sl: string; en: string; author: string; isbn: string; pages: number; price: number } | null> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return null;
   const facts = await bookFacts(p).catch(() => null);
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0.6, response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: "You write the short web description for a comic in Striparna Stripolis, an independent comic shop in Ljubljana. Voice: the shop team, warm, knowledgeable, concrete, no hype words, no 'picked by' anyone. 2–3 sentences, max 320 characters each: what it is about and why it is worth reading. Base it on the facts field (publisher's synopsis etc.) when given, rewritten in your own words, never copied. Only state facts you are sure about; if unsure about the book, describe it carefully in general terms. Reply JSON {\"sl\": Slovenian text, \"en\": English text, \"author\": the writer and artist as \"Writer, Artist\" if you are sure, else \"\", \"isbn\": the ISBN-13 of the usual English (or given language) edition only if you are certain, else \"\", \"pages\": page count if you are certain, else 0}." },
-        { role: "user", content: JSON.stringify({ ...p, facts }) },
-      ],
-    }),
-  });
-  if (!res.ok) return null;
+  // Try the configured model, then current small models, in case one isn't available to this key.
+  const models = [...new Set([process.env.OPENAI_MODEL, "gpt-4o-mini", "gpt-4.1-mini", "gpt-5-mini"].filter(Boolean) as string[])];
+  let res: Response | null = null;
+  for (const model of models) {
+    res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model, response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: "You write the short web description for a comic in Striparna Stripolis, an independent comic shop in Ljubljana. Voice: the shop team, warm, knowledgeable, concrete, no hype words, no 'picked by' anyone. 2–3 sentences, max 320 characters each: what it is about and why it is worth reading. Base it on the facts field (publisher's synopsis etc.) when given, rewritten in your own words, never copied. Only state facts you are sure about; if unsure about the book, describe it carefully in general terms. Reply JSON {\"sl\": Slovenian text, \"en\": English text, \"author\": the writer and artist as \"Writer, Artist\" if you are sure, else \"\", \"isbn\": the ISBN-13 of the usual English (or given language) edition only if you are certain, else \"\", \"pages\": page count if you are certain, else 0, \"price\": the cover price printed on this edition as a number (e.g. 24.99) only if you are fairly sure, else 0, \"currency\": \"USD\", \"EUR\" or \"GBP\"}." },
+          { role: "user", content: JSON.stringify({ ...p, facts }) },
+        ],
+      }),
+    });
+    if (res.ok) break;
+    const body = await res.text().catch(() => "");
+    const code = /"code":\s*"([^"]+)"/.exec(body)?.[1] || "";
+    console.error("aiDescribe: OpenAI", model, res.status, code);
+    if (res.status === 404 || code === "model_not_found") continue;
+    throw new Error(`openai:${res.status}:${code}`);
+  }
+  if (!res?.ok) throw new Error("openai:404:model_not_found");
   const j = JSON.parse((await res.json()).choices?.[0]?.message?.content || "{}");
-  return j.sl && j.en ? { sl: String(j.sl), en: String(j.en), author: String(j.author || "").slice(0, 200), isbn: String(j.isbn || "").replace(/[^0-9X]/gi, ""), pages: Number(j.pages) || 0 } : null;
+  return j.sl && j.en ? { sl: String(j.sl), en: String(j.en), author: String(j.author || "").slice(0, 200), isbn: String(j.isbn || "").replace(/[^0-9X]/gi, ""), pages: Number(j.pages) || 0, price: Number(j.price) > 0 && Number(j.price) < 500 ? Number(j.price) : 0 } : null;
 }
 
 const UA = { "user-agent": "StripolisShop/1.0 (comic shop)" };
@@ -145,7 +156,7 @@ const sameBook = (want: { title: string; author: string }, title = "", authors: 
   const surname = words(want.author.split(",")[0]).pop();
   return !surname || authors.some(x => words(x).includes(surname));
 };
-type GBook = { id: string; volumeInfo: { title?: string; authors?: string[]; description?: string; pageCount?: number; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: Record<string, string> } };
+type GBook = { id: string; saleInfo?: { listPrice?: { amount?: number; currencyCode?: string }; retailPrice?: { amount?: number; currencyCode?: string } }; volumeInfo: { title?: string; authors?: string[]; description?: string; pageCount?: number; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: Record<string, string> } };
 /** Google Books: by ISBN, or by title + author. Works without a key; GOOGLE_BOOKS_KEY raises the quota. */
 export async function googleBook(p: { isbn: string; title: string; author: string }): Promise<GBook | null> {
   const key = process.env.GOOGLE_BOOKS_KEY ? `&key=${process.env.GOOGLE_BOOKS_KEY}` : "";
