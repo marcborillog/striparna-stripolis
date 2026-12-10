@@ -782,7 +782,7 @@ export async function onlineEnrich(id: number) {
 export type AiFillResult = { ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "estimate"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
 export async function aiFill(input: { title: string; author: string; isbn: string; lang: string }): Promise<AiFillResult> {
   await guard();
-  const { googleBook, olBook, findCover, aiDescribe, isbnExists, aiKeyProblem, pagesForIsbn } = await import("@/lib/invoice");
+  const { googleBook, olBook, findCover, aiDescribe, isbnExists, aiKeyProblem, pagesForIsbn, aiPrice } = await import("@/lib/invoice");
   const typed = input.isbn.replace(/[^0-9X]/gi, "");
   if (!input.title.trim() && !typed) return { error: "title-or-isbn" };
   // 1. Book data: Google Books and Open Library at the same time.
@@ -813,6 +813,7 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   const lp = g?.saleInfo?.listPrice?.amount || g?.saleInfo?.retailPrice?.amount;
   if (!price && lp) { price = lp.toFixed(2); price_src = "list"; }
   if (!price && d?.price) { price = d.price.toFixed(2); price_src = "estimate"; }
+  if (!price && d) { const x = await aiPrice({ title, author, isbn }); if (x) { price = x.toFixed(2); price_src = "estimate"; } }
   let cover = image_url;
   if (!cover && isbn && isbn !== p.isbn) cover = await findCover({ ...p, isbn }).catch(() => null);
   const res: AiFillResult = {
@@ -823,6 +824,6 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
     title, author, isbn, pages: (isbn ? await pagesForIsbn(isbn) : 0) || v?.pageCount || ol?.pages || undefined,
     image_url: cover || undefined, description_sl: d?.sl, description_en: d?.en,
   };
-  console.log("aiFill", JSON.stringify({ title, google: !!g, ol: !!ol, ai: !!d, cover: !!cover, isbn }));
+  console.log("aiFill", JSON.stringify({ title, google: !!g, ol: !!ol, ai: !!d, cover: !!cover, isbn, price, price_src, pages: res.pages }));
   return res;
 }

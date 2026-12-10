@@ -267,3 +267,31 @@ export async function pagesForIsbn(isbn: string) {
     return n > 0 && n < 5000 ? n : 0;
   } catch { return 0; }
 }
+
+/** Best estimate of the publisher's list price for this edition (a person checks it). 0 if the AI can't answer. */
+export async function aiPrice(p: { title: string; author: string; isbn: string }): Promise<number> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return 0;
+  try {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(20_000),
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        response_format: { type: "json_schema", json_schema: { name: "price", strict: true, schema: {
+          type: "object", additionalProperties: false, required: ["price", "currency"],
+          properties: { price: { type: "number" }, currency: { type: "string", enum: ["USD", "EUR", "GBP"] } },
+        } } },
+        messages: [
+          { role: "system", content: "Give the publisher's cover/list price of this comic edition. If you don't know it exactly, give your best estimate from what this publisher charges for similar editions (page count, format). Never 0." },
+          { role: "user", content: JSON.stringify(p) },
+        ],
+      }),
+    });
+    if (!res.ok) { console.error("aiPrice: OpenAI", res.status); return 0; }
+    const j = JSON.parse((await res.json()).choices?.[0]?.message?.content || "{}");
+    const x = Number(j.price);
+    return x > 0 && x < 500 ? Math.round(x * 100) / 100 : 0;
+  } catch { return 0; }
+}
