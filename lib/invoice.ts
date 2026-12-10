@@ -140,6 +140,7 @@ export async function aiDescribe(p: { title: string; author: string; isbn: strin
 }
 
 const UA = { "user-agent": "StripolisShop/1.0 (comic shop)" };
+const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const isbn10 = (i13: string) => {
   if (/^\d{9}[\dX]$/i.test(i13)) return i13.toUpperCase();
   if (!/^978\d{10}$/.test(i13)) return "";
@@ -150,7 +151,8 @@ const isbn10 = (i13: string) => {
 /** A real picture (not Amazon's 43-byte GIF, a 1×1 placeholder or an error page)? Returns the bytes. */
 async function getImage(url: string, min = 6000): Promise<{ buf: Buffer; mime: string } | null> {
   try {
-    const r = await fetch(url, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(10_000) });
+    // Browser-like headers: some publisher sites / CDNs refuse requests that don't look like a browser.
+    const r = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "image/avif,image/webp,image/jpeg,image/png,image/*;q=0.8", referer: new URL(url).origin + "/" }, redirect: "follow", signal: AbortSignal.timeout(10_000) });
     const mime = (r.headers.get("content-type") || "").split(";")[0];
     if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(mime)) return null;
     const buf = Buffer.from(await r.arrayBuffer());
@@ -275,8 +277,11 @@ export async function webBook(p: { title: string; author: string; isbn: string; 
       // The model's cover URL must really be a picture; otherwise take the cover the source page itself shows (og:image).
       if (out.cover_url && !(await getImage(out.cover_url, 4000))) out.cover_url = "";
       // Read the first source pages ourselves: their own cover image (og:image) and description back up / replace the model's.
-      for (const url of sources.slice(0, 3)) {
+      // Publisher / bookshop pages first (their og:image is the cover); news and social pages last (often a photo of the author).
+      const rank = (u: string) => /facebook|instagram|youtube|twitter|x\.com|radio|vecer|delo\.si|mladina|rtvslo|news|novice|wikipedia/i.test(u) ? 2 : /strip|knjig|book|shop|trgovina|izdelek|product|zalozba|aristej|emka|bukla|mladinska/i.test(u) ? 0 : 1;
+      for (const url of [...sources].sort((a, b) => rank(a) - rank(b)).slice(0, 6)) {
         if (out.cover_url && out.synopsis.length > 120) break;
+        if (rank(url) === 2 && !out.cover_url) { const pg = await pageMeta(url); if (pg && out.synopsis.length < 120 && pg.description.length > out.synopsis.length) out.synopsis = pg.description; continue; }
         const pg = await pageMeta(url);
         if (!pg) continue;
         if (!out.cover_url && pg.image && (await getImage(pg.image, 4000))) out.cover_url = pg.image;
@@ -291,7 +296,7 @@ export async function webBook(p: { title: string; author: string; isbn: string; 
 /** og:image and description of a web page (to take a cover and synopsis straight from the source). */
 async function pageMeta(url: string): Promise<{ image: string; description: string } | null> {
   try {
-    const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; StripolisShop/1.0)" }, redirect: "follow", signal: AbortSignal.timeout(10_000) });
+    const r = await fetch(url, { headers: { "user-agent": BROWSER_UA, accept: "text/html,*/*;q=0.8" }, redirect: "follow", signal: AbortSignal.timeout(10_000) });
     if (!r.ok || !/text\/html/.test(r.headers.get("content-type") || "")) return null;
     const h = (await r.text()).slice(0, 600_000);
     const meta = (k: string) => (h.match(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*content=["']([^"']+)`, "i")) || h.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${k}["']`, "i")))?.[1] || "";
