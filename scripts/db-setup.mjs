@@ -228,6 +228,70 @@ async function backfillIsbns() {
   console.log(`Found ISBNs for ${ok} of ${rows.length} comics.`);
 }
 
+// Weights for postage. For comics with an ISBN and no weight yet, Open Library gives the page count, binding,
+// size and sometimes the real weight; otherwise we estimate pages × page area × paper + cover
+// (same formula as lib/shipping.ts). A weight typed in the admin (weight_src = manual) is never touched.
+function estimateGrams(pages, hardcover, w, h) {
+  if (!pages || pages < 4) return null;
+  const area = ((w > 5 ? w : 17) / 100) * ((h > 5 ? h : 26) / 100);
+  return Math.round((pages * area * 50 + (hardcover ? 150 : 30)) * 1.15);  // +15 % safety margin
+}
+function olGrams(txt) {
+  const m = String(txt || "").toLowerCase().match(/([\d.]+)\s*(kg|kilograms?|g|grams?|lbs?|pounds?|oz|ounces?)?/);
+  if (!m) return null;
+  const v = Number(m[1]), u = m[2] || (v < 5 ? "kg" : "g");
+  const g = u.startsWith("k") ? v * 1000 : u.startsWith("l") || u.startsWith("p") ? v * 453.6 : u.startsWith("o") ? v * 28.35 : v;
+  return g > 50 && g < 8000 ? Math.round(g) : null;
+}
+function olSizeCm(txt) {
+  const s = String(txt || "").toLowerCase();
+  const nums = (s.match(/[\d.]+/g) || []).map(Number).filter(x => x > 0);
+  if (nums.length < 2) return [null, null];
+  const f = s.includes("inch") ? 2.54 : s.includes("mm") ? 0.1 : 1;
+  const [h, w] = nums.map(x => x * f).sort((a, b) => b - a);
+  return h > 8 && h < 50 ? [w, h] : [null, null];
+}
+async function backfillWeights() {
+  const rows = await sql`select id, isbn from products where isbn <> '' and weight_g is null and not weight_checked order by id limit 120`;
+  if (!rows.length) return;
+  let ok = 0;
+  const started = Date.now();
+  for (const p of rows) {
+    if (Date.now() - started > 90_000) break;
+    try {
+      const res = await fetch(`https://openlibrary.org/isbn/${p.isbn}.json`, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "StriparnaStripolis/1.0 (shop catalogue)" } });
+      if (res.ok) {
+        const e = await res.json();
+        const pages = Number(e.number_of_pages) || null;
+        const hard = /hard|cloth|bound/i.test(e.physical_format || "");
+        const [w, h] = olSizeCm(e.physical_dimensions);
+        const real = olGrams(e.weight);
+        const est = estimateGrams(pages, hard, w, h);
+        const grams = real || est;
+        if (grams) { await sql`update products set weight_g = ${grams}, pages = coalesce(pages, ${pages}), weight_src = ${real ? "openlibrary" : "estimate"} where id = ${p.id}`; ok++; }
+        else if (pages) await sql`update products set pages = coalesce(pages, ${pages}) where id = ${p.id}`;
+      }
+      if (res.ok || res.status === 404) await sql`update products set weight_checked = true where id = ${p.id}`;
+    } catch {}
+  }
+  console.log(`Weights for ${ok} of ${rows.length} comics from Open Library.`);
+}
+
+// Dec 10 (Marc): ISBNs found for comics that had none (only where the English edition is clear), and
+// estimated weights for those without an ISBN (Slovenian editions, sets, merch), from format and page count.
+const ISBNS_2026_12_10 = { 11: "9781606999486", 14: "9781770462793", 15: "9781770461765", 22: "9781770462960", 23: "9781770462540",
+  29: "9781888963144", 32: "9781770460607", 33: "9781770462083", 34: "9781770463363", 35: "9781603090384", 38: "9781506707495",
+  44: "9781632156747", 45: "9781626725461", 77: "9781606998502" };
+const WEIGHTS_2026_12_10 = { 4: 400, 7: 400, 8: 550, 9: 450, 10: 700, 16: 280, 19: 1500, 24: 300, 25: 700, 26: 400, 27: 350, 30: 400,
+  31: 300, 36: 300, 37: 300, 40: 300, 41: 550, 42: 200, 46: 550, 47: 450, 48: 550, 49: 550, 50: 550, 51: 1100, 53: 600, 54: 3000, 55: 600,
+  1: 450, 5: 400, 6: 400, 134: 550, 140: 650, 141: 650, 144: 650 };
+async function applyIsbnsAndWeights() {
+  for (const [id, isbn] of Object.entries(ISBNS_2026_12_10))
+    await sql`update products set isbn = ${isbn}, isbn_checked = true where id = ${Number(id)} and isbn = ''`;
+  for (const [id, g] of Object.entries(WEIGHTS_2026_12_10))
+    await sql`update products set weight_g = ${g}, weight_src = 'estimate' where id = ${Number(id)} and weight_g is null`;
+}
+
 // Loads a prepared post calendar (db/campaigns/*.json: day, channel, format, idea, books) as a campaign
 // Replaces the posts of an existing campaign with a new calendar file (keeps the campaign itself).
 async function replaceCampaignPosts(name, file) {
@@ -330,6 +394,8 @@ if (n > 0) {
   await once("migration:campaign-bozic-2026-v2", () => replaceCampaignPosts("Christmas 2026 (Božič)", "bozic-2026-v2.json"));
   await selfHostCovers();
   await backfillIsbns();
+  await once("migration:isbns-weights-2026-12-10", applyIsbnsAndWeights);
+  await backfillWeights();
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();
   process.exit(0);

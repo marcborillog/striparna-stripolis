@@ -4,18 +4,21 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "./cart";
 import { Cover } from "./Cover";
+import { COUNTRIES, DEFAULT_G, countryName, parcelGrams, postage } from "@/lib/shipping";
 
-const SHIP = 450;
-
-export function CartView({ lang, t, stripe }: { lang: "sl" | "en"; t: Record<string, string>; stripe: boolean }) {
+export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: Record<string, string>; stripe: boolean; weights: Record<number, number> }) {
   const { items, setQty, clear } = useCart();
   const router = useRouter();
   const [ship, setShip] = useState<"pickup" | "post">("pickup");
+  const [country, setCountry] = useState("SI");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fmt = (c: number) => new Intl.NumberFormat(lang === "sl" ? "sl-SI" : "en-IE", { style: "currency", currency: "EUR" }).format(c / 100);
   const sub = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
-  const total = sub + (ship === "post" ? SHIP : 0);
+  const grams = parcelGrams(items.map(i => ({ grams: weights[i.id] || DEFAULT_G, qty: i.qty })));
+  const postCents = ship === "post" ? postage(country, grams) : 0;
+  const total = sub + (postCents || 0);
+  const kg = (grams / 1000).toLocaleString(lang === "sl" ? "sl-SI" : "en-GB", { maximumFractionDigits: 1 });
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -83,11 +86,18 @@ export function CartView({ lang, t, stripe }: { lang: "sl" | "en"; t: Record<str
             <div className="field"><label htmlFor="c-zip">{t.postcode}</label><input className="input" id="c-zip" name="postcode" required inputMode="numeric" pattern="[A-Za-z0-9 \-]{3,10}" autoComplete="postal-code" /></div>
             <div className="field"><label htmlFor="c-city">{t.city}</label><input className="input" id="c-city" name="city" required autoComplete="address-level2" /></div>
           </div>
-          <div className="field"><label htmlFor="c-country">{t.country}</label><input className="input" id="c-country" name="country" required defaultValue={t.countryDefault} autoComplete="country-name" /></div>
+          <div className="field"><label htmlFor="c-country">{t.country}</label>
+            <select className="input" id="c-country" name="country" required value={country} onChange={e => setCountry(e.target.value)} autoComplete="country">
+              {[COUNTRIES[0], ...COUNTRIES.slice(1).sort((a, b) => countryName(a, lang).localeCompare(countryName(b, lang), lang))].map(c => <option key={c} value={c}>{countryName(c, lang)}</option>)}
+            </select>
+            <p className="muted small" style={{ marginTop: 6 }}>{t.otherCountry}</p>
+          </div>
         </>}
         <div className="field"><label htmlFor="c-note">{t.note}</label><input className="input" id="c-note" name="note" /></div>
+        {ship === "post" && <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 8 }}><span>{t.postage} ({countryName(country, lang)}, ~{kg} kg)</span><span>{postCents === null ? "—" : fmt(postCents)}</span></div>}
+        {ship === "post" && postCents === null && <p className="err">{t.tooHeavy}</p>}
         <div className="total"><span>{t.subtotal}</span><span>{fmt(total)}</span></div>
-        <button className="btn pink block" disabled={busy}>{stripe ? t.payOnline : t.placeOrder} →</button>
+        <button className="btn pink block" disabled={busy || (ship === "post" && postCents === null)}>{stripe ? t.payOnline : t.placeOrder} →</button>
         {!stripe && <p className="muted small" style={{ marginTop: 12 }}>{ship === "post" ? t.postNote : t.payLaterNote}</p>}
         {error && <p className="err">{error}</p>}
       </form>

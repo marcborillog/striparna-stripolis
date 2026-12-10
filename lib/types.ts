@@ -20,6 +20,9 @@ export type Product = {
   on_order: number;
   cost_cents: number | null;
   isbn: string;
+  pages?: number | null;
+  weight_g?: number | null;
+  weight_src?: string;
   updated_at?: string;
   price_tbc: boolean;
   hero_rank: number | null;

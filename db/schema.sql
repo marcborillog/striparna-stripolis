@@ -201,3 +201,11 @@ create table if not exists product_images (
 );
 alter table products add column if not exists cover_search text not null default '';   -- 'none' = searched online, nothing found
 alter table products add column if not exists reviewed boolean not null default false;  -- web listing checked by a person (Online stock)
+
+-- Dec 10 2026: postage by weight. weight_g null = unknown (checkout assumes 600 g).
+alter table products add column if not exists pages int;
+alter table products add column if not exists weight_g int;
+alter table products add column if not exists weight_src text not null default '';   -- '' | estimate | openlibrary | manual
+alter table products add column if not exists weight_checked boolean not null default false;
+alter table orders add column if not exists shipping_cents int not null default 0;
+alter table orders add column if not exists parcel_g int;

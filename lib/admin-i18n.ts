@@ -26,7 +26,7 @@ const sl = {
     title: "Zaloga", search: "Išči", add: "Dodaj naslov", sold: "Prodano −1", stock: "Na polici", min: "Min.", supplier: "Dobavitelj",
     online: "Na spletu", featured: "Izpostavljeno", edit: "Uredi", save: "Shrani", del: "Izbriši", price: "Cena (€)", title_: "Naslov", author: "Avtor",
     lang: "Jezik izdaje", kind: "Vrsta", badge: "Nalepka", image: "Povezava do naslovnice", descSl: "Opis (slovensko)", descEn: "Opis (angleško)",
-    slug: "Spletni naslov (slug)", cost: "Nabavna cena (€, prazno = ocena iz rabata)", isbn: "ISBN", none: "—", onOrder: "naročeno", hint: "Prodaja gre vedno skozi Prodajo v štacuni, prejem skozi Pakete. Za popravek klikni Uredi. Rdeče = pošlo.",
+    slug: "Spletni naslov (slug)", cost: "Nabavna cena (€, prazno = ocena iz rabata)", isbn: "ISBN", pages: "Strani", weight: "Teža (g) za poštnino", weightHint: "Prazno = ocena iz števila strani. Ocena / Open Library / ročno:", none: "—", onOrder: "naročeno", hint: "Prodaja gre vedno skozi Prodajo v štacuni, prejem skozi Pakete. Za popravek klikni Uredi. Rdeče = pošlo.",
   },
   sup: {
     title: "Dobava", toOrder: "Za naročiti", empty: "Nič ni treba naročiti.", draft: "Osnutek e-pošte", sendMail: "Odpri v e-pošti", mark: "Označi kot naročeno",
@@ -92,7 +92,7 @@ const en: AD = {
     title: "Inventory", search: "Search", add: "Add title", sold: "Sold −1", stock: "On shelf", min: "Min.", supplier: "Supplier",
     online: "Online", featured: "Featured", edit: "Edit", save: "Save", del: "Delete", price: "Price (€)", title_: "Title", author: "Author",
     lang: "Edition language", kind: "Type", badge: "Sticker", image: "Cover image URL", descSl: "Description (Slovenian)", descEn: "Description (English)",
-    slug: "URL slug", cost: "Cost price (€, empty = estimate from discount)", isbn: "ISBN", none: "—", onOrder: "on order", hint: "Sales always go through Sell in the shop, deliveries through Boxes. To correct a number, click Edit. Red = running out.",
+    slug: "URL slug", cost: "Cost price (€, empty = estimate from discount)", isbn: "ISBN", pages: "Pages", weight: "Weight (g) for postage", weightHint: "Empty = estimated from the page count. Source:", none: "—", onOrder: "on order", hint: "Sales always go through Sell in the shop, deliveries through Boxes. To correct a number, click Edit. Red = running out.",
   },
   sup: {
     title: "Restock", toOrder: "To order", empty: "Nothing to order.", draft: "Email draft", sendMail: "Open in email", mark: "Mark as ordered",

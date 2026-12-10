@@ -42,6 +42,12 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
             <label>{a.isbn}<input className="ainput" name="isbn" inputMode="numeric" defaultValue={p.isbn || ""} /></label>
           </div>
           <div className="row">
+            <label>{a.pages}<input className="ainput" name="pages" type="number" min="0" defaultValue={p.pages ?? ""} /></label>
+            <label>{a.weight}<input className="ainput" name="weight_g" type="number" min="0" defaultValue={p.weight_g ?? ""} /></label>
+            <input type="hidden" name="weight_prev" value={p.weight_g ?? ""} />
+          </div>
+          <p className="muted small" style={{ marginTop: -6 }}>{a.weightHint} {p.weight_src || "—"}</p>
+          <div className="row">
             <label>{a.lang}<select className="ainput" name="lang" defaultValue={p.lang}><option value="sl">SL</option><option value="en">EN</option><option value="-">—</option></select></label>
             <label>{a.kind}<select className="ainput" name="kind" defaultValue={p.kind}><option value="comic">Strip / comic</option><option value="kids">Otroški / kids</option><option value="merch">Merch</option></select></label>
             <label>{a.badge}<select className="ainput" name="badge" defaultValue={p.badge}><option value="">—</option><option value="new">Novo / New</option><option value="signed">Podpisano / Signed</option><option value="award">Zlatirepec</option><option value="nominee">Nominacija</option><option value="set">Komplet / Set</option></select></label>

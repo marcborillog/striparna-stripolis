@@ -1,0 +1,69 @@
+/**
+ * Postage by weight and zone (Pošta Slovenije price lists checked 10 Dec 2026).
+ * Slovenia: tracked letter / navadni paket. Abroad: tracked "blagovno pismo" up to 2 kg, parcel above.
+ * Prices are rounded up a little to pay for the envelope. Shared by the cart (client) and checkout (server).
+ */
+
+export type Zone = "si" | "eu" | "europe" | "world";
+
+/** Grams of envelope and cardboard added to every parcel. */
+export const PACKAGING_G = 150;
+/** Heaviest parcel we sell online; above it the customer writes to us. */
+export const MAX_G = 10000;
+
+// [up to grams, cents]
+const RATES: Record<Zone, [number, number][]> = {
+  si: [[2000, 450], [5000, 550], [10000, 1100]],
+  eu: [[500, 850], [1000, 1000], [2000, 1400], [5000, 2100], [10000, 2900]],
+  europe: [[500, 950], [1000, 1250], [2000, 1800], [5000, 2700], [10000, 3850]],
+  world: [[500, 1200], [1000, 1700], [2000, 2700], [5000, 3400], [10000, 5700]],
+};
+export const RATE_TABLE = RATES;
+
+const EU = ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "ES", "SE"];
+const EUROPE = ["GB", "CH", "NO", "IS", "LI", "RS", "BA", "ME", "MK", "AL", "XK", "UA", "MD", "AD", "MC", "SM", "VA", "TR", "GE", "AM"];
+const WORLD = ["US", "CA", "AU", "NZ", "JP", "KR", "TW", "SG", "IL", "BR", "AR", "CL", "MX", "ZA", "IN", "CN", "HK", "AE"];
+
+/** Countries offered in the cart, Slovenia first, then by zone. */
+export const COUNTRIES = ["SI", ...EU, ...EUROPE, ...WORLD];
+
+export function zoneOf(code: string): Zone | null {
+  const c = code.toUpperCase();
+  if (c === "SI") return "si";
+  if (EU.includes(c)) return "eu";
+  if (EUROPE.includes(c)) return "europe";
+  if (WORLD.includes(c)) return "world";
+  return null;
+}
+
+/** Postage in cents for a parcel of `grams` (packaging included), or null if too heavy / unknown country. */
+export function postage(code: string, grams: number): number | null {
+  const z = zoneOf(code);
+  if (!z || grams > MAX_G) return null;
+  return RATES[z].find(([g]) => grams <= g)?.[1] ?? null;
+}
+
+/** Grams we assume for a product whose weight is still unknown. */
+export const DEFAULT_G = 600;
+
+/**
+ * Estimated weight of a book: pages × page area × paper weight, plus the cover.
+ * Paper ~100 g/m² (two printed pages per leaf → 50 g/m² per page). Checked against books with known
+ * weights (Persepolis, Pyongyang, Mooncop, Hostage, American Elf): within about ±25 %; a 15 % margin is added
+ * so we rarely charge less than the post office does.
+ */
+export function estimateGrams(o: { pages?: number | null; hardcover?: boolean; widthCm?: number | null; heightCm?: number | null }): number {
+  if (!o.pages || o.pages < 4) return DEFAULT_G;
+  const w = o.widthCm && o.widthCm > 5 ? o.widthCm : 17;
+  const h = o.heightCm && o.heightCm > 5 ? o.heightCm : 26;
+  const area = (w / 100) * (h / 100);
+  return Math.round((o.pages * area * 50 + (o.hardcover ? 150 : 30)) * 1.15); // +15 % safety margin
+}
+
+export function parcelGrams(lines: { grams: number; qty: number }[]): number {
+  return lines.reduce((s, l) => s + l.grams * l.qty, 0) + PACKAGING_G;
+}
+
+export function countryName(code: string, lang: "sl" | "en"): string {
+  try { return new Intl.DisplayNames([lang === "sl" ? "sl" : "en"], { type: "region" }).of(code) || code; } catch { return code; }
+}

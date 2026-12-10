@@ -7,6 +7,7 @@ import { sql } from "@/lib/db";
 import { COOKIE, isAdmin, makeSession, verifySession } from "@/lib/auth";
 import { checkPassword, setPassword } from "@/lib/passwords";
 import { euro, nowInLjubljana } from "@/lib/format";
+import { estimateGrams } from "@/lib/shipping";
 import { teaser } from "@/components/ProductCard";
 import { sendMail } from "@/lib/mail";
 import type { Line } from "@/lib/order-mail";
@@ -68,6 +69,14 @@ function back(f: FormData, msg: string) {
   if (b.startsWith("/admin/")) redirect(`${b}${b.includes("?") ? "&" : "?"}${msg}=1#p${n(f, "id")}`);
 }
 const slugify = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** Weight for postage: a changed number is "manual"; empty with a page count becomes an estimate. */
+function weightFields(f: FormData) {
+  const pages = Math.max(0, n(f, "pages")) || null;
+  const typed = s(f, "weight_g", 10), prev = s(f, "weight_prev", 10);
+  if (typed && typed !== prev) return { pages, weight_g: Math.max(1, Number(typed) || 0), weight_src: "manual" };
+  if (typed) return { pages };
+  return pages ? { pages, weight_g: estimateGrams({ pages }), weight_src: "estimate" } : { pages, weight_g: null, weight_src: "" };
+}
 export async function saveProduct(f: FormData) {
   await guard();
   const id = n(f, "id");
@@ -83,6 +92,7 @@ export async function saveProduct(f: FormData) {
     supplier_id: n(f, "supplier_id") || null, online: f.get("online") === "on", featured: f.get("featured") === "on",
     cost_cents: s(f, "cost") ? Math.round(Number(s(f, "cost").replace(",", ".")) * 100) || null : null,
     isbn: s(f, "isbn", 20).replace(/[^0-9Xx]/g, ""),
+    ...weightFields(f),
   };
   if (id) await sql`update products set ${sql(v)}, updated_at = now() where id = ${id}`;
   else await sql`insert into products ${sql(v)}`;

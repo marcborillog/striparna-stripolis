@@ -6,8 +6,7 @@ import type { Product } from "@/lib/types";
 import { ONLINE_PAYMENTS, SITE_URL } from "@/lib/site";
 import { notifyTo, trySend } from "@/lib/mail";
 import { euro } from "@/lib/format";
-
-const SHIP = 450;
+import { DEFAULT_G, countryName, parcelGrams, postage, zoneOf } from "@/lib/shipping";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -18,13 +17,15 @@ export async function POST(req: Request) {
   const shipping = body.shipping === "post" ? "post" : "pickup";
   const clean = (v: unknown, n: number) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
   const phone = clean(body.phone, 50);
-  const street = clean(body.street, 200), postcode = clean(body.postcode, 12), city = clean(body.city, 100), country = clean(body.country, 60) || (lang === "sl" ? "Slovenija" : "Slovenia");
-  const slovenia = /^(slovenija|slovenia|si|slo)$/i.test(country);
+  const street = clean(body.street, 200), postcode = clean(body.postcode, 12), city = clean(body.city, 100), code = clean(body.country, 2).toUpperCase() || "SI";
+  const slovenia = code === "SI";
+  const country = countryName(code, lang);
   const address = shipping === "post" ? `${street}\n${postcode} ${city}\n${country}` : "";
   if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: lang === "sl" ? "Vpišite ime in e-pošto." : "Please enter your name and email." }, { status: 400 });
   if (shipping === "post") {
     const sl = lang === "sl";
     const err = (m: string) => NextResponse.json({ error: m }, { status: 400 });
+    if (!zoneOf(code)) return err(sl ? "Izberite državo s seznama. Za druge države nam pišite na info@striparnastripolis.com." : "Please choose a country from the list. For other countries, email us at info@striparnastripolis.com.");
     if (street.length < 3 || !/\d/.test(street)) return err(sl ? "Vpišite ulico in hišno številko." : "Please enter your street and house number.");
     if (slovenia ? !/^\d{4}$/.test(postcode) : !/^[A-Za-z0-9 -]{3,10}$/.test(postcode)) return err(sl ? "Vpišite veljavno poštno številko (4 številke, npr. 1000)." : "Please enter a valid postal code (4 digits in Slovenia, e.g. 1000).");
     if (city.length < 2) return err(sl ? "Vpišite kraj." : "Please enter your city.");
@@ -50,13 +51,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: msg, stock: { id: short.p.id, left: short.p.stock } }, { status: 409 });
   }
 
-  const total = lines.reduce((s, l) => s + l.p.price_cents * l.qty, 0) + (shipping === "post" ? SHIP : 0);
+  const grams = parcelGrams(lines.map(l => ({ grams: l.p.weight_g || DEFAULT_G, qty: l.qty })));
+  const ship = shipping === "post" ? postage(code, grams) : 0;
+  if (ship === null) return NextResponse.json({ error: lang === "sl" ? "Paket je pretežak za spletno naročilo. Pišite nam na info@striparnastripolis.com." : "This parcel is too heavy to order online. Please email us at info@striparnastripolis.com." }, { status: 400 });
+  const total = lines.reduce((s, l) => s + l.p.price_cents * l.qty, 0) + ship;
+  const kg = (grams / 1000).toLocaleString(lang === "sl" ? "sl-SI" : "en-GB", { maximumFractionDigits: 1 });
   const stripeKey = ONLINE_PAYMENTS ? process.env.STRIPE_SECRET_KEY : undefined;
 
   const [order] = await sql<{ id: number }[]>`
-    insert into orders (name, email, phone, lang, shipping, address, note, payment, status, total_cents)
+    insert into orders (name, email, phone, lang, shipping, address, note, payment, status, total_cents, shipping_cents, parcel_g)
     values (${name}, ${email}, ${phone}, ${lang}, ${shipping}, ${address}, ${String(body.note || "").slice(0, 500)},
-            ${stripeKey ? "stripe" : "later"}, ${stripeKey ? "pending_payment" : "new"}, ${total})
+            ${stripeKey ? "stripe" : "later"}, ${stripeKey ? "pending_payment" : "new"}, ${total}, ${ship}, ${shipping === "post" ? grams : null})
     returning id`;
   for (const l of lines) {
     await sql`insert into order_items (order_id, product_id, title, qty, price_cents)
@@ -68,7 +73,7 @@ export async function POST(req: Request) {
     const list = lines.map(l => `- ${l.p.author}: ${l.p.title} × ${l.qty} (${euro(l.p.price_cents * l.qty, "sl")})`).join("\n");
     const note = String(body.note || "").slice(0, 500);
     await trySend(notifyTo(), `Nova rezervacija #${order.id}: ${name}`,
-      `New reservation #${order.id}\n\n${list}\n\nTotal: ${euro(total, "sl")}\n${shipping === "post" ? `Post to:\n${address}` : "Pickup in the shop"}\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "-"}\nNote: ${note || "-"}\n\nAdmin: ${SITE_URL}/admin/orders`);
+      `New reservation #${order.id}\n\n${list}\n\nTotal: ${euro(total, "sl")}${shipping === "post" ? ` (postage ${euro(ship, "sl")}, parcel about ${kg} kg)` : ""}\n${shipping === "post" ? `Post to:\n${address}` : "Pickup in the shop"}\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "-"}\nNote: ${note || "-"}\n\nAdmin: ${SITE_URL}/admin/orders`);
     await trySend(email, lang === "sl" ? `Rezervacija #${order.id} – Striparna Stripolis` : `Reservation #${order.id} – Striparna Stripolis`,
       lang === "sl"
         ? `Pozdravljeni, ${name}!\n\nHvala, rezervirali smo:\n${list}\n\nSkupaj: ${euro(total, "sl")}. Zdaj ne plačate ničesar. ${shipping === "post" ? "Pisali vam bomo s podatki za plačilo in pošiljanje." : "Plačate ob prevzemu v štacuni, Poljanska cesta 11, Ljubljana. Pišemo vam, ko je pripravljeno."}\n\nLep pozdrav,\nStriparna Stripolis`
@@ -84,10 +89,10 @@ export async function POST(req: Request) {
     locale: lang === "sl" ? "sl" : "en",
     line_items: [
       ...lines.map(l => ({ quantity: l.qty, price_data: { currency: "eur", unit_amount: l.p.price_cents, product_data: { name: `${l.p.author}: ${l.p.title}` } } })),
-      ...(shipping === "post" ? [{ quantity: 1, price_data: { currency: "eur", unit_amount: SHIP, product_data: { name: lang === "sl" ? "Poštnina" : "Shipping" } } }] : []),
+      ...(shipping === "post" ? [{ quantity: 1, price_data: { currency: "eur", unit_amount: ship, product_data: { name: `${lang === "sl" ? "Poštnina" : "Shipping"}: ${country} (~${kg} kg)` } } }] : []),
     ],
     metadata: { order_id: String(order.id) },
-    ...(shipping === "post" ? { payment_intent_data: { shipping: { name, phone, address: { line1: street, postal_code: postcode, city, country: slovenia ? "SI" : undefined } } } } : {}),
+    ...(shipping === "post" ? { payment_intent_data: { shipping: { name, phone, address: { line1: street, postal_code: postcode, city, country: code } } } } : {}),
     success_url: `${site}/${lang}/thanks?order=${order.id}`,
     cancel_url: `${site}/${lang}/cart`,
   });
