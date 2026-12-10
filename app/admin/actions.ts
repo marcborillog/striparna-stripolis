@@ -94,16 +94,24 @@ export async function saveProduct(f: FormData) {
     isbn: s(f, "isbn", 20).replace(/[^0-9Xx]/g, ""),
     ...weightFields(f),
   };
+  let saved = id;
   if (id) await sql`update products set ${sql(v)}, updated_at = now() where id = ${id}`;
-  else await sql`insert into products ${sql(v)}`;
+  else [{ id: saved }] = await sql<{ id: number }[]>`insert into products ${sql(v)} returning id`;
   done("/admin/inventory");
-  redirect("/admin/inventory");
+  redirect(listUrl(f, saved));
+}
+/** The stock list with the search/filter it was showing before editing, scrolled to the comic. */
+function listUrl(f: FormData, id?: number) {
+  const b = new URLSearchParams(s(f, "back", 300));
+  const q = b.get("q"), show = b.get("show");
+  const qs = new URLSearchParams({ ...(q ? { q } : {}), ...(show === "in" || show === "low" ? { show } : {}) }).toString();
+  return `/admin/inventory${qs ? `?${qs}` : ""}${id ? `#p${id}` : ""}`;
 }
 export async function deleteProduct(f: FormData) {
   await guard();
   await sql`delete from products where id = ${n(f, "id")}`;
   done("/admin/inventory");
-  redirect("/admin/inventory");
+  redirect(listUrl(f));
 }
 
 /* ---------- supply ---------- */

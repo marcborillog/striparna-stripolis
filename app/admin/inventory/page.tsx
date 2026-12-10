@@ -18,7 +18,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   const [products, suppliers] = await Promise.all([
     sql<Product[]>`select * from products
       where (${q.trim()} = '' or author ilike ${like} or title ilike ${like})
-      ${show === "low" ? sql`and stock < min_stock` : sql``}
+      ${show === "low" ? sql`and stock < min_stock` : show === "in" ? sql`and stock > 0` : sql``}
       order by (stock < min_stock) desc, author, title`,
     sql<Supplier[]>`select * from suppliers order by name`,
   ]);
@@ -30,6 +30,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
       if ((x.isbn && x.isbn === y.isbn) || similarity(x.title, y.title) >= 0.85) dups.push(x.id < y.id ? [x, y] : [y, x]);
     }
   }
+  const back = new URLSearchParams({ ...(q.trim() ? { q: q.trim() } : {}), ...(show ? { show } : {}) }).toString();
   const supName = (id: number | null) => suppliers.find(s => s.id === id)?.name || a.none;
   return (
     <AdminShell active="inventory">
@@ -39,8 +40,14 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
       </div>
       <form style={{ display: "flex", gap: 8, margin: "4px 0 18px", flexWrap: "wrap" }}>
         <input className="ainput" name="q" defaultValue={q} placeholder={a.search} style={{ maxWidth: 360 }} />
+        {show && <input type="hidden" name="show" value={show} />}
         <button className="sbtn dark">{a.search}</button>
-        <Link className="sbtn" href={show === "low" ? "/admin/inventory" : "/admin/inventory?show=low"} aria-current={show === "low" ? "true" : undefined}>{show === "low" ? "✓ " : ""}{lang === "sl" ? "Samo pošlo" : "Sold out only"}</Link>
+        <span style={{ display: "inline-flex", gap: 4 }}>
+          {([["", lang === "sl" ? "Vse" : "All"], ["in", lang === "sl" ? "Na zalogi" : "In stock"], ["low", lang === "sl" ? "Pošlo" : "Sold out"]] as const).map(([k, label]) => {
+            const qs = new URLSearchParams({ ...(q.trim() ? { q: q.trim() } : {}), ...(k ? { show: k } : {}) }).toString();
+            return <Link key={k} className={`sbtn${show === k ? " dark" : ""}`} href={`/admin/inventory${qs ? `?${qs}` : ""}`} aria-current={show === k ? "true" : undefined}>{label}</Link>;
+          })}
+        </span>
       </form>
       {dups.length > 0 && (
         <div className="warns" style={{ marginBottom: 18 }}>
@@ -59,7 +66,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
           <thead><tr><th></th><th>{a.title_}</th><th className="num">{a.price}</th><th>{a.stock}</th><th>{a.supplier}</th><th>{a.online}</th><th></th></tr></thead>
           <tbody>
             {products.map(p => (
-              <tr key={p.id}>
+              <tr key={p.id} id={`p${p.id}`}>
                 <td className="thumb"><Cover src={p.image_url} title={p.title} author={p.author} /></td>
                 <td><b>{p.title}</b><br /><span className="muted small">{p.author}</span></td>
                 <td className="num">{euro(p.price_cents, lang)}{p.price_tbc && <><br /><span className="muted small" title="Estimated list price, check the printed price">to confirm</span></>}</td>
@@ -70,11 +77,11 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
                 <td className="small">{supName(p.supplier_id)}</td>
                 <td>
                   <form action={toggleProduct}>
-                    <input type="hidden" name="id" value={p.id} /><input type="hidden" name="field" value="online" />
+                    <input type="hidden" name="id" value={p.id} /><input type="hidden" name="field" value="online" /><input type="hidden" name="back" value={`/admin/inventory${back ? `?${back}` : ""}`} />
                     <button className="sbtn" aria-pressed={p.online}>{p.online ? "✓" : "—"}</button>
                   </form>
                 </td>
-                <td><Link className="sbtn" href={`/admin/inventory/${p.id}`}>{a.edit}</Link></td>
+                <td><Link className="sbtn" href={`/admin/inventory/${p.id}${back ? `?back=${encodeURIComponent(back)}` : ""}`}>{a.edit}</Link></td>
               </tr>
             ))}
           </tbody>

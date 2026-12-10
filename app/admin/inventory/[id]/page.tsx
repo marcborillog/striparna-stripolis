@@ -9,8 +9,10 @@ import { deleteProduct, saveProduct } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ back?: string }> }) {
   const { id } = await params;
+  const back = (await searchParams).back || "";
+  const list = `/admin/inventory${back ? `?${back}` : ""}`;
   const lang = await adminLang();
   const a = adict(lang).inv;
   const suppliers = await sql<Supplier[]>`select * from suppliers order by name`;
@@ -22,12 +24,13 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   }
   return (
     <AdminShell active="inventory">
-      <p><Link className="link-arrow" href="/admin/inventory">← {a.title}</Link></p>
+      <p><Link className="link-arrow" href={list}>← {a.title}</Link></p>
       <h1 style={{ margin: "14px 0 20px" }}>{p.title || a.add}</h1>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,180px) minmax(0,1fr)", gap: 28, alignItems: "start" }}>
         <Cover src={p.image_url || ""} title={p.title || "?"} author={p.author || ""} />
         <form action={saveProduct} className="frm box">
           {p.id && <input type="hidden" name="id" value={p.id} />}
+          <input type="hidden" name="back" value={back} />
           <div className="row">
             <label>{a.title_}<input className="ainput" name="title" defaultValue={p.title} required /></label>
             <label>{a.author}<input className="ainput" name="author" defaultValue={p.author} /></label>
