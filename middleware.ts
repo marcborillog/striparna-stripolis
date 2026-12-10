@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { COOKIE, verifySession } from "./lib/auth";
+import { COOKIE, makeSession, sessionDaysLeft, verifySession } from "./lib/auth";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -11,8 +11,15 @@ export async function middleware(req: NextRequest) {
   }
 
   if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
-    const ok = await verifySession(req.cookies.get(COOKIE)?.value);
-    if (!ok) return NextResponse.redirect(new URL("/admin/login", req.url));
+    const cookie = req.cookies.get(COOKIE)?.value;
+    const user = await verifySession(cookie);
+    if (!user) return NextResponse.redirect(new URL("/admin/login", req.url));
+    if (sessionDaysLeft(cookie) < 399) {
+      const res = NextResponse.next();
+      const { value, maxAge } = await makeSession(user);
+      res.cookies.set(COOKIE, value, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge, path: "/" });
+      return res;
+    }
   }
   return NextResponse.next();
 }

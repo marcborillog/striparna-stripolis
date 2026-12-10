@@ -1,7 +1,9 @@
 // Minimal admin session: a signed cookie holding who logged in and an expiry time.
 // Works in both the Node runtime and the middleware (Web Crypto only).
 export const COOKIE = "stripolis_admin";
-const DAYS = 30;
+// Browsers cap cookies at 400 days; the middleware renews the session on every admin visit,
+// so it only ends on logout (or after 400 days without opening the admin).
+export const DAYS = 400;
 
 const enc = new TextEncoder();
 
@@ -23,6 +25,11 @@ export async function makeSession(user: Admin) {
 }
 
 /** Returns who is logged in, or null. */
+export function sessionDaysLeft(cookie?: string) {
+  const exp = Number(cookie?.split(".")[1] || 0);
+  return (exp - Date.now()) / 864e5;
+}
+
 export async function verifySession(cookie?: string): Promise<Admin | null> {
   if (!cookie) return null;
   const [user, exp, sig] = cookie.split(".");
