@@ -99,7 +99,7 @@ export async function aiReview(payload: unknown, lang: "sl" | "en"): Promise<str
 }
 
 /** Short shop descriptions in the team's voice, SL + EN. */
-export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string }): Promise<{ sl: string; en: string; author: string; isbn: string; pages: number; price: number } | null> {
+export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string; edition?: string }): Promise<{ sl: string; en: string; author: string; isbn: string; pages: number; price: number } | null> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return null;
   const facts = await bookFacts(p).catch(() => null);
@@ -269,7 +269,7 @@ export async function pagesForIsbn(isbn: string) {
 }
 
 /** Best estimate of the publisher's list price for this edition (a person checks it). 0 if the AI can't answer. */
-export async function aiPrice(p: { title: string; author: string; isbn: string }): Promise<number> {
+export async function aiPrice(p: { title: string; author: string; isbn: string; edition?: string }): Promise<number> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return 0;
   try {

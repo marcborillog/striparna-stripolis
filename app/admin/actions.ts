@@ -780,7 +780,7 @@ export async function onlineEnrich(id: number) {
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
 export type AiFillResult = { ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "estimate"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
-export async function aiFill(input: { title: string; author: string; isbn: string; lang: string }): Promise<AiFillResult> {
+export async function aiFill(input: { title: string; author: string; isbn: string; lang: string; edition?: string }): Promise<AiFillResult> {
   await guard();
   const { googleBook, olBook, findCover, aiDescribe, isbnExists, aiKeyProblem, pagesForIsbn, aiPrice } = await import("@/lib/invoice");
   const typed = input.isbn.replace(/[^0-9X]/gi, "");
@@ -797,7 +797,8 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   let author = input.author.trim() || (v?.authors || ol?.authors || []).join(", ");
   let isbn = typed || gIsbn || ol?.isbn || "";
   // 2. Description (AI, with the synopsis if found) and cover, at the same time.
-  const p = { title, author, isbn, lang: input.lang };
+  const edition = (input.edition || "").trim().slice(0, 120);
+  const p = { title, author, isbn, lang: input.lang, ...(edition ? { edition } : {}) };
   let aiErr = "";
   const [image_url, d] = await Promise.all([findCover(p).catch(() => null), aiDescribe(p).catch((e: Error) => { aiErr = e.message; return null; })]);
   author = author || d?.author || "";
@@ -813,7 +814,7 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   const lp = g?.saleInfo?.listPrice?.amount || g?.saleInfo?.retailPrice?.amount;
   if (!price && lp) { price = lp.toFixed(2); price_src = "list"; }
   if (!price && d?.price) { price = d.price.toFixed(2); price_src = "estimate"; }
-  if (!price && d) { const x = await aiPrice({ title, author, isbn }); if (x) { price = x.toFixed(2); price_src = "estimate"; } }
+  if (!price && d) { const x = await aiPrice({ title, author, isbn, ...(edition ? { edition } : {}) }); if (x) { price = x.toFixed(2); price_src = "estimate"; } }
   let cover = image_url;
   if (!cover && isbn && isbn !== p.isbn) cover = await findCover({ ...p, isbn }).catch(() => null);
   const res: AiFillResult = {

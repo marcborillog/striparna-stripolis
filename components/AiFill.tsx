@@ -23,7 +23,7 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
     ran.current = true;
     setBusy(true); setMsg("");
     let r: AiFillResult;
-    try { r = await aiFill({ title: val("title"), author: val("author"), isbn: val("isbn"), lang: val("lang") || "en" }); }
+    try { r = await aiFill({ title: val("title"), author: val("author"), isbn: val("isbn"), lang: val("lang") || "en", edition: val("edition_hint") }); }
     catch { setBusy(false); setMsg(L.fail); return; }
     setBusy(false);
     if (r.error) { setMsg(r.error === "title-or-isbn" ? L.need : L.none); return; }
@@ -58,6 +58,7 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
 
   return (
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+      <input className="ainput" name="edition_hint" placeholder={lang === "sl" ? "Izdaja (neobvezno): npr. integral, 1. zvezek, trda vezava" : "Edition (optional): e.g. complete, vol. 1, hardcover"} style={{ maxWidth: 380, flex: "1 1 260px" }} />
       <button ref={ref} type="button" className="sbtn dark" onClick={run} disabled={busy}>{busy ? L.busy : L.btn}</button>
       {msg && <span className="muted small" role="status">{msg}</span>}
     </div>
