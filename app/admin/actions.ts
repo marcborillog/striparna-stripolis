@@ -816,7 +816,7 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   let cover = image_url;
   if (!cover && isbn && isbn !== p.isbn) cover = await findCover({ ...p, isbn }).catch(() => null);
   const res: AiFillResult = {
-    ai: d ? "" : aiErr.startsWith("openai:401") ? "invalid" : aiErr.includes("insufficient_quota") ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "empty",
+    ai: d ? "" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "empty",
     ai_detail: aiErr.replace(/^openai:/, "OpenAI ").replace(/:/g, " ").slice(0, 200),
     price, price_src,
     title, author, isbn, pages: v?.pageCount || ol?.pages || undefined,

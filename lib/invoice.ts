@@ -126,7 +126,7 @@ export async function aiDescribe(p: { title: string; author: string; isbn: strin
     const why = (/"message":\s*"([^"]{0,160})/.exec(body)?.[1] || "").replace(/sk-[A-Za-z0-9_-]+/g, "sk-…");
     console.error("aiDescribe: OpenAI", model, res.status, code, why);
     if (res.status === 404 || code === "model_not_found" || (res.status === 400 && /model|temperature|response_format/i.test(why))) continue;
-    if ((res.status === 429 && code !== "insufficient_quota") || res.status >= 500) {
+    if ((res.status === 429 && !/insufficient_quota|credit_balance|billing/.test(code)) || res.status >= 500) {
       if (!retried) { retried = true; await new Promise(r => setTimeout(r, 2500)); i--; continue; }
     }
     throw new Error(`openai:${res.status}:${code}:${why}`);
@@ -163,13 +163,15 @@ const sameBook = (want: { title: string; author: string }, title = "", authors: 
   return !surname || authors.some(x => words(x).includes(surname));
 };
 type GBook = { id: string; saleInfo?: { listPrice?: { amount?: number; currencyCode?: string }; retailPrice?: { amount?: number; currencyCode?: string } }; volumeInfo: { title?: string; authors?: string[]; description?: string; pageCount?: number; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: Record<string, string> } };
+let gbBlockedUntil = 0; // without a key Google Books often answers 429: then leave it alone for 10 minutes
 /** Google Books: by ISBN, or by title + author. Works without a key; GOOGLE_BOOKS_KEY raises the quota. */
 export async function googleBook(p: { isbn: string; title: string; author: string }): Promise<GBook | null> {
   const key = process.env.GOOGLE_BOOKS_KEY ? `&key=${process.env.GOOGLE_BOOKS_KEY}` : "";
   const ask = async (q: string) => {
+    if (!key && Date.now() < gbBlockedUntil) return [];
     try {
       const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5${key}`, { headers: UA, signal: AbortSignal.timeout(8000) });
-      if (!r.ok) { console.warn("google books", r.status); return []; }
+      if (!r.ok) { if (r.status === 429) gbBlockedUntil = Date.now() + 10 * 60_000; console.warn("google books", r.status); return []; }
       return ((await r.json()).items || []) as GBook[];
     } catch { return []; }
   };
