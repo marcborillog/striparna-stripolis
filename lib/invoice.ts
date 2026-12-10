@@ -336,14 +336,22 @@ export async function aiPrice(p: { title: string; author: string; isbn: string; 
   };
   const book = `${p.title}${p.author ? ` by ${p.author}` : ""}${p.isbn ? `, ISBN ${p.isbn}` : ""}${p.edition ? ` (${p.edition})` : ""}`;
   try {
-    // 1. Look it up on the web: the price printed on / listed by the publisher for exactly this ISBN.
-    const txt = await ask({
-      model: process.env.OPENAI_SEARCH_MODEL || "gpt-4o-mini-search-preview", web_search_options: {},
-      messages: [{ role: "user", content: `Find the publisher's list price (cover price / RRP) of this book: ${book}. Check the publisher's site or big retailers for this exact ISBN. Answer with ONLY one line: PRICE <number> <USD|EUR|GBP>. If you really cannot find it, answer PRICE 0.` }],
-    });
-    const m = txt.match(/PRICE\s*[$€£]?\s*([0-9]+(?:[.,][0-9]{1,2})?)/i);
-    const found = num(m?.[1]);
-    console.log("aiPrice: search", found || "none");
+    // 1. Look it up on the web: the price the publisher / big retailers list for exactly this ISBN.
+    //    Responses API with the web search tool; models tried in order (projects don't all have the same ones).
+    const q = `Find the publisher's list price (cover price / RRP) of this book: ${book}. Check the publisher's site or big retailers for this exact ISBN. Answer with ONLY one line: PRICE <number> <USD|EUR|GBP>. If you really cannot find it, answer PRICE 0.`;
+    let found = 0;
+    for (const [model, tool] of [[process.env.OPENAI_SEARCH_MODEL || "gpt-4.1-mini", "web_search"], ["gpt-4o-mini", "web_search_preview"], ["gpt-4.1-mini", "web_search_preview"]]) {
+      const res = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(45_000), body: JSON.stringify({ model, tools: [{ type: tool }], input: q }),
+      }).catch(() => null);
+      if (!res?.ok) { console.error("aiPrice: search", model, tool, res?.status, res ? ((await res.json().catch(() => ({}))).error || {}).code || "" : "timeout"); continue; }
+      const j = await res.json();
+      const txt = String(j.output_text || (j.output || []).flatMap((o: { content?: { text?: string }[] }) => o.content || []).map((c: { text?: string }) => c.text || "").join(" "));
+      found = num(txt.match(/PRICE\s*[$€£]?\s*([0-9]+(?:[.,][0-9]{1,2})?)/i)?.[1]);
+      console.log("aiPrice: search", model, found || "none", txt.slice(0, 80).replace(/\s+/g, " "));
+      break;
+    }
     if (found) return found;
     // 2. No luck: an estimate from what this publisher charges for similar editions.
     const j = JSON.parse(await ask({
