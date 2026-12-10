@@ -99,6 +99,8 @@ export async function saveProduct(f: FormData) {
   let saved = id;
   if (id) await sql`update products set ${sql(v)}, updated_at = now() where id = ${id}`;
   else [{ id: saved }] = await sql<{ id: number }[]>`insert into products ${sql(v)} returning id`;
+  // A cover pasted / found on another site: keep our own copy, so it never breaks if that site changes or blocks us.
+  if (/^https?:\/\//.test(v.image_url)) await storeRemoteCover(saved, v.image_url).catch(e => console.error("storeRemoteCover", saved, (e as Error).message));
   done("/admin/inventory");
   redirect(listUrl(f, saved));
 }
@@ -590,6 +592,19 @@ export async function arriveBox(f: FormData) {
   redirect(`/admin/boxes?arrived=${id}`);
 }
 /** Find the cover and keep our own copy (served from /img/p/<id>), so it never depends on someone else's server. */
+async function storeRemoteCover(id: number, url: string) {
+  const { fetchImage } = await import("@/lib/invoice");
+  const img = await fetchImage(url);
+  if (!img) return;
+  let { buf, mime } = img;
+  try {
+    const sharp = (await import("sharp")).default;
+    buf = await sharp(buf).resize({ width: 800, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer(); mime = "image/jpeg";
+  } catch { /* keep the original */ }
+  await sql`insert into product_images (product_id, mime, data) values (${id}, ${mime}, ${buf})
+            on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
+  await sql`update products set image_url = ${`/img/p/${id}?v=${Date.now()}`}, cover_search = '' where id = ${id}`;
+}
 async function coverFor(p: { id: number; isbn: string; title: string; author: string }): Promise<string | null> {
   const { findCoverImage, webCoverImage } = await import("@/lib/invoice");
   // Book databases first; small-press / Slovenian books: the cover a web page shows (web search with sources).

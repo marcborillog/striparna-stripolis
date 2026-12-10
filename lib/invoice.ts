@@ -336,6 +336,8 @@ export async function webCoverImage(p: { isbn: string; title: string; author: st
   const img = await getImage(w.cover_url, 4000);
   return img ? { url: w.cover_url, ...img } : null;
 }
+/** Download a cover found on the web (to keep our own copy). */
+export async function fetchImage(url: string) { return url ? await getImage(url, 4000) : null; }
 export async function checkImage(url: string) { return url ? !!(await getImage(url, 4000)) : false; }
 
 /** Open Library search by title + author: ISBN, pages, cover of the matching book. */
