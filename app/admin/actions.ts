@@ -605,18 +605,7 @@ async function coverFor(p: { id: number; isbn: string; title: string; author: st
   return `/img/p/${p.id}?v=${Date.now()}`;
 }
 async function enrich(ids: number[]) {
-  const { aiDescribe } = await import("@/lib/invoice");
-  const ps = await sql<{ id: number; isbn: string; title: string; author: string; lang: string; description_en: string; image_url: string }[]>`
-    select id, isbn, title, author, lang, description_en, image_url from products where id = any(${ids})`;
-  await Promise.all(ps.map(async p => {
-    const [url, d] = await Promise.all([
-      p.image_url ? Promise.resolve(null) : coverFor(p),
-      p.description_en ? Promise.resolve(null) : aiDescribe(p).catch(() => null),
-    ]);
-    await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url || p.image_url ? "" : "none"},
-      description_sl = coalesce(${d?.sl ?? null}, description_sl), description_en = coalesce(${d?.en ?? null}, description_en),
-      updated_at = now() where id = ${p.id}`;
-  }));
+  for (const id of ids) { const p = await getProd(id); if (p) await enrichOne(p).catch(e => console.error("enrich", id, (e as Error).message)); }
   done("/admin/online", "/admin/inventory");
 }
 export async function payBox(f: FormData) {
@@ -731,22 +720,45 @@ export async function onlineApprove(id: number, ok: boolean) {
   await sql`update products set reviewed = ${ok}, updated_at = now() where id = ${id}`;
   refreshOnline();
 }
+type Prod = { id: number; isbn: string; title: string; author: string; lang: string; format: string; volume: number | null; description_en: string; image_url: string };
+const getProd = async (id: number) => (await sql<Prod[]>`select id, isbn, title, author, lang, coalesce(format, '') as format, volume, description_en, image_url from products where id = ${id}`)[0];
+/** Same lookup as "+ Add title" (catalogues, then the web with sources), for a product already in stock. */
+const lookupProd = (p: Prod) => lookupBook({ title: p.title, author: p.author, isbn: p.isbn, lang: p.lang === "sl" ? "sl" : "en", format: p.format, volume: p.volume ? String(p.volume) : "" });
+/** Keep our own copy of a cover found at a URL; returns our /img/p/<id> address. */
+async function storeCover(id: number, url: string): Promise<string | null> {
+  try {
+    const r = await fetch(url, { headers: { "user-agent": "StripolisShop/1.0 (comic shop)" }, redirect: "follow", signal: AbortSignal.timeout(15_000) });
+    let mime = (r.headers.get("content-type") || "").split(";")[0];
+    let buf = Buffer.from(await r.arrayBuffer());
+    if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(mime) || buf.length < 3000) return null;
+    try { const sharp = (await import("sharp")).default; buf = await sharp(buf).resize({ width: 800, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer(); mime = "image/jpeg"; } catch { /* keep */ }
+    await sql`insert into product_images (product_id, mime, data) values (${id}, ${mime}, ${buf})
+              on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
+    return `/img/p/${id}?v=${Date.now()}`;
+  } catch { return null; }
+}
+/** Cover: the quick ISBN sources first, then the full lookup (web pages with sources). */
+async function coverForProd(p: Prod, found?: AiFillResult): Promise<string | null> {
+  const quick = await coverFor(p);
+  if (quick) return quick;
+  const r = found ?? await lookupProd(p);
+  return r.image_url ? storeCover(p.id, r.image_url) : null;
+}
 export async function onlineCover(id: number): Promise<boolean> {
   await guard();
-  const [p] = await sql<{ isbn: string; title: string; author: string }[]>`select isbn, title, author from products where id = ${id}`;
-  const url = p ? await coverFor({ ...p, id }) : null;
+  const p = await getProd(id);
+  const url = p ? await coverForProd(p) : null;
   await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url ? "" : "none"}, updated_at = now() where id = ${id}`;
   refreshOnline();
   return !!url;
 }
 export async function onlineDescribe(id: number): Promise<boolean> {
   await guard();
-  const [p] = await sql<{ title: string; author: string; isbn: string; lang: string }[]>`select title, author, isbn, lang from products where id = ${id}`;
-  const { aiDescribe } = await import("@/lib/invoice");
-  const d = p ? await aiDescribe(p).catch(() => null) : null;
-  if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, updated_at = now() where id = ${id}`;
+  const p = await getProd(id);
+  const r = p ? await lookupProd(p) : null;
+  if (r?.description_en && r.description_sl) await sql`update products set description_sl = ${r.description_sl}, description_en = ${r.description_en}, updated_at = now() where id = ${id}`;
   refreshOnline();
-  return !!d;
+  return !!r?.description_en;
 }
 export async function onlineSave(id: number, v: { author: string; description_sl: string; description_en: string; image_url: string }) {
   await guard();
@@ -766,19 +778,21 @@ export async function onlinePhoto(id: number, dataUrl: string) {
 /** Cover + description for one comic, only the parts it is missing. Used by "for all" in Online stock. */
 export async function onlineEnrich(id: number) {
   await guard();
-  const [p] = await sql<{ id: number; isbn: string; title: string; author: string; lang: string; description_en: string; image_url: string; cover_search: string }[]>`
-    select id, isbn, title, author, lang, description_en, image_url, cover_search from products where id = ${id}`;
-  if (!p) return;
-  const { aiDescribe } = await import("@/lib/invoice");
-  const [url, d] = await Promise.all([
-    p.image_url ? Promise.resolve(null) : coverFor(p),
-    p.description_en ? Promise.resolve(null) : aiDescribe(p).catch(() => null),
-  ]);
+  const p = await getProd(id);
+  if (p) await enrichOne(p);
+  refreshOnline();
+}
+/** Missing cover and/or description for one product, with the same lookup as "+ Add title". */
+async function enrichOne(p: Prod) {
+  const needCover = !p.image_url, needDesc = !p.description_en;
+  if (!needCover && !needDesc) return;
+  const quick = needCover ? await coverFor(p) : null;
+  const r = needDesc || (needCover && !quick) ? await lookupProd(p) : null;
+  const url = quick || (needCover && r?.image_url ? await storeCover(p.id, r.image_url) : null);
   await sql`update products set image_url = coalesce(${url}, image_url),
       cover_search = case when ${!!url} or image_url <> '' then '' else 'none' end,
-      description_sl = coalesce(${d?.sl ?? null}, description_sl), description_en = coalesce(${d?.en ?? null}, description_en),
-      updated_at = now() where id = ${id}`;
-  refreshOnline();
+      description_sl = coalesce(${needDesc ? r?.description_sl ?? null : null}, description_sl), description_en = coalesce(${needDesc ? r?.description_en ?? null : null}, description_en),
+      updated_at = now() where id = ${p.id}`;
 }
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
@@ -786,6 +800,10 @@ export type AiFillResult = { isbn_src?: "check"; ai_detail?: string; price?: str
 const FORMAT_TEXT: Record<string, string> = { volume: "single volume of a series", complete: "complete / collected / omnibus edition (the whole story in one book)", boxset: "box set / slipcase", issue: "single issue (floppy comic)" };
 export async function aiFill(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string }): Promise<AiFillResult> {
   await guard();
+  return lookupBook(input);
+}
+/** Everything about a book from sources: used by "+ Add title" and by the Online stock / box buttons (same rules everywhere). */
+async function lookupBook(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string }): Promise<AiFillResult> {
   const { googleBook, olBook, olEdition, findCover, aiDescribe, aiKeyProblem, pagesForIsbn, aiPrice, webBook, checkImage } = await import("@/lib/invoice");
   // RULE: every value comes from a source (our invoices, Open Library, Google Books, or web pages the search cites). Nothing is invented:
   // when no source has it, the field stays empty.
