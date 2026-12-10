@@ -587,13 +587,27 @@ export async function arriveBox(f: FormData) {
   done("/admin/boxes", "/admin", "/admin/inventory", "/admin/till");
   redirect(`/admin/boxes?arrived=${id}`);
 }
+/** Find the cover and keep our own copy (served from /img/p/<id>), so it never depends on someone else's server. */
+async function coverFor(p: { id: number; isbn: string; title: string; author: string }): Promise<string | null> {
+  const { findCoverImage } = await import("@/lib/invoice");
+  const img = await findCoverImage(p).catch(() => null);
+  if (!img) return null;
+  let { buf, mime } = img;
+  try {
+    const sharp = (await import("sharp")).default;
+    buf = await sharp(buf).resize({ width: 800, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer(); mime = "image/jpeg";
+  } catch { /* keep the original */ }
+  await sql`insert into product_images (product_id, mime, data) values (${p.id}, ${mime}, ${buf})
+            on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
+  return `/img/p/${p.id}?v=${Date.now()}`;
+}
 async function enrich(ids: number[]) {
-  const { findCover, aiDescribe } = await import("@/lib/invoice");
+  const { aiDescribe } = await import("@/lib/invoice");
   const ps = await sql<{ id: number; isbn: string; title: string; author: string; lang: string; description_en: string; image_url: string }[]>`
     select id, isbn, title, author, lang, description_en, image_url from products where id = any(${ids})`;
   await Promise.all(ps.map(async p => {
     const [url, d] = await Promise.all([
-      p.image_url ? Promise.resolve(null) : findCover(p).catch(() => null),
+      p.image_url ? Promise.resolve(null) : coverFor(p),
       p.description_en ? Promise.resolve(null) : aiDescribe(p).catch(() => null),
     ]);
     await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url || p.image_url ? "" : "none"},
@@ -677,8 +691,7 @@ export async function findCoverFor(f: FormData) {
   await guard();
   const id = n(f, "id");
   const [p] = await sql<{ isbn: string; title: string; author: string }[]>`select isbn, title, author from products where id = ${id}`;
-  const { findCover } = await import("@/lib/invoice");
-  const url = p ? await findCover(p) : null;
+  const url = p ? await coverFor({ ...p, id }) : null;
   // Remember a failed search, so the button turns into "no cover online, take a photo".
   await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url ? "" : "none"}, updated_at = now() where id = ${id}`;
   done("/admin/online");
@@ -718,8 +731,7 @@ export async function onlineApprove(id: number, ok: boolean) {
 export async function onlineCover(id: number): Promise<boolean> {
   await guard();
   const [p] = await sql<{ isbn: string; title: string; author: string }[]>`select isbn, title, author from products where id = ${id}`;
-  const { findCover } = await import("@/lib/invoice");
-  const url = p ? await findCover(p) : null;
+  const url = p ? await coverFor({ ...p, id }) : null;
   await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url ? "" : "none"}, updated_at = now() where id = ${id}`;
   refreshOnline();
   return !!url;
@@ -754,13 +766,13 @@ export async function onlineEnrich(id: number) {
   const [p] = await sql<{ id: number; isbn: string; title: string; author: string; lang: string; description_en: string; image_url: string; cover_search: string }[]>`
     select id, isbn, title, author, lang, description_en, image_url, cover_search from products where id = ${id}`;
   if (!p) return;
-  const { findCover, aiDescribe } = await import("@/lib/invoice");
+  const { aiDescribe } = await import("@/lib/invoice");
   const [url, d] = await Promise.all([
-    p.image_url || p.cover_search === "none" ? Promise.resolve(null) : findCover(p).catch(() => null),
+    p.image_url ? Promise.resolve(null) : coverFor(p),
     p.description_en ? Promise.resolve(null) : aiDescribe(p).catch(() => null),
   ]);
   await sql`update products set image_url = coalesce(${url}, image_url),
-      cover_search = case when ${!!url} or image_url <> '' then '' when ${!p.image_url && p.cover_search !== "none"} then 'none' else cover_search end,
+      cover_search = case when ${!!url} or image_url <> '' then '' else 'none' end,
       description_sl = coalesce(${d?.sl ?? null}, description_sl), description_en = coalesce(${d?.en ?? null}, description_en),
       author = case when author = '' then ${d?.author ?? ""} else author end, updated_at = now() where id = ${id}`;
   refreshOnline();

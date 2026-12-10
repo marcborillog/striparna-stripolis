@@ -2,7 +2,7 @@ import Link from "next/link";
 import { sql } from "@/lib/db";
 import { adict } from "@/lib/admin-i18n";
 import { euro } from "@/lib/format";
-import type { Product, Supplier } from "@/lib/types";
+import type { Product } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { Cover } from "@/components/Cover";
 import { mergeProducts, toggleProduct } from "../actions";
@@ -15,12 +15,11 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   const a = adict(lang).inv;
   const { q = "", show = "" } = await searchParams;
   const like = `%${q.trim()}%`;
-  const [products, suppliers] = await Promise.all([
+  const [products] = await Promise.all([
     sql<Product[]>`select * from products
       where (${q.trim()} = '' or author ilike ${like} or title ilike ${like})
       ${show === "low" ? sql`and stock < min_stock` : show === "in" ? sql`and stock > 0` : sql``}
       order by (stock < min_stock) desc, author, title`,
-    sql<Supplier[]>`select * from suppliers order by name`,
   ]);
   // Same comic entered twice? Same ISBN, or the same title with the same volume number.
   const dups: [Product, Product][] = [];
@@ -31,7 +30,6 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
     }
   }
   const back = new URLSearchParams({ ...(q.trim() ? { q: q.trim() } : {}), ...(show ? { show } : {}) }).toString();
-  const supName = (id: number | null) => suppliers.find(s => s.id === id)?.name || a.none;
   return (
     <AdminShell active="inventory">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
@@ -63,7 +61,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
       )}
       <div style={{ overflowX: "auto" }}>
         <table className="tbl stack">
-          <thead><tr><th></th><th>{a.title_}</th><th className="num">{a.price}</th><th>{a.stock}</th><th>{a.supplier}</th><th>{a.online}</th><th></th></tr></thead>
+          <thead><tr><th></th><th>{a.title_}</th><th className="num">{a.price}</th><th>{a.stock}</th><th>{a.online}</th><th></th></tr></thead>
           <tbody>
             {products.map(p => (
               <tr key={p.id} id={`p${p.id}`}>
@@ -74,7 +72,6 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
                   <b className={p.stock < p.min_stock ? "out" : ""} style={{ fontVariantNumeric: "tabular-nums" }}>{p.stock}</b>
                   {p.on_order > 0 && <span className="tag" style={{ marginLeft: 8 }}>+{p.on_order} {a.onOrder}</span>}
                 </td>
-                <td className="small">{supName(p.supplier_id)}</td>
                 <td>
                   <form action={toggleProduct}>
                     <input type="hidden" name="id" value={p.id} /><input type="hidden" name="field" value="online" /><input type="hidden" name="back" value={`/admin/inventory${back ? `?${back}` : ""}`} />

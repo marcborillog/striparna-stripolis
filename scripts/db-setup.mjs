@@ -167,7 +167,7 @@ async function linkCovers() {
 // Covers still hotlinked from the old Ecwid shop (cloudfront) are copied into product_images, so they
 // keep working once that shop closes. Runs every build; does nothing once none are left. Never fails the build.
 async function selfHostCovers() {
-  const rows = await sql`select id, image_url from products where image_url like '%cloudfront.net%'`;
+  const rows = await sql`select id, image_url from products where image_url like 'http%'`;
   if (!rows.length) return;
   let sharp = null;
   try { sharp = (await import("sharp")).default; } catch {}
@@ -188,7 +188,7 @@ async function selfHostCovers() {
       ok++;
     } catch {}
   }
-  console.log(`Self-hosted ${ok} of ${rows.length} old-shop covers.`);
+  console.log(`Self-hosted ${ok} of ${rows.length} hotlinked covers.`);
 }
 
 // ISBNs for online comics that have none, from Open Library, only when title, writer and the volume number

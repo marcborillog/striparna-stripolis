@@ -102,14 +102,15 @@ export async function aiReview(payload: unknown, lang: "sl" | "en"): Promise<str
 export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string }): Promise<{ sl: string; en: string; author: string } | null> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return null;
+  const facts = await bookFacts(p).catch(() => null);
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: process.env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0.6, response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: "You write the short web description for a comic in Striparna Stripolis, an independent comic shop in Ljubljana. Voice: the shop team, warm, knowledgeable, concrete, no hype words, no 'picked by' anyone. 2–3 sentences, max 320 characters each: what it is about and why it is worth reading. Only state facts you are sure about; if unsure about the book, describe it carefully in general terms. Reply JSON {\"sl\": Slovenian text, \"en\": English text, \"author\": the writer and artist as \"Writer, Artist\" if you are sure, else \"\"}." },
-        { role: "user", content: JSON.stringify(p) },
+        { role: "system", content: "You write the short web description for a comic in Striparna Stripolis, an independent comic shop in Ljubljana. Voice: the shop team, warm, knowledgeable, concrete, no hype words, no 'picked by' anyone. 2–3 sentences, max 320 characters each: what it is about and why it is worth reading. Base it on the facts field (publisher's synopsis etc.) when given, rewritten in your own words, never copied. Only state facts you are sure about; if unsure about the book, describe it carefully in general terms. Reply JSON {\"sl\": Slovenian text, \"en\": English text, \"author\": the writer and artist as \"Writer, Artist\" if you are sure, else \"\"}." },
+        { role: "user", content: JSON.stringify({ ...p, facts }) },
       ],
     }),
   });
@@ -118,25 +119,88 @@ export async function aiDescribe(p: { title: string; author: string; isbn: strin
   return j.sl && j.en ? { sl: String(j.sl), en: String(j.en), author: String(j.author || "").slice(0, 200) } : null;
 }
 
-/** A cover from Open Library: by ISBN first, otherwise by title + author. */
-export async function findCover(p: { isbn: string; title: string; author: string }): Promise<string | null> {
-  const ok = async (url: string) => {
-    try { const r = await fetch(`${url}?default=false`, { method: "HEAD", redirect: "follow" }); return r.ok; } catch { return false; }
+const UA = { "user-agent": "StripolisShop/1.0 (comic shop)" };
+const isbn10 = (i13: string) => {
+  if (/^\d{9}[\dX]$/i.test(i13)) return i13.toUpperCase();
+  if (!/^978\d{10}$/.test(i13)) return "";
+  const b = i13.slice(3, 12);
+  const c = (11 - ([...b].reduce((s, d, k) => s + Number(d) * (10 - k), 0) % 11)) % 11;
+  return b + (c === 10 ? "X" : String(c));
+};
+/** A real picture (not Amazon's 43-byte GIF, a 1×1 placeholder or an error page)? Returns the bytes. */
+async function getImage(url: string, min = 6000): Promise<{ buf: Buffer; mime: string } | null> {
+  try {
+    const r = await fetch(url, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(10_000) });
+    const mime = (r.headers.get("content-type") || "").split(";")[0];
+    if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(mime)) return null;
+    const buf = Buffer.from(await r.arrayBuffer());
+    return buf.length >= min ? { buf, mime } : null;
+  } catch { return null; }
+}
+const words = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w.length > 2 && !["the", "and", "vol", "volume"].includes(w));
+/** A search hit counts only if it shares the title's words and the writer's surname. */
+const sameBook = (want: { title: string; author: string }, title = "", authors: string[] = []) => {
+  const a = words(want.title.replace(/\(.*?\)/g, "")), b = new Set(words(title));
+  if (!a.length || a.filter(w => b.has(w)).length < Math.ceil(a.length * 0.7)) return false;
+  const surname = words(want.author.split(",")[0]).pop();
+  return !surname || authors.some(x => words(x).includes(surname));
+};
+type GBook = { id: string; volumeInfo: { title?: string; authors?: string[]; description?: string; pageCount?: number; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: Record<string, string> } };
+/** Google Books: by ISBN, or by title + author. Works without a key; GOOGLE_BOOKS_KEY raises the quota. */
+export async function googleBook(p: { isbn: string; title: string; author: string }): Promise<GBook | null> {
+  const key = process.env.GOOGLE_BOOKS_KEY ? `&key=${process.env.GOOGLE_BOOKS_KEY}` : "";
+  const ask = async (q: string) => {
+    try {
+      const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5${key}`, { headers: UA });
+      if (!r.ok) return [];
+      return ((await r.json()).items || []) as GBook[];
+    } catch { return []; }
   };
   if (/^\d{10,13}$/.test(p.isbn)) {
-    const url = `https://covers.openlibrary.org/b/isbn/${p.isbn}-L.jpg`;
-    if (await ok(url)) return url;
+    const hit = (await ask(`isbn:${p.isbn}`))[0];
+    if (hit) return hit;
   }
+  const title = p.title.replace(/\(.*?\)/g, "").trim().slice(0, 120);
+  const writer = p.author.split(",")[0].trim();
+  const items = await ask(`intitle:${title}${writer ? ` inauthor:${writer}` : ""}`);
+  return items.find(b => sameBook(p, b.volumeInfo.title, b.volumeInfo.authors)) || null;
+}
+const gCover = (b: GBook | null) => {
+  if (!b?.volumeInfo.imageLinks) return null;
+  return `https://books.google.com/books/content?id=${b.id}&printsec=frontcover&img=1&zoom=1`;
+};
+
+/** The cover, trying several sources in order; only a real image counts. Returns the URL it came from and the bytes. */
+export async function findCoverImage(p: { isbn: string; title: string; author: string }): Promise<{ url: string; buf: Buffer; mime: string } | null> {
+  const isbn = p.isbn.replace(/[^0-9X]/gi, "");
+  const tries: string[] = [];
+  if (/^\d{9}[\dX]$|^\d{13}$/i.test(isbn)) {
+    const i10 = isbn10(isbn);
+    tries.push(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`);
+    if (i10) tries.push(`https://images-na.ssl-images-amazon.com/images/P/${i10}.01._SCRMZZZZZZZ_.jpg`, `https://images-na.ssl-images-amazon.com/images/P/${i10}.01._SCLZZZZZZZ_.jpg`);
+    if (isbn.length === 13) tries.push(`https://pictures.abebooks.com/isbn/${isbn}-us-300.jpg`);
+  }
+  for (const url of tries) { const img = await getImage(url); if (img) return { url, ...img }; }
+  const g = gCover(await googleBook({ ...p, isbn }));
+  if (g) { const img = await getImage(g, 3000); if (img) return { url: g, ...img }; }
   try {
-    const q = new URLSearchParams({ title: p.title.replace(/[,:].*$/, "").slice(0, 120), limit: "5", fields: "cover_i,title,author_name" });
+    const q = new URLSearchParams({ title: p.title.replace(/[,:(].*$/, "").trim().slice(0, 120), limit: "10", fields: "cover_i,title,author_name" });
     const writer = p.author.split(",")[0].trim();
     if (writer) q.set("author", writer);
-    const r = await fetch(`https://openlibrary.org/search.json?${q}`, { headers: { "user-agent": "StripolisShop/1.0" } });
+    const r = await fetch(`https://openlibrary.org/search.json?${q}`, { headers: UA });
     if (r.ok) {
-      const j = await r.json();
-      const hit = (j.docs || []).find((d: { cover_i?: number }) => d.cover_i);
-      if (hit) return `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg`;
+      const hit = ((await r.json()).docs || []).find((d: { cover_i?: number; title?: string; author_name?: string[] }) => d.cover_i && sameBook(p, d.title, d.author_name));
+      if (hit) { const url = `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg`; const img = await getImage(url); if (img) return { url, ...img }; }
     }
   } catch { /* offline */ }
   return null;
+}
+export async function findCover(p: { isbn: string; title: string; author: string }) { return (await findCoverImage(p))?.url ?? null; }
+
+/** Facts about the book for the AI description: publisher, year, pages, synopsis. */
+export async function bookFacts(p: { isbn: string; title: string; author: string }) {
+  const g = await googleBook(p);
+  const v = g?.volumeInfo as (GBook["volumeInfo"] & { publisher?: string; publishedDate?: string }) | undefined;
+  if (!v) return null;
+  return { title: v.title, authors: v.authors, publisher: v.publisher, year: v.publishedDate?.slice(0, 4), pages: v.pageCount, synopsis: v.description?.replace(/<[^>]+>/g, " ").slice(0, 1500) };
 }

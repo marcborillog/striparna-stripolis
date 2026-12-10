@@ -51,7 +51,7 @@ export default async function Online({ searchParams }: { searchParams: Promise<{
       <nav className="tabs">
         {Object.entries(t.filters).map(([k, label]) => <Link key={k} href={`/admin/online?f=${k}`} aria-current={f === k ? "page" : undefined}>{label}</Link>)}
       </nav>
-      {f === "todo" && <BulkEnrich ids={products.filter(p => !p.description_en || (!p.image_url && p.cover_search !== "none")).map(p => p.id)} label={t.bulk} doing={t.bulkDoing} doneLabel={t.bulkDone} />}
+      {f === "todo" && <BulkEnrich ids={products.filter(p => !p.description_en || !p.image_url).map(p => p.id)} label={t.bulk} doing={t.bulkDoing} doneLabel={t.bulkDone} />}
       {products.length === 0 && <p className="box muted">{t.none}</p>}
       <div className="online-list">
         {products.map(p => (
