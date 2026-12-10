@@ -614,7 +614,7 @@ async function enrich(ids: number[]) {
     ]);
     await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url || p.image_url ? "" : "none"},
       description_sl = coalesce(${d?.sl ?? null}, description_sl), description_en = coalesce(${d?.en ?? null}, description_en),
-      author = case when author = '' then ${d?.author ?? ""} else author end, updated_at = now() where id = ${p.id}`;
+      updated_at = now() where id = ${p.id}`;
   }));
   done("/admin/online", "/admin/inventory");
 }
@@ -705,7 +705,7 @@ export async function describeWithAI(f: FormData) {
   const [p] = await sql<{ title: string; author: string; isbn: string; lang: string }[]>`select title, author, isbn, lang from products where id = ${id}`;
   const { aiDescribe } = await import("@/lib/invoice");
   const d = p ? await aiDescribe(p).catch(() => null) : null;
-  if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, author = case when author = '' then ${d.author} else author end, updated_at = now() where id = ${id}`;
+  if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, updated_at = now() where id = ${id}`;
   done("/admin/online");
   back(f, d ? "ai" : "noai");
 }
@@ -743,7 +743,7 @@ export async function onlineDescribe(id: number): Promise<boolean> {
   const [p] = await sql<{ title: string; author: string; isbn: string; lang: string }[]>`select title, author, isbn, lang from products where id = ${id}`;
   const { aiDescribe } = await import("@/lib/invoice");
   const d = p ? await aiDescribe(p).catch(() => null) : null;
-  if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, author = case when author = '' then ${d.author} else author end, updated_at = now() where id = ${id}`;
+  if (d) await sql`update products set description_sl = ${d.sl}, description_en = ${d.en}, updated_at = now() where id = ${id}`;
   refreshOnline();
   return !!d;
 }
@@ -776,46 +776,53 @@ export async function onlineEnrich(id: number) {
   await sql`update products set image_url = coalesce(${url}, image_url),
       cover_search = case when ${!!url} or image_url <> '' then '' else 'none' end,
       description_sl = coalesce(${d?.sl ?? null}, description_sl), description_en = coalesce(${d?.en ?? null}, description_en),
-      author = case when author = '' then ${d?.author ?? ""} else author end, updated_at = now() where id = ${id}`;
+      updated_at = now() where id = ${id}`;
   refreshOnline();
 }
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
-export type AiFillResult = { isbn_src?: "check"; ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "estimate"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
+export type AiFillResult = { isbn_src?: "check"; ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "web"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty" | "nofacts"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
 const FORMAT_TEXT: Record<string, string> = { volume: "single volume of a series", complete: "complete / collected / omnibus edition (the whole story in one book)", boxset: "box set / slipcase", issue: "single issue (floppy comic)" };
 export async function aiFill(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string }): Promise<AiFillResult> {
   await guard();
-  const { googleBook, olBook, olEdition, findCover, aiDescribe, isbnExists, aiKeyProblem, pagesForIsbn, aiPrice } = await import("@/lib/invoice");
+  const { googleBook, olBook, olEdition, findCover, aiDescribe, aiKeyProblem, pagesForIsbn, aiPrice, webBook, checkImage } = await import("@/lib/invoice");
+  // RULE: every value comes from a source (our invoices, Open Library, Google Books, or web pages the search cites). Nothing is invented:
+  // when no source has it, the field stays empty.
   const typed = input.isbn.replace(/[^0-9X]/gi, "");
   if (!input.title.trim() && !typed) return { error: "title-or-isbn" };
   const fmt = input.format || "";
   const vol = Number(input.volume) || 0;
-  const edition = [FORMAT_TEXT[fmt], vol ? `volume ${vol}` : "", "current English edition in print"].filter(Boolean).join(", ");
-  // 1. Book data: Google Books and Open Library at the same time.
+  const edition = [FORMAT_TEXT[fmt], vol ? `volume ${vol}` : ""].filter(Boolean).join(", ");
+  // 1. Book catalogues: Google Books and Open Library (which edition fits the format) at the same time.
   const [g, ol, oe] = await Promise.all([
     googleBook({ isbn: typed, title: input.title + (vol ? ` ${vol}` : ""), author: input.author }).catch(() => null),
     input.title.trim() ? olBook({ title: input.title, author: input.author }) : Promise.resolve(null),
     !typed && input.title.trim() ? olEdition({ title: input.title, author: input.author, lang: input.lang, format: fmt, volume: vol }) : Promise.resolve(null),
   ]);
-  const v = g?.volumeInfo;
+  const v = g?.volumeInfo as (NonNullable<typeof g>["volumeInfo"] & { publisher?: string; publishedDate?: string }) | undefined;
   const gIsbn = v?.industryIdentifiers?.find(x => x.type === "ISBN_13")?.identifier || v?.industryIdentifiers?.find(x => x.type === "ISBN_10")?.identifier || "";
-  const title = input.title.trim() || v?.title || ol?.title || "";
+  let isbn = typed || oe?.isbn || gIsbn;
+  const edText = oe ? `${edition ? `${edition}; ` : ""}${oe.publisher} ${oe.year || ""}${oe.pages ? `, ${oe.pages} pages` : ""}` : edition;
+  // 2. The web (pages the search cites): for books the catalogues don't know (Slovenian comics…) and for the synopsis.
+  const gFacts = v?.description ? { title: v.title, authors: v.authors, publisher: v.publisher, year: v.publishedDate?.slice(0, 4), pages: v.pageCount, synopsis: v.description.replace(/<[^>]+>/g, " ").slice(0, 1500), sources: ["books.google.com"] } : null;
+  const w = gFacts && isbn ? null : await webBook({ title: input.title.trim() || v?.title || "", author: input.author, isbn, edition: edText });
+  const title = input.title.trim() || v?.title || ol?.title || w?.title || "";
   if (!title) return { error: "not-found" };
-  let author = input.author.trim() || (v?.authors || ol?.authors || []).join(", ");
-  // 2. The AI writes the description and names the edition's ISBN (checked against Open Library below).
+  const author = input.author.trim() || (v?.authors || ol?.authors || w?.authors || []).join(", ");
+  let isbn_src: AiFillResult["isbn_src"] = typed ? undefined : "check";
+  if (!isbn && w?.isbn) isbn = w.isbn;
+  if (!isbn) isbn_src = undefined;
+  // 3. Description: written only from the sourced facts. No facts → no description.
   let aiErr = "";
-  // The edition Open Library says fits the format (e.g. the 576-page collected one), told to the AI so description and price match it.
-  const edText = oe ? `${edition}; this edition: ${oe.publisher} ${oe.year || ""}, ${oe.pages ? `${oe.pages} pages, ` : ""}ISBN ${oe.isbn}` : edition;
-  const d = await aiDescribe({ title, author, isbn: typed || oe?.isbn || gIsbn, lang: input.lang, edition: edText }).catch((e: Error) => { aiErr = e.message; return null; });
-  author = author || d?.author || "";
-  // 3. Which edition: typed ISBN > Google's > the AI's (only if it exists) > Open Library's first match (often an old edition).
-  let isbn = typed, isbn_src: AiFillResult["isbn_src"] = typed ? undefined : "check";
-  if (!isbn) isbn = oe?.isbn || gIsbn || (d?.isbn && (await isbnExists(d.isbn)) ? d.isbn : "") || (fmt === "issue" || !fmt ? ol?.isbn || "" : "");
-  // 4. Cover and pages of that exact edition, price.
+  const facts = gFacts || (w?.synopsis ? { title: w.title, authors: w.authors, publisher: w.publisher, year: w.year, pages: w.pages, synopsis: w.synopsis, sources: w.sources } : null);
+  const d = facts ? await aiDescribe({ title, author, isbn, lang: input.lang, facts }).catch((e: Error) => { aiErr = e.message; return null; }) : null;
+  // 4. Cover and pages of that exact edition.
   const p = { title, author, isbn };
-  const [cover, edPages] = await Promise.all([findCover(p).catch(() => null), oe?.isbn === isbn && oe.pages ? Promise.resolve(oe.pages) : isbn ? pagesForIsbn(isbn) : Promise.resolve(0)]);
-  let pages = edPages || v?.pageCount || 0;
-  if (pages && pages < 40 && fmt !== "issue") pages = 0; // a book with under 40 pages is a single issue: wrong edition
+  const [found, edPages] = await Promise.all([findCover(p).catch(() => null), oe?.isbn === isbn && oe.pages ? Promise.resolve(oe.pages) : isbn ? pagesForIsbn(isbn) : Promise.resolve(0)]);
+  const cover = found || (w?.cover_url && (await checkImage(w.cover_url)) ? w.cover_url : null);
+  let pages = edPages || v?.pageCount || (w && (!isbn || w.isbn === isbn) ? w.pages : 0) || 0;
+  if (pages && pages < 40 && fmt !== "issue") pages = 0; // under 40 pages is a single issue: wrong edition
+  // 5. Price: our Pinceel invoice for this ISBN > Google's list price > a list price a web source gives. Never estimated.
   let price: string | undefined, price_src: AiFillResult["price_src"];
   if (isbn) {
     const [hit] = await sql<{ sp: number }[]>`select (l->>'sp_cents')::int as sp from boxes, jsonb_array_elements(lines) l
@@ -824,15 +831,15 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   }
   const lp = g?.saleInfo?.listPrice?.amount || g?.saleInfo?.retailPrice?.amount;
   if (!price && lp) { price = lp.toFixed(2); price_src = "list"; }
-  if (!price && d) { const x = await aiPrice({ title, author, isbn, edition: edText }); if (x) { price = x.toFixed(2); price_src = "estimate"; } }
-  if (!price && d?.price) { price = d.price.toFixed(2); price_src = "estimate"; }
+  if (!price && w?.price && (!isbn || !w.isbn || w.isbn === isbn)) { price = w.price.toFixed(2); price_src = "web"; }
+  if (!price && isbn) { const x = await aiPrice({ title, author, isbn, edition: edText }); if (x) { price = x.toFixed(2); price_src = "web"; } }
   const res: AiFillResult = {
-    ai: d ? "" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "empty",
+    ai: d ? "" : !facts ? "nofacts" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "nofacts",
     ai_detail: aiErr.replace(/^openai:/, "OpenAI ").replace(/:/g, " ").slice(0, 200),
     price, price_src, isbn_src,
     title, author, isbn: isbn || undefined, pages: pages || undefined,
     image_url: cover || undefined, description_sl: d?.sl, description_en: d?.en,
   };
-  console.log("aiFill", JSON.stringify({ title, fmt, vol, edition: oe ? `${oe.publisher} ${oe.year} ${oe.pages}p` : "", google: !!g, ol: !!ol, ai: !!d, cover: !!cover, isbn, pages, price, price_src }));
+  console.log("aiFill", JSON.stringify({ title, fmt, vol, edition: oe ? `${oe.publisher} ${oe.year} ${oe.pages}p` : "", google: !!g, ol: !!ol, web: w ? w.sources.length : 0, desc: !!d, cover: !!cover, isbn, pages, price, price_src }));
   return res;
 }

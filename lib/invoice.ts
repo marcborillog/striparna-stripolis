@@ -55,7 +55,7 @@ export async function parseWithAI(text: string): Promise<Invoice | null> {
       temperature: 0,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: "You read comic-book supplier invoices. Reply with JSON only: {supplier, doc_no, date (YYYY-MM-DD), due (YYYY-MM-DD or null), lines:[{isbn, title, qty, sp_eur (retail price incl. VAT per copy), disc_pct, net_eur (line total we pay)}], transport_eur, total_eur}. Use 0 when a number is missing." },
+        { role: "system", content: "You read comic-book supplier invoices. Reply with JSON only: {supplier, doc_no, date (YYYY-MM-DD), due (YYYY-MM-DD or null), lines:[{isbn, title, qty, sp_eur (retail price incl. VAT per copy), disc_pct, net_eur (line total we pay)}], transport_eur, total_eur}. Copy only what is printed on the invoice, never guess or complete anything; use 0 or \"\" when a value is missing." },
         { role: "user", content: text.slice(0, 30000) },
       ],
     }),
@@ -99,10 +99,13 @@ export async function aiReview(payload: unknown, lang: "sl" | "en"): Promise<str
 }
 
 /** Short shop descriptions in the team's voice, SL + EN. */
-export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string; edition?: string }): Promise<{ sl: string; en: string; author: string; isbn: string; pages: number; price: number } | null> {
+export type BookFacts = { title?: string; authors?: string[]; publisher?: string; year?: string; pages?: number; synopsis?: string; sources?: string[] };
+/** Web description in SL + EN, written ONLY from facts found in reliable sources (never invented). null when there are no facts. */
+export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string; edition?: string; facts?: BookFacts | null }): Promise<{ sl: string; en: string } | null> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return null;
-  const facts = await bookFacts(p).catch(() => null);
+  const facts = p.facts !== undefined ? p.facts : await bookFacts(p).catch(() => null);
+  if (!facts?.synopsis || facts.synopsis.length < 60) { console.log("aiDescribe: no sourced facts, no description", p.title); return null; }
   // Try the configured model, then current small models, in case one isn't available to this key.
   const models = [...new Set([process.env.OPENAI_MODEL, "gpt-4o-mini", "gpt-4.1-mini", "gpt-5-mini"].filter(Boolean) as string[])];
   let res: Response | null = null;
@@ -115,8 +118,8 @@ export async function aiDescribe(p: { title: string; author: string; isbn: strin
       body: JSON.stringify({
         model, response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: "You write the short web description for a comic in Striparna Stripolis, an independent comic shop in Ljubljana. Voice: the shop team, warm, knowledgeable, concrete, no hype words, no 'picked by' anyone. 2–3 sentences, max 320 characters each: what it is about and why it is worth reading. Base it on the facts field (publisher's synopsis etc.) when given, rewritten in your own words, never copied. Only state facts you are sure about; if unsure about the book, describe it carefully in general terms. Reply JSON {\"sl\": Slovenian text, \"en\": English text, \"author\": the writer and artist as \"Writer, Artist\" if you are sure, else \"\", \"isbn\": the ISBN-13 of the usual English (or given language) edition only if you are certain, else \"\", \"pages\": page count if you are certain, else 0, \"price\": the publisher's cover/list price of this edition as a plain number (e.g. 39.99); always give your best estimate from what similar editions cost, it will be checked by a person, \"currency\": \"USD\", \"EUR\" or \"GBP\"}." },
-          { role: "user", content: JSON.stringify({ ...p, facts }) },
+          { role: "system", content: "You write the short web description for a comic in Striparna Stripolis, an independent comic shop in Ljubljana. Voice: the shop team, warm, concrete, no hype words, no 'picked by' anyone. 2–3 sentences, max 320 characters each: what it is about and why it is worth reading. STRICT RULE: use ONLY the information in the facts field (taken from the publisher, libraries and shops); rewrite it in your own words, never copy. Never add plot, characters, dates, awards or anything else that is not in the facts, not even things you think you know. If the facts do not say what the book is about, reply {\"sl\": \"\", \"en\": \"\"}. Reply JSON {\"sl\": Slovenian text, \"en\": English text}." },
+          { role: "user", content: JSON.stringify({ title: p.title, author: p.author, isbn: p.isbn, facts }) },
         ],
       }),
     });
@@ -133,7 +136,7 @@ export async function aiDescribe(p: { title: string; author: string; isbn: strin
   }
   if (!res?.ok) throw new Error("openai:404:model_not_found");
   const j = JSON.parse((await res.json()).choices?.[0]?.message?.content || "{}");
-  return j.sl && j.en ? { sl: String(j.sl), en: String(j.en), author: String(j.author || "").slice(0, 200), isbn: String(j.isbn || "").replace(/[^0-9X]/gi, ""), pages: Number(j.pages) || 0, price: (() => { const x = Number(String(j.price ?? "").replace(",", ".").replace(/[^0-9.]/g, "")); return x > 0 && x < 500 ? x : 0; })() } : null;
+  return j.sl && j.en ? { sl: String(j.sl), en: String(j.en) } : null;
 }
 
 const UA = { "user-agent": "StripolisShop/1.0 (comic shop)" };
@@ -216,13 +219,61 @@ export async function findCoverImage(p: { isbn: string; title: string; author: s
 }
 export async function findCover(p: { isbn: string; title: string; author: string }) { return (await findCoverImage(p))?.url ?? null; }
 
-/** Facts about the book for the AI description: publisher, year, pages, synopsis. */
-export async function bookFacts(p: { isbn: string; title: string; author: string }) {
-  const g = await googleBook(p);
+/** Facts about the book for the AI description: publisher, year, pages, synopsis. Google Books, else a web search with sources. */
+export async function bookFacts(p: { isbn: string; title: string; author: string }): Promise<BookFacts | null> {
+  const g = await googleBook(p).catch(() => null);
   const v = g?.volumeInfo as (GBook["volumeInfo"] & { publisher?: string; publishedDate?: string }) | undefined;
-  if (!v) return null;
-  return { title: v.title, authors: v.authors, publisher: v.publisher, year: v.publishedDate?.slice(0, 4), pages: v.pageCount, synopsis: v.description?.replace(/<[^>]+>/g, " ").slice(0, 1500) };
+  if (v?.description) return { title: v.title, authors: v.authors, publisher: v.publisher, year: v.publishedDate?.slice(0, 4), pages: v.pageCount, synopsis: v.description.replace(/<[^>]+>/g, " ").slice(0, 1500), sources: ["books.google.com"] };
+  const w = await webBook(p);
+  return w ? { title: w.title, authors: w.authors, publisher: w.publisher, year: w.year, pages: w.pages, synopsis: w.synopsis, sources: w.sources } : null;
 }
+
+export type WebBook = { title: string; authors: string[]; publisher: string; year: string; isbn: string; pages: number; price: number; currency: string; cover_url: string; synopsis: string; sources: string[] };
+const isbnOk = (i: string) => {
+  if (/^97[89]\d{10}$/.test(i)) return [...i].reduce((t, d, k) => t + Number(d) * (k % 2 ? 3 : 1), 0) % 10 === 0;
+  if (/^\d{9}[\dX]$/i.test(i)) return [...i.toUpperCase()].reduce((t, d, k) => t + (d === "X" ? 10 : Number(d)) * (10 - k), 0) % 11 === 0;
+  return false;
+};
+/** Looks the book up on the web (OpenAI web search): publisher, ISBN, pages, list price, cover, synopsis — every value
+ *  must come from a page it cites. Works for books Open Library / Google don't have (e.g. Slovenian comics). null if nothing reliable. */
+export async function webBook(p: { title: string; author: string; isbn: string; edition?: string }): Promise<WebBook | null> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key || (!p.title.trim() && !p.isbn)) return null;
+  const book = [p.title && `"${p.title}"`, p.author && `by ${p.author}`, p.isbn && `ISBN ${p.isbn}`, p.edition && `(${p.edition})`].filter(Boolean).join(" ");
+  const q = `Search the web for this comic / graphic novel: ${book}. Use publisher pages, national library catalogues (e.g. COBISS for Slovenian books), and bookshops. Report ONLY what those pages state about exactly this book; never fill a field from memory or by guessing: leave it "" or 0 instead. `
+    + `Reply with ONLY a JSON object: {"found": true|false, "title": "", "authors": [""], "publisher": "", "year": "", "isbn": "ISBN-13 printed on a source", "pages": 0, "price": 0 (the publisher's full list / cover price, not a discounted one), "currency": "EUR|USD|GBP", "cover_url": "direct URL of the cover image (jpg/png/webp) from a source page, or \"\"", "synopsis": "what the book is about, as described by the sources (max 800 chars), or \"\"", "sources": ["URLs you used"]}. If you can't find this exact book, reply {"found": false}.`;
+  for (const [model, tool] of [[process.env.OPENAI_SEARCH_MODEL || "gpt-4.1-mini", "web_search"], ["gpt-4o-mini", "web_search_preview"]]) {
+    try {
+      const res = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(60_000), body: JSON.stringify({ model, tools: [{ type: tool }], input: q }),
+      });
+      if (!res.ok) { console.error("webBook: OpenAI", model, res.status, ((await res.json().catch(() => ({}))).error || {}).code || ""); continue; }
+      const j = await res.json();
+      type Part = { text?: string; annotations?: { type?: string; url?: string }[] };
+      const parts: Part[] = (j.output || []).flatMap((o: { content?: Part[] }) => o.content || []);
+      const txt = parts.map(c => c.text || "").join(" ");
+      const cited = parts.flatMap(c => (c.annotations || []).filter(a => a.url).map(a => String(a.url)));
+      const m = txt.match(/\{[\s\S]*\}/);
+      const b = m ? JSON.parse(m[0]) : {};
+      const sources = [...new Set([...(Array.isArray(b.sources) ? b.sources.map(String) : []), ...cited].filter(u => /^https?:\/\//.test(u)))].slice(0, 8);
+      if (!b.found || !sources.length) { console.log("webBook: not found", p.title, model); return null; }
+      const isbn = String(b.isbn || "").replace(/[^0-9X]/gi, "");
+      const price = Number(String(b.price ?? "").replace(",", ".").replace(/[^0-9.]/g, ""));
+      const out: WebBook = {
+        title: String(b.title || ""), authors: Array.isArray(b.authors) ? b.authors.map(String).filter(Boolean) : [], publisher: String(b.publisher || ""),
+        year: String(b.year || "").match(/\d{4}/)?.[0] || "", isbn: isbnOk(isbn) ? isbn : "", pages: Number(b.pages) > 0 && Number(b.pages) < 5000 ? Number(b.pages) : 0,
+        price: price > 0 && price < 500 ? Math.round(price * 100) / 100 : 0, currency: String(b.currency || ""),
+        cover_url: /^https?:\/\//.test(String(b.cover_url || "")) ? String(b.cover_url) : "", synopsis: String(b.synopsis || "").slice(0, 1200), sources,
+      };
+      console.log("webBook", JSON.stringify({ title: out.title, isbn: out.isbn, pages: out.pages, price: out.price, cover: !!out.cover_url, synopsis: out.synopsis.length, sources: sources.slice(0, 3) }));
+      return out;
+    } catch (e) { console.error("webBook", model, (e as Error).message); }
+  }
+  return null;
+}
+/** A cover image URL found on the web, if it really is a picture. */
+export async function checkImage(url: string) { return url ? !!(await getImage(url, 4000)) : false; }
 
 /** Open Library search by title + author: ISBN, pages, cover of the matching book. */
 export async function olBook(p: { title: string; author: string }) {
@@ -320,8 +371,7 @@ export async function pagesForIsbn(isbn: string) {
   } catch { return 0; }
 }
 
-/** The publisher's list price of this edition. First asks OpenAI's web-search model to look it up (publisher / retailer pages),
- *  then falls back to a plain estimate. A person checks it either way. 0 if neither answers. */
+/** The publisher's list price of this edition, looked up on the web (OpenAI web search). 0 when no source gives it: never estimated. */
 export async function aiPrice(p: { title: string; author: string; isbn: string; edition?: string }): Promise<number> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return 0;
@@ -353,18 +403,6 @@ export async function aiPrice(p: { title: string; author: string; isbn: string; 
       break;
     }
     if (found) return found;
-    // 2. No luck: an estimate from what this publisher charges for similar editions.
-    const j = JSON.parse(await ask({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-      response_format: { type: "json_schema", json_schema: { name: "price", strict: true, schema: {
-        type: "object", additionalProperties: false, required: ["price", "currency"],
-        properties: { price: { type: "number" }, currency: { type: "string", enum: ["USD", "EUR", "GBP"] } },
-      } } },
-      messages: [
-        { role: "system", content: "Give the publisher's cover/list price of this comic edition. If you don't know it exactly, give your best estimate from what this publisher charges for similar editions (page count, format, hardcover or not). Never 0." },
-        { role: "user", content: book },
-      ],
-    }) || "{}");
-    return num(j.price);
+    return 0; // never estimate: an empty price is better than an invented one
   } catch (e) { console.error("aiPrice", (e as Error).message); return 0; }
 }
