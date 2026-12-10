@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AiFill } from "@/components/AiFill";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
 import { adict } from "@/lib/admin-i18n";
@@ -31,6 +32,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
         <form action={saveProduct} className="frm box">
           {p.id && <input type="hidden" name="id" value={p.id} />}
           <input type="hidden" name="back" value={back} />
+          <AiFill lang={lang} />
           <div className="row">
             <label>{a.title_}<input className="ainput" name="title" defaultValue={p.title} required /></label>
             <label>{a.author}<input className="ainput" name="author" defaultValue={p.author} /></label>

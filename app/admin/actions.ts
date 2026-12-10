@@ -777,3 +777,22 @@ export async function onlineEnrich(id: number) {
       author = case when author = '' then ${d?.author ?? ""} else author end, updated_at = now() where id = ${id}`;
   refreshOnline();
 }
+
+/* ---------- "Add title": fill in what's missing with AI ---------- */
+export type AiFillResult = { title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
+export async function aiFill(input: { title: string; author: string; isbn: string; lang: string }): Promise<AiFillResult> {
+  await guard();
+  const { googleBook, findCover, aiDescribe } = await import("@/lib/invoice");
+  const isbn = input.isbn.replace(/[^0-9X]/gi, "");
+  if (!input.title.trim() && !isbn) return { error: "title-or-isbn" };
+  const g = await googleBook({ isbn, title: input.title, author: input.author }).catch(() => null);
+  const v = g?.volumeInfo;
+  const gIsbn = v?.industryIdentifiers?.find(x => x.type === "ISBN_13")?.identifier || v?.industryIdentifiers?.find(x => x.type === "ISBN_10")?.identifier || "";
+  const p = { title: input.title.trim() || v?.title || "", author: input.author.trim() || (v?.authors || []).join(", "), isbn: isbn || gIsbn, lang: input.lang };
+  if (!p.title) return { error: "not-found" };
+  const [image_url, d] = await Promise.all([findCover(p).catch(() => null), aiDescribe(p).catch(() => null)]);
+  return {
+    title: p.title, author: p.author || d?.author || "", isbn: p.isbn, pages: v?.pageCount || undefined,
+    image_url: image_url || undefined, description_sl: d?.sl, description_en: d?.en,
+  };
+}
