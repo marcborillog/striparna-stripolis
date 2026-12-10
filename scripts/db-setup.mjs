@@ -395,6 +395,15 @@ if (n > 0) {
   await selfHostCovers();
   await backfillIsbns();
   await once("migration:isbns-weights-2026-12-10", applyIsbnsAndWeights);
+  // Marc 2026-12-10: everything in English from before the invoices was also bought from Pinceel (35 % off SP incl.),
+  // so its estimated cost uses Pinceel's discount instead of the generic 30 %.
+  await once("migration:english-stock-is-pinceel-2026-12-10", async () => {
+    const [pin] = await sql`select id from suppliers where name = 'Pinceel' limit 1`;
+    if (!pin) return;
+    const r = await sql`update products set supplier_id = ${pin.id}
+      where supplier_id in (select id from suppliers where name ilike 'Imports%' or name ilike 'Uvoz%') and cost_cents is null`;
+    console.log(`Moved ${r.count} English titles to Pinceel.`);
+  });
   await backfillWeights();
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();
