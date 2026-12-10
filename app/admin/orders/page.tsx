@@ -4,13 +4,16 @@ import { adict } from "@/lib/admin-i18n";
 import { euro } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
-import { deleteOrder, setOrderStatus } from "../actions";
+import { deleteOrder, setOrderStatus, undoShopSale } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function Orders() {
+export default async function Orders({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const lang = await adminLang();
   const a = adict(lang).ord;
+  const c = (await searchParams).c === "shop" ? "shop" : "web";
+  const tabs = <nav className="tabs">{(["web", "shop"] as const).map(k => <Link key={k} href={`/admin/orders${k === "shop" ? "?c=shop" : ""}`} aria-current={c === k ? "page" : undefined}>{a.tabs[k]}</Link>)}</nav>;
+  if (c === "shop") return <ShopSales lang={lang} a={a} tabs={tabs} />;
   const orders = await sql<(Order & { when: string; items: { title: string; qty: number }[] })[]>`
     select o.*, to_char(o.created_at at time zone 'Europe/Ljubljana', 'DD. MM. HH24:MI') as when,
       coalesce((select json_agg(json_build_object('title', title, 'qty', qty)) from order_items where order_id = o.id), '[]') as items
@@ -19,6 +22,7 @@ export default async function Orders() {
   return (
     <AdminShell active="orders">
       <h1>{a.title}</h1>
+      {tabs}
       <p className="lead">{lang === "sl" ? "Novo → pripravljeno (obvesti stranko) → prevzeto ali poslano." : "New → ready (email the customer) → collected or shipped."}</p>
       {orders.length === 0 && <p className="box muted">{a.empty}</p>}
       {orders.map(o => {
@@ -51,6 +55,46 @@ export default async function Orders() {
             {["cancelled", "pending_payment"].includes(o.status) && (
               <form action={deleteOrder} style={{ marginTop: 10 }}><input type="hidden" name="id" value={o.id} /><button className="sbtn">{lang === "sl" ? "Izbriši" : "Delete"}</button></form>
             )}
+          </div>
+        );
+      })}
+    </AdminShell>
+  );
+}
+
+/** Sales made at the till, newest first, grouped by day (last 60 days). */
+async function ShopSales({ lang, a, tabs }: { lang: "sl" | "en"; a: ReturnType<typeof adict>["ord"]; tabs: React.ReactNode }) {
+  const sales = await sql<{ id: number; day: string; time: string; payment: string; total_cents: number; items: { title: string; qty: number; price: number; list: number | null }[] }[]>`
+    select o.id, to_char(o.created_at at time zone 'Europe/Ljubljana', 'YYYY-MM-DD') as day, to_char(o.created_at at time zone 'Europe/Ljubljana', 'HH24:MI') as time,
+      o.payment, o.total_cents,
+      coalesce((select json_agg(json_build_object('title', i.title, 'qty', i.qty, 'price', i.price_cents, 'list', p.price_cents)) from order_items i left join products p on p.id = i.product_id where i.order_id = o.id), '[]') as items
+    from orders o where channel = 'shop' and o.created_at > now() - interval '60 days' order by o.id desc limit 500`;
+  const days = [...new Set(sales.map(x => x.day))];
+  const fmtDay = (d: string) => { const t = new Date(d + "T12:00:00").toLocaleDateString(lang === "sl" ? "sl-SI" : "en-GB", { weekday: "long", day: "numeric", month: "long" }); return t[0].toUpperCase() + t.slice(1); };
+  return (
+    <AdminShell active="orders">
+      <h1>{a.title}</h1>
+      {tabs}
+      {sales.length === 0 && <p className="box muted">{a.noShop}</p>}
+      {days.map(d => {
+        const list = sales.filter(x => x.day === d);
+        const sum = (p: string) => list.filter(x => (p === "card" ? x.payment === "card" : x.payment !== "card")).reduce((t, x) => t + x.total_cents, 0);
+        return (
+          <div className="box" key={d}>
+            <div style={{ display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap", marginBottom: 8 }}>
+              <h3 style={{ margin: 0 }}>{fmtDay(d)}</h3>
+              <span className="muted small">{a.cash} {euro(sum("cash"), lang)} · {a.card} {euro(sum("card"), lang)}</span>
+              <span style={{ marginLeft: "auto" }} className="price">{a.day} {euro(sum("cash") + sum("card"), lang)}</span>
+            </div>
+            {list.map(x => (
+              <div className="li" key={x.id} style={{ gap: 10 }}>
+                <span className="muted small" style={{ width: 44 }}>{x.time}</span>
+                <span className="grow">{x.items.map(i => `${i.title}${i.qty > 1 ? ` × ${i.qty}` : ""}${i.list && i.list !== i.price ? ` (${euro(i.price, lang)}, ${a.list} ${euro(i.list, lang)})` : ""}`).join(", ")}</span>
+                <span className="tag">{x.payment === "card" ? `💳 ${a.card}` : `💶 ${a.cash}`}</span>
+                <b style={{ width: 80, textAlign: "right" }}>{euro(x.total_cents, lang)}</b>
+                <form action={undoShopSale} title={a.undoHint}><input type="hidden" name="id" value={x.id} /><button className="sbtn">{a.undo}</button></form>
+              </div>
+            ))}
           </div>
         );
       })}

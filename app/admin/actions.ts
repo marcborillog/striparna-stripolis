@@ -248,6 +248,19 @@ export async function deleteOrder(f: FormData) {
   done("/admin/orders", "/admin");
 }
 
+/** Undo a shop sale (a mistake at the till): put the comics back in stock and delete it. */
+export async function undoShopSale(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [o] = await sql<{ id: number }[]>`select id from orders where id = ${id} and channel = 'shop'`;
+  if (o) {
+    await sql`update products p set stock = p.stock + i.qty, updated_at = now() from order_items i where i.order_id = ${id} and i.product_id = p.id`;
+    await sql`delete from order_items where order_id = ${id}`;
+    await sql`delete from orders where id = ${id}`;
+  }
+  done("/admin/orders", "/admin", "/admin/inventory", "/admin/till");
+}
+
 /* ---------- marketing ---------- */
 export async function addPost(f: FormData) {
   await guard();

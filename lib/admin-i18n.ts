@@ -2,7 +2,7 @@ import type { Lang } from "./types";
 
 const sl = {
   title: "Štacuna",
-  nav: { home: "Denar", till: "Prodaj", boxes: "Paketi", expenses: "Stroški", inventory: "Zaloga", online: "Na spletu", supply: "Naroči stripe", orders: "Spletna naročila", accounts: "Nastavitve cen", more: "Več", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
+  nav: { home: "Denar", till: "Prodaj", boxes: "Paketi", expenses: "Stroški", inventory: "Zaloga", online: "Na spletu", supply: "Naroči stripe", orders: "Naročila", accounts: "Nastavitve cen", more: "Več", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
   login: { title: "Prijava v štacuno", password: "Geslo", go: "Vstopi", wrong: "Napačno geslo." },
   hi: (n: string) => (n ? `Živjo, ${n}.` : "Živjo."),
   next: "Naslednji korak",
@@ -38,7 +38,7 @@ const sl = {
     subject: "Naročilo – Striparna Stripolis",
   },
   ord: {
-    title: "Spletna naročila", empty: "Še ni spletnih naročil.", status: { pending_payment: "Čaka plačilo", new: "Novo", paid: "Plačano", ready: "Pripravljeno", done: "Prevzeto / poslano", cancelled: "Preklicano" } as Record<string, string>,
+    title: "Naročila", empty: "Še ni spletnih naročil.", tabs: { web: "Na spletu", shop: "V štacuni" }, noShop: "V tem obdobju ni prodaje v štacuni.", undo: "Razveljavi", undoHint: "Izbriše prodajo in vrne strip na zalogo.", cash: "gotovina", card: "kartica", day: "Skupaj", list: "cena", status: { pending_payment: "Čaka plačilo", new: "Novo", paid: "Plačano", ready: "Pripravljeno", done: "Prevzeto / poslano", cancelled: "Preklicano" } as Record<string, string>,
     to: { ready: "Pripravljeno →", done: "Prevzeto / poslano ✓" }, cancel: "Prekliči", pickup: "Osebni prevzem", post: "Pošta", payLater: "plačilo ob prevzemu", payCard: "kartica",
     mailReady: "Obvesti stranko", readySubject: "Vaše naročilo je pripravljeno", readyBody: (id: number) => `Pozdravljeni,\n\nvaše naročilo #${id} je pripravljeno in vas čaka v štacuni na Poljanski 11.\n\nLep pozdrav,\nStriparna Stripolis`,
   },
@@ -68,7 +68,7 @@ type AD = typeof sl;
 
 const en: AD = {
   title: "Shop",
-  nav: { home: "Money", till: "Sell", boxes: "Boxes", expenses: "Expenses", inventory: "Stock", online: "Online stock", supply: "Order comics", orders: "Web orders", accounts: "Price settings", more: "More", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
+  nav: { home: "Money", till: "Sell", boxes: "Boxes", expenses: "Expenses", inventory: "Stock", online: "Online stock", supply: "Order comics", orders: "Orders", accounts: "Price settings", more: "More", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
   login: { title: "Shop login", password: "Password", go: "Enter", wrong: "Wrong password." },
   hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."),
   next: "Next step",
@@ -104,7 +104,7 @@ const en: AD = {
     subject: "Order – Striparna Stripolis",
   },
   ord: {
-    title: "Online orders", empty: "No online orders yet.", status: { pending_payment: "Awaiting payment", new: "New", paid: "Paid", ready: "Ready", done: "Collected / shipped", cancelled: "Cancelled" },
+    title: "Orders", empty: "No online orders yet.", tabs: { web: "Online", shop: "In the shop" }, noShop: "No shop sales in this period.", undo: "Undo", undoHint: "Deletes the sale and puts the comic back in stock.", cash: "cash", card: "card", day: "Total", list: "list", status: { pending_payment: "Awaiting payment", new: "New", paid: "Paid", ready: "Ready", done: "Collected / shipped", cancelled: "Cancelled" },
     to: { ready: "Ready →", done: "Collected / shipped ✓" }, cancel: "Cancel", pickup: "Pickup", post: "Post", payLater: "pay on pickup", payCard: "card",
     mailReady: "Email customer", readySubject: "Your order is ready", readyBody: (id: number) => `Hello,\n\nyour order #${id} is ready and waiting for you at the shop, Poljanska 11.\n\nBest regards,\nStriparna Stripolis`,
   },
