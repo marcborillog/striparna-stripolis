@@ -779,20 +779,36 @@ export async function onlineEnrich(id: number) {
 }
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
-export type AiFillResult = { title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
+export type AiFillResult = { ai?: "" | "missing" | "invalid"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
 export async function aiFill(input: { title: string; author: string; isbn: string; lang: string }): Promise<AiFillResult> {
   await guard();
-  const { googleBook, findCover, aiDescribe } = await import("@/lib/invoice");
-  const isbn = input.isbn.replace(/[^0-9X]/gi, "");
-  if (!input.title.trim() && !isbn) return { error: "title-or-isbn" };
-  const g = await googleBook({ isbn, title: input.title, author: input.author }).catch(() => null);
+  const { googleBook, olBook, findCover, aiDescribe, isbnExists, aiKeyProblem } = await import("@/lib/invoice");
+  const typed = input.isbn.replace(/[^0-9X]/gi, "");
+  if (!input.title.trim() && !typed) return { error: "title-or-isbn" };
+  // 1. Book data: Google Books and Open Library at the same time.
+  const [g, ol] = await Promise.all([
+    googleBook({ isbn: typed, title: input.title, author: input.author }).catch(() => null),
+    input.title.trim() ? olBook({ title: input.title, author: input.author }) : Promise.resolve(null),
+  ]);
   const v = g?.volumeInfo;
   const gIsbn = v?.industryIdentifiers?.find(x => x.type === "ISBN_13")?.identifier || v?.industryIdentifiers?.find(x => x.type === "ISBN_10")?.identifier || "";
-  const p = { title: input.title.trim() || v?.title || "", author: input.author.trim() || (v?.authors || []).join(", "), isbn: isbn || gIsbn, lang: input.lang };
-  if (!p.title) return { error: "not-found" };
+  const title = input.title.trim() || v?.title || ol?.title || "";
+  if (!title) return { error: "not-found" };
+  let author = input.author.trim() || (v?.authors || ol?.authors || []).join(", ");
+  let isbn = typed || gIsbn || ol?.isbn || "";
+  // 2. Description (AI, with the synopsis if found) and cover, at the same time.
+  const p = { title, author, isbn, lang: input.lang };
   const [image_url, d] = await Promise.all([findCover(p).catch(() => null), aiDescribe(p).catch(() => null)]);
-  return {
-    title: p.title, author: p.author || d?.author || "", isbn: p.isbn, pages: v?.pageCount || undefined,
-    image_url: image_url || undefined, description_sl: d?.sl, description_en: d?.en,
+  author = author || d?.author || "";
+  // 3. No ISBN anywhere: take the AI's, but only if Open Library confirms it exists.
+  if (!isbn && d?.isbn && (await isbnExists(d.isbn))) isbn = d.isbn;
+  let cover = image_url;
+  if (!cover && isbn && isbn !== p.isbn) cover = await findCover({ ...p, isbn }).catch(() => null);
+  const res: AiFillResult = {
+    ai: d ? "" : await aiKeyProblem(),
+    title, author, isbn, pages: v?.pageCount || ol?.pages || undefined,
+    image_url: cover || undefined, description_sl: d?.sl, description_en: d?.en,
   };
+  console.log("aiFill", JSON.stringify({ title, google: !!g, ol: !!ol, ai: !!d, cover: !!cover, isbn }));
+  return res;
 }

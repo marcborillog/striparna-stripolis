@@ -10,6 +10,8 @@ import { deleteProduct, saveProduct } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
+export const maxDuration = 60;
+
 export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ back?: string }> }) {
   const { id } = await params;
   const back = (await searchParams).back || "";
@@ -32,7 +34,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
         <form action={saveProduct} className="frm box">
           {p.id && <input type="hidden" name="id" value={p.id} />}
           <input type="hidden" name="back" value={back} />
-          <AiFill lang={lang} />
+          <AiFill lang={lang} auto={id === "new"} />
           <div className="row">
             <label>{a.title_}<input className="ainput" name="title" defaultValue={p.title} required /></label>
             <label>{a.author}<input className="ainput" name="author" defaultValue={p.author} /></label>

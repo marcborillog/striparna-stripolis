@@ -99,7 +99,7 @@ export async function aiReview(payload: unknown, lang: "sl" | "en"): Promise<str
 }
 
 /** Short shop descriptions in the team's voice, SL + EN. */
-export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string }): Promise<{ sl: string; en: string; author: string } | null> {
+export async function aiDescribe(p: { title: string; author: string; isbn: string; lang: string }): Promise<{ sl: string; en: string; author: string; isbn: string; pages: number } | null> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return null;
   const facts = await bookFacts(p).catch(() => null);
@@ -109,14 +109,14 @@ export async function aiDescribe(p: { title: string; author: string; isbn: strin
     body: JSON.stringify({
       model: process.env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0.6, response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: "You write the short web description for a comic in Striparna Stripolis, an independent comic shop in Ljubljana. Voice: the shop team, warm, knowledgeable, concrete, no hype words, no 'picked by' anyone. 2–3 sentences, max 320 characters each: what it is about and why it is worth reading. Base it on the facts field (publisher's synopsis etc.) when given, rewritten in your own words, never copied. Only state facts you are sure about; if unsure about the book, describe it carefully in general terms. Reply JSON {\"sl\": Slovenian text, \"en\": English text, \"author\": the writer and artist as \"Writer, Artist\" if you are sure, else \"\"}." },
+        { role: "system", content: "You write the short web description for a comic in Striparna Stripolis, an independent comic shop in Ljubljana. Voice: the shop team, warm, knowledgeable, concrete, no hype words, no 'picked by' anyone. 2–3 sentences, max 320 characters each: what it is about and why it is worth reading. Base it on the facts field (publisher's synopsis etc.) when given, rewritten in your own words, never copied. Only state facts you are sure about; if unsure about the book, describe it carefully in general terms. Reply JSON {\"sl\": Slovenian text, \"en\": English text, \"author\": the writer and artist as \"Writer, Artist\" if you are sure, else \"\", \"isbn\": the ISBN-13 of the usual English (or given language) edition only if you are certain, else \"\", \"pages\": page count if you are certain, else 0}." },
         { role: "user", content: JSON.stringify({ ...p, facts }) },
       ],
     }),
   });
   if (!res.ok) return null;
   const j = JSON.parse((await res.json()).choices?.[0]?.message?.content || "{}");
-  return j.sl && j.en ? { sl: String(j.sl), en: String(j.en), author: String(j.author || "").slice(0, 200) } : null;
+  return j.sl && j.en ? { sl: String(j.sl), en: String(j.en), author: String(j.author || "").slice(0, 200), isbn: String(j.isbn || "").replace(/[^0-9X]/gi, ""), pages: Number(j.pages) || 0 } : null;
 }
 
 const UA = { "user-agent": "StripolisShop/1.0 (comic shop)" };
@@ -151,8 +151,8 @@ export async function googleBook(p: { isbn: string; title: string; author: strin
   const key = process.env.GOOGLE_BOOKS_KEY ? `&key=${process.env.GOOGLE_BOOKS_KEY}` : "";
   const ask = async (q: string) => {
     try {
-      const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5${key}`, { headers: UA });
-      if (!r.ok) return [];
+      const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5${key}`, { headers: UA, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) { console.warn("google books", r.status); return []; }
       return ((await r.json()).items || []) as GBook[];
     } catch { return []; }
   };
@@ -187,7 +187,7 @@ export async function findCoverImage(p: { isbn: string; title: string; author: s
     const q = new URLSearchParams({ title: p.title.replace(/[,:(].*$/, "").trim().slice(0, 120), limit: "10", fields: "cover_i,title,author_name" });
     const writer = p.author.split(",")[0].trim();
     if (writer) q.set("author", writer);
-    const r = await fetch(`https://openlibrary.org/search.json?${q}`, { headers: UA });
+    const r = await fetch(`https://openlibrary.org/search.json?${q}`, { headers: UA, signal: AbortSignal.timeout(8000) });
     if (r.ok) {
       const hit = ((await r.json()).docs || []).find((d: { cover_i?: number; title?: string; author_name?: string[] }) => d.cover_i && sameBook(p, d.title, d.author_name));
       if (hit) { const url = `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg`; const img = await getImage(url); if (img) return { url, ...img }; }
@@ -203,4 +203,38 @@ export async function bookFacts(p: { isbn: string; title: string; author: string
   const v = g?.volumeInfo as (GBook["volumeInfo"] & { publisher?: string; publishedDate?: string }) | undefined;
   if (!v) return null;
   return { title: v.title, authors: v.authors, publisher: v.publisher, year: v.publishedDate?.slice(0, 4), pages: v.pageCount, synopsis: v.description?.replace(/<[^>]+>/g, " ").slice(0, 1500) };
+}
+
+/** Open Library search by title + author: ISBN, pages, cover of the matching book. */
+export async function olBook(p: { title: string; author: string }) {
+  try {
+    const q = new URLSearchParams({ title: p.title.replace(/[:(].*$/, "").trim().slice(0, 120), limit: "10", fields: "title,author_name,isbn,number_of_pages_median,cover_i" });
+    const writer = p.author.split(",")[0].trim();
+    if (writer) q.set("author", writer);
+    const r = await fetch(`https://openlibrary.org/search.json?${q}`, { headers: UA, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    type D = { title?: string; author_name?: string[]; isbn?: string[]; number_of_pages_median?: number; cover_i?: number };
+    const docs = ((await r.json()).docs || []) as D[];
+    const d = docs.find(x => sameBook(p, x.title, x.author_name));
+    if (!d) return null;
+    const isbns = d.isbn || [];
+    return {
+      title: d.title || "", authors: d.author_name || [], pages: d.number_of_pages_median || 0, cover_i: d.cover_i,
+      isbn: isbns.find(x => /^978\d{10}$/.test(x)) || isbns.find(x => /^\d{13}$/.test(x)) || isbns[0] || "",
+    };
+  } catch { return null; }
+}
+/** Does Open Library know this ISBN? (to check an ISBN the AI suggested) */
+export async function isbnExists(isbn: string) {
+  try { const r = await fetch(`https://openlibrary.org/isbn/${isbn}.json`, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(8000) }); return r.ok; } catch { return false; }
+}
+
+/** Why the AI didn't answer: no key, or a key OpenAI refuses. "" when it's fine. */
+export async function aiKeyProblem(): Promise<"" | "missing" | "invalid"> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return "missing";
+  try {
+    const r = await fetch("https://api.openai.com/v1/models", { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) });
+    return r.status === 401 ? "invalid" : "";
+  } catch { return ""; }
 }
