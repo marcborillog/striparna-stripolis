@@ -1,3 +1,4 @@
+import { estimateGrams } from "@/lib/shipping";
 import { NOINDEX } from "@/lib/seo";
 import { ONLINE_PAYMENTS } from "@/lib/site";
 import { dict } from "@/lib/i18n";
@@ -16,8 +17,9 @@ export default async function CartPage({ params }: { params: Promise<{ lang: str
   const stripe = ONLINE_PAYMENTS;
   const pick = (k: keyof typeof t) => t[k] as string;
   const labels = Object.fromEntries(["cartTitle", "cartEmpty", "subtotal", "shipping", "pickup", "post", "name", "email", "phone", "phoneReq", "street", "postcode", "city", "country", "countryDefault", "addressField", "note", "placeOrder", "payOnline", "payLaterNote", "postNote", "shopCta", "postage", "otherCountry", "tooHeavy"].map(k => [k, pick(k as keyof typeof t)]));
-  const rows = process.env.DATABASE_URL ? await sql<{ id: number; weight_g: number }[]>`select id, weight_g from products where online and weight_g is not null`.catch(() => []) : [];
-  const weights = Object.fromEntries(rows.map(r => [r.id, r.weight_g]));
+  const rows = process.env.DATABASE_URL ? await sql<{ id: number; weight_g: number | null; pages: number | null }[]>`select id, weight_g, pages from products where online`.catch(() => []) : [];
+  // Weight for postage: stored estimate, else estimated from the page count now.
+  const weights = Object.fromEntries(rows.map(r => [r.id, r.weight_g || estimateGrams({ pages: r.pages })]));
   return (
     <>
       <Header lang={lang} path="/cart" state={state} announcement={announcement} />

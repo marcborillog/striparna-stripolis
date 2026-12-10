@@ -69,12 +69,9 @@ function back(f: FormData, msg: string) {
   if (b.startsWith("/admin/")) redirect(`${b}${b.includes("?") ? "&" : "?"}${msg}=1#p${n(f, "id")}`);
 }
 const slugify = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-/** Weight for postage: a changed number is "manual"; empty with a page count becomes an estimate. */
+/** Weight for postage, always estimated from the page count (nobody weighs the books). */
 function weightFields(f: FormData) {
   const pages = Math.max(0, n(f, "pages")) || null;
-  const typed = s(f, "weight_g", 10), prev = s(f, "weight_prev", 10);
-  if (typed && typed !== prev) return { pages, weight_g: Math.max(1, Number(typed) || 0), weight_src: "manual" };
-  if (typed) return { pages };
   return pages ? { pages, weight_g: estimateGrams({ pages }), weight_src: "estimate" } : { pages, weight_g: null, weight_src: "" };
 }
 export async function saveProduct(f: FormData) {

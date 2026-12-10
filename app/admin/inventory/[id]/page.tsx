@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AiFill } from "@/components/AiFill";
 import { CoverPreview } from "@/components/CoverPreview";
+import { FormatFields } from "@/components/FormatFields";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
 import { adict } from "@/lib/admin-i18n";
@@ -39,16 +40,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
             <label>{a.author} *<input className="ainput" name="author" defaultValue={p.author} /></label>
             <label>{a.lang} *<select className="ainput" name="lang" defaultValue={p.lang || ""}><option value="" disabled>{lang === "sl" ? "Izberi…" : "Choose…"}</option><option value="sl">SL</option><option value="en">EN</option><option value="-">—</option></select></label>
           </div>
-          <div className="row">
-            <label>{lang === "sl" ? "Oblika" : "Format"}<select className="ainput" name="format" defaultValue={p.format || ""}>
-              <option value="">{lang === "sl" ? "— samostojna knjiga" : "— standalone book"}</option>
-              <option value="volume">{lang === "sl" ? "Zvezek serije" : "Volume of a series"}</option>
-              <option value="complete">{lang === "sl" ? "Integral / zbirka / omnibus" : "Complete / collected / omnibus"}</option>
-              <option value="boxset">{lang === "sl" ? "Komplet v škatli" : "Box set"}</option>
-              <option value="issue">{lang === "sl" ? "Posamezna številka" : "Single issue"}</option>
-            </select></label>
-            <label>{lang === "sl" ? "Zvezek št." : "Volume #"}<input className="ainput" name="volume" type="number" min="0" defaultValue={p.volume ?? ""} /></label>
-          </div>
+          <FormatFields lang={lang} format={p.format || ""} volume={p.volume ?? null} />
           <div className="row">
             <label>{a.price}<input className="ainput" name="price" inputMode="decimal" defaultValue={p.price_cents ? (p.price_cents / 100).toFixed(2) : ""} /></label>
             <label>{a.stock}<input className="ainput" name="stock" type="number" min="0" defaultValue={p.stock} /></label>
@@ -60,12 +52,10 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           </div>
           <div className="row">
             <label>{a.pages}<input className="ainput" name="pages" type="number" min="0" defaultValue={p.pages ?? ""} /></label>
-            <label>{a.weight}<input className="ainput" name="weight_g" type="number" min="0" defaultValue={p.weight_g ?? ""} /></label>
-            <input type="hidden" name="weight_prev" value={p.weight_g ?? ""} />
           </div>
-          <p className="muted small" style={{ marginTop: -6 }}>{a.weightHint} {p.weight_src || "—"}</p>
           <div className="row">
-            <label>{a.kind}<select className="ainput" name="kind" defaultValue={p.kind}><option value="comic">Strip / comic</option><option value="kids">Otroški / kids</option><option value="merch">Merch</option></select></label>
+            <label>{lang === "sl" ? "Kategorija" : "Category"}<select className="ainput" name="kind" defaultValue={p.kind} title={lang === "sl" ? "Otroški: gre v razdelek Za otroke. Ostalo: ni knjiga (majice, plakati…), ne šteje med stripe." : "Children's: goes to the Kids section of the website. Other: not a book (T-shirts, posters…), left out of comic lists."}>
+              <option value="comic">{lang === "sl" ? "Strip" : "Comic"}</option><option value="kids">{lang === "sl" ? "Otroški strip / knjiga" : "Children's comic / book"}</option><option value="merch">{lang === "sl" ? "Ostalo (ni knjiga)" : "Other (not a book)"}</option></select></label>
             <label>{a.badge}<select className="ainput" name="badge" defaultValue={p.badge}><option value="">—</option><option value="new">Novo / New</option><option value="signed">Podpisano / Signed</option><option value="award">Zlatirepec</option><option value="nominee">Nominacija</option><option value="set">Komplet / Set</option></select></label>
             <label>{a.supplier}<select className="ainput" name="supplier_id" defaultValue={p.supplier_id ?? ""}><option value="">—</option>{suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           </div>
