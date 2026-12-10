@@ -19,7 +19,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
   const lang = await adminLang();
   const a = adict(lang).inv;
   const suppliers = await sql<Supplier[]>`select * from suppliers order by name`;
-  let p: Partial<Product> = { title: "", author: "", price_cents: 0, lang: "en", kind: "comic", badge: "new", stock: 1, min_stock: 1, online: true, featured: false, description_sl: "", description_en: "", image_url: "", slug: "" };
+  let p: Partial<Product> = { title: "", author: "", price_cents: 0, lang: "", kind: "comic", badge: "new", stock: 1, min_stock: 1, online: true, featured: false, description_sl: "", description_en: "", image_url: "", slug: "" };
   if (id !== "new") {
     const [row] = await sql<Product[]>`select * from products where id = ${Number(id) || 0}`;
     if (!row) notFound();
@@ -34,10 +34,10 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
         <form action={saveProduct} className="frm box">
           {p.id && <input type="hidden" name="id" value={p.id} />}
           <input type="hidden" name="back" value={back} />
-          <AiFill lang={lang} auto={id === "new"} />
           <div className="row">
-            <label>{a.title_}<input className="ainput" name="title" defaultValue={p.title} required /></label>
-            <label>{a.author}<input className="ainput" name="author" defaultValue={p.author} /></label>
+            <label>{a.title_} *<input className="ainput" name="title" defaultValue={p.title} required /></label>
+            <label>{a.author} *<input className="ainput" name="author" defaultValue={p.author} /></label>
+            <label>{a.lang} *<select className="ainput" name="lang" defaultValue={p.lang || ""}><option value="" disabled>{lang === "sl" ? "Izberi…" : "Choose…"}</option><option value="sl">SL</option><option value="en">EN</option><option value="-">—</option></select></label>
           </div>
           <div className="row">
             <label>{lang === "sl" ? "Oblika" : "Format"}<select className="ainput" name="format" defaultValue={p.format || ""}>
@@ -65,7 +65,6 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           </div>
           <p className="muted small" style={{ marginTop: -6 }}>{a.weightHint} {p.weight_src || "—"}</p>
           <div className="row">
-            <label>{a.lang}<select className="ainput" name="lang" defaultValue={p.lang}><option value="sl">SL</option><option value="en">EN</option><option value="-">—</option></select></label>
             <label>{a.kind}<select className="ainput" name="kind" defaultValue={p.kind}><option value="comic">Strip / comic</option><option value="kids">Otroški / kids</option><option value="merch">Merch</option></select></label>
             <label>{a.badge}<select className="ainput" name="badge" defaultValue={p.badge}><option value="">—</option><option value="new">Novo / New</option><option value="signed">Podpisano / Signed</option><option value="award">Zlatirepec</option><option value="nominee">Nominacija</option><option value="set">Komplet / Set</option></select></label>
             <label>{a.supplier}<select className="ainput" name="supplier_id" defaultValue={p.supplier_id ?? ""}><option value="">—</option>{suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
@@ -78,6 +77,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
             <label className="chk"><input type="checkbox" name="online" defaultChecked={p.online} />{a.online}</label>
             <label className="chk"><input type="checkbox" name="featured" defaultChecked={p.featured} />{a.featured}</label>
           </div>
+          <AiFill lang={lang} auto={id === "new"} />
           <div style={{ display: "flex", gap: 10, justifyContent: "space-between", flexWrap: "wrap" }}>
             <button className="btn">{a.save}</button>
             {p.id && <button className="sbtn" formAction={deleteProduct} formNoValidate>{a.del}</button>}

@@ -9,6 +9,20 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
   const [msg, setMsg] = useState("");
   const ref = useRef<HTMLButtonElement>(null);
   const ran = useRef(false);
+  const [ready, setReady] = useState(false);
+  // Enough to search with: the comic's name, an author (even one name) and the edition's language.
+  const enough = (form: HTMLFormElement) => {
+    const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value.trim() || "";
+    return !!(v("title") && v("author") && v("lang") && v("lang") !== "-");
+  };
+  useEffect(() => {
+    const form = ref.current?.form;
+    if (!form) return;
+    const check = () => setReady(enough(form));
+    check();
+    form.addEventListener("input", check); form.addEventListener("change", check);
+    return () => { form.removeEventListener("input", check); form.removeEventListener("change", check); };
+  }, []);
   const L = lang === "sl"
     ? { btn: "✨ Dopolni z AI", busy: "Iščem podatke…", need: "Najprej vpiši naslov ali ISBN.", none: "Ničesar nisem našel. Poskusi z ISBN.", done: (x: string) => `Dopolnjeno: ${x}. Preveri in shrani.`, zero: "Vse je že izpolnjeno.", fail: "Napaka pri iskanju, poskusi znova.", ai: { missing: " Opisa ni: v Vercelu ni ključa OPENAI_API_KEY.", invalid: " Opisa ni: ključ za AI (OPENAI_API_KEY) ni veljaven.", quota: " Opisa ni: na računu OpenAI ni kredita. Dodaj ga na platform.openai.com → Settings → Billing.", model: " Opisa ni: ključ nima dostopa do nobenega modela AI.", busy: " Opisa ni: AI je zaseden, poskusi znova.", empty: " AI ni vrnil opisa, poskusi znova.", nofacts: " Opisa ni: v zanesljivih virih nisem našel, o čem govori knjiga (AI si ne izmišljuje). Napiši ga sam ali dodaj ISBN." } as Record<string, string> }
     : { btn: "✨ Fill in the rest with AI", busy: "Looking it up…", need: "Type a title or ISBN first.", none: "Couldn't find anything. Try with the ISBN.", done: (x: string) => `Filled in: ${x}. Check and save.`, zero: "Everything is already filled in.", fail: "The search failed, try again.", ai: { missing: " No description: there's no OPENAI_API_KEY in Vercel.", invalid: " No description: the AI key (OPENAI_API_KEY) isn't valid.", quota: " No description: the OpenAI account has no credit. Add some at platform.openai.com → Settings → Billing.", model: " No description: the key has no access to any AI model.", busy: " No description: the AI is busy, try again.", empty: " The AI gave no description, try again.", nofacts: " No description: no reliable source says what the book is about (the AI never makes it up). Write it yourself or add the ISBN." } as Record<string, string> };
@@ -52,9 +66,9 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
     const onBlur = (e: FocusEvent) => {
       const t = e.target as HTMLInputElement;
       if (t.name === "format" || t.name === "volume") { if (ran.current) run(); return; }
-      if (ran.current || !["title", "author", "isbn"].includes(t.name)) return;
+      if (ran.current || !["title", "author", "isbn", "lang"].includes(t.name)) return;
       const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value.trim();
-      if ((v("title") && v("author")) || (v("isbn") || "").replace(/\D/g, "").length >= 10) run();
+      if (enough(form)) run();
     };
     form.addEventListener("focusout", onBlur);
     return () => form.removeEventListener("focusout", onBlur);
@@ -62,7 +76,8 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
 
   return (
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-      <button ref={ref} type="button" className="sbtn dark" onClick={run} disabled={busy}>{busy ? L.busy : L.btn}</button>
+      <button ref={ref} type="button" className="sbtn dark" onClick={run} disabled={busy || !ready}>{busy ? L.busy : L.btn}</button>
+      {!ready && !busy && <span className="muted small">{lang === "sl" ? "Najprej izpolni polja z *: naslov, avtor in jezik." : "First fill in the fields marked *: title, author and language."}</span>}
       {msg && <span className="muted small" role="status">{msg}</span>}
     </div>
   );
