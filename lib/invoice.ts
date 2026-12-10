@@ -272,12 +272,14 @@ export async function webBook(p: { title: string; author: string; isbn: string; 
         price: price > 0 && price < 500 ? Math.round(price * 100) / 100 : 0, currency: String(b.currency || ""),
         cover_url: /^https?:\/\//.test(String(b.cover_url || "")) ? String(b.cover_url) : "", synopsis: String(b.synopsis || "").slice(0, 1200), sources,
       };
+      // The model's cover URL must really be a picture; otherwise take the cover the source page itself shows (og:image).
+      if (out.cover_url && !(await getImage(out.cover_url, 4000))) out.cover_url = "";
       // Read the first source pages ourselves: their own cover image (og:image) and description back up / replace the model's.
       for (const url of sources.slice(0, 3)) {
         if (out.cover_url && out.synopsis.length > 120) break;
         const pg = await pageMeta(url);
         if (!pg) continue;
-        if (!out.cover_url && pg.image) out.cover_url = pg.image;
+        if (!out.cover_url && pg.image && (await getImage(pg.image, 4000))) out.cover_url = pg.image;
         if (out.synopsis.length < 120 && pg.description.length > out.synopsis.length) out.synopsis = pg.description;
       }
       console.log("webBook", JSON.stringify({ title: out.title, isbn: out.isbn, pages: out.pages, price: out.price, cover: !!out.cover_url, synopsis: out.synopsis.length, sources: sources.slice(0, 3) }));
