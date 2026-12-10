@@ -287,11 +287,33 @@ export async function webBook(p: { title: string; author: string; isbn: string; 
         if (!out.cover_url && pg.image && (await getImage(pg.image, 4000))) out.cover_url = pg.image;
         if (out.synopsis.length < 120 && pg.description.length > out.synopsis.length) out.synopsis = pg.description;
       }
+      // Still no cover: one more search only for the pages that show it (publisher, bookshops), then their og:image.
+      if (!out.cover_url) out.cover_url = await webCoverUrl({ title: out.title || p.title, author: p.author, isbn: out.isbn || p.isbn }, key, model, tool);
       console.log("webBook", JSON.stringify({ title: out.title, isbn: out.isbn, pages: out.pages, price: out.price, cover: !!out.cover_url, synopsis: out.synopsis.length, sources: sources.slice(0, 3) }));
       return out;
     } catch (e) { console.error("webBook", model, (e as Error).message); }
   }
   return null;
+}
+/** Pages that show this book's cover (publisher / bookshop product pages), via a web search; returns the first real cover image. */
+async function webCoverUrl(p: { title: string; author: string; isbn: string }, key: string, model: string, tool: string): Promise<string> {
+  try {
+    const res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(45_000),
+      body: JSON.stringify({ model, tools: [{ type: tool }], input: `Find web pages that show the front cover of the book "${p.title}"${p.author ? ` by ${p.author}` : ""}${p.isbn ? ` (ISBN ${p.isbn})` : ""}: the publisher's product page and online bookshops selling it. Reply with ONLY a JSON array of up to 6 page URLs (and direct image URLs of the cover if you see them), product pages first.` }),
+    });
+    if (!res.ok) return "";
+    const j = await res.json();
+    type Part = { text?: string; annotations?: { url?: string }[] };
+    const parts: Part[] = (j.output || []).flatMap((o: { content?: Part[] }) => o.content || []);
+    const urls = [...new Set([...parts.map(c => c.text || "").join(" ").matchAll(/https?:\/\/[^\s"'\]<>]+/g)].map(m => m[0].replace(/[).,]+$/, "")).concat(parts.flatMap(c => (c.annotations || []).map(a => String(a.url || "")))).filter(Boolean))];
+    for (const u of urls.filter(u => /\.(jpe?g|png|webp)(\?|$)/i.test(u))) if (await getImage(u, 4000)) return u;
+    for (const u of urls.filter(u => !/\.(jpe?g|png|webp)(\?|$)/i.test(u) && !/facebook|instagram|youtube|twitter|x\.com/i.test(u)).slice(0, 6)) {
+      const pg = await pageMeta(u);
+      if (pg?.image && (await getImage(pg.image, 4000))) return pg.image;
+    }
+  } catch { /* nothing */ }
+  return "";
 }
 /** og:image and description of a web page (to take a cover and synopsis straight from the source). */
 async function pageMeta(url: string): Promise<{ image: string; description: string } | null> {
