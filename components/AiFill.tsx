@@ -29,7 +29,7 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
     if (r.error) { setMsg(r.error === "title-or-isbn" ? L.need : L.none); return; }
     const filled: string[] = [];
     for (const [k, v] of Object.entries(r)) {
-      if (k === "ai" || k === "price_src") continue;
+      if (k === "ai" || k === "price_src" || k === "ai_detail") continue;
       const f = el(k);
       if (!f || v == null || v === "" || v === 0 || f.value.trim()) continue;
       f.value = String(v);
@@ -39,7 +39,7 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
       f.addEventListener("input", () => { f.style.background = ""; }, { once: true });
       f.dispatchEvent(new Event("change", { bubbles: true }));
     }
-    setMsg((filled.length ? L.done(filled.join(", ")) : r.description_en || r.image_url ? L.zero : L.none) + (r.ai ? L.ai[r.ai] || "" : ""));
+    setMsg((filled.length ? L.done(filled.join(", ")) : r.description_en || r.image_url ? L.zero : L.none) + (r.ai ? (L.ai[r.ai] || "") + (r.ai_detail ? ` (${r.ai_detail})` : "") : ""));
   }
 
   useEffect(() => {

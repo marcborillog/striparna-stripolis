@@ -779,7 +779,7 @@ export async function onlineEnrich(id: number) {
 }
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
-export type AiFillResult = { price?: string; price_src?: "invoice" | "list" | "estimate"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
+export type AiFillResult = { ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "estimate"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
 export async function aiFill(input: { title: string; author: string; isbn: string; lang: string }): Promise<AiFillResult> {
   await guard();
   const { googleBook, olBook, findCover, aiDescribe, isbnExists, aiKeyProblem } = await import("@/lib/invoice");
@@ -817,6 +817,7 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   if (!cover && isbn && isbn !== p.isbn) cover = await findCover({ ...p, isbn }).catch(() => null);
   const res: AiFillResult = {
     ai: d ? "" : aiErr.startsWith("openai:401") ? "invalid" : aiErr.includes("insufficient_quota") ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "empty",
+    ai_detail: aiErr.replace(/^openai:/, "OpenAI ").replace(/:/g, " ").slice(0, 200),
     price, price_src,
     title, author, isbn, pages: v?.pageCount || ol?.pages || undefined,
     image_url: cover || undefined, description_sl: d?.sl, description_en: d?.en,

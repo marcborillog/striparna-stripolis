@@ -106,7 +106,9 @@ export async function aiDescribe(p: { title: string; author: string; isbn: strin
   // Try the configured model, then current small models, in case one isn't available to this key.
   const models = [...new Set([process.env.OPENAI_MODEL, "gpt-4o-mini", "gpt-4.1-mini", "gpt-5-mini"].filter(Boolean) as string[])];
   let res: Response | null = null;
-  for (const model of models) {
+  let retried = false;
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
     res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
@@ -120,10 +122,14 @@ export async function aiDescribe(p: { title: string; author: string; isbn: strin
     });
     if (res.ok) break;
     const body = await res.text().catch(() => "");
-    const code = /"code":\s*"([^"]+)"/.exec(body)?.[1] || "";
-    console.error("aiDescribe: OpenAI", model, res.status, code);
-    if (res.status === 404 || code === "model_not_found") continue;
-    throw new Error(`openai:${res.status}:${code}`);
+    const code = /"code":\s*"([^"]+)"/.exec(body)?.[1] || /"type":\s*"([^"]+)"/.exec(body)?.[1] || "";
+    const why = (/"message":\s*"([^"]{0,160})/.exec(body)?.[1] || "").replace(/sk-[A-Za-z0-9_-]+/g, "sk-…");
+    console.error("aiDescribe: OpenAI", model, res.status, code, why);
+    if (res.status === 404 || code === "model_not_found" || (res.status === 400 && /model|temperature|response_format/i.test(why))) continue;
+    if ((res.status === 429 && code !== "insufficient_quota") || res.status >= 500) {
+      if (!retried) { retried = true; await new Promise(r => setTimeout(r, 2500)); i--; continue; }
+    }
+    throw new Error(`openai:${res.status}:${code}:${why}`);
   }
   if (!res?.ok) throw new Error("openai:404:model_not_found");
   const j = JSON.parse((await res.json()).choices?.[0]?.message?.content || "{}");
