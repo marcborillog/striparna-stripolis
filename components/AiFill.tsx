@@ -23,20 +23,23 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
     ran.current = true;
     setBusy(true); setMsg("");
     let r: AiFillResult;
-    try { r = await aiFill({ title: val("title"), author: val("author"), isbn: val("isbn"), lang: val("lang") || "en", edition: val("edition_hint") }); }
+    try { r = await aiFill({ title: val("title"), author: val("author"), isbn: el("isbn")?.dataset.ai ? "" : val("isbn"), lang: val("lang") || "en", format: val("format"), volume: val("volume") }); }
     catch { setBusy(false); setMsg(L.fail); return; }
     setBusy(false);
     if (r.error) { setMsg(r.error === "title-or-isbn" ? L.need : L.none); return; }
     const filled: string[] = [];
     for (const [k, v] of Object.entries(r)) {
-      if (k === "ai" || k === "price_src" || k === "ai_detail") continue;
+      if (k === "ai" || k === "price_src" || k === "ai_detail" || k === "isbn_src") continue;
       const f = el(k);
-      if (!f || v == null || v === "" || v === 0 || f.value.trim()) continue;
+      // Skip what the person typed; a value the AI filled earlier (still untouched) may be replaced.
+      if (!f || v == null || v === "" || v === 0 || (f.value.trim() && !f.dataset.ai)) continue;
       f.value = String(v);
+      f.dataset.ai = "1";
       const src = k === "price" && r.price_src ? (lang === "sl" ? { invoice: " (iz Pinceelovega računa)", list: " (katalog)", estimate: " (ocena AI, preveri!)" } : { invoice: " (from the Pinceel invoice)", list: " (list price)", estimate: " (AI estimate, check it!)" })[r.price_src] : "";
-      filled.push((names[k]?.[lang === "sl" ? 0 : 1] || k) + src);
+      const chk = (k === "isbn" && r.isbn_src) || (k === "pages" && r.isbn_src) ? (lang === "sl" ? " (preveri)" : " (check)") : "";
+      filled.push((names[k]?.[lang === "sl" ? 0 : 1] || k) + src + chk);
       f.style.background = "#fff6c2";
-      f.addEventListener("input", () => { f.style.background = ""; }, { once: true });
+      f.addEventListener("input", () => { f.style.background = ""; delete f.dataset.ai; }, { once: true });
       f.dispatchEvent(new Event("change", { bubbles: true }));
     }
     setMsg((filled.length ? L.done(filled.join(", ")) : r.description_en || r.image_url ? L.zero : L.none) + (r.ai ? (L.ai[r.ai] || "") + (r.ai_detail ? ` (${r.ai_detail})` : "") : ""));
@@ -48,6 +51,7 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
     if (!form) return;
     const onBlur = (e: FocusEvent) => {
       const t = e.target as HTMLInputElement;
+      if (t.name === "format" || t.name === "volume") { if (ran.current) run(); return; }
       if (ran.current || !["title", "author", "isbn"].includes(t.name)) return;
       const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value.trim();
       if ((v("title") && v("author")) || (v("isbn") || "").replace(/\D/g, "").length >= 10) run();
@@ -58,7 +62,6 @@ export function AiFill({ lang, auto = false }: { lang: "sl" | "en"; auto?: boole
 
   return (
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-      <input className="ainput" name="edition_hint" placeholder={lang === "sl" ? "Izdaja (neobvezno): npr. integral, 1. zvezek, trda vezava" : "Edition (optional): e.g. complete, vol. 1, hardcover"} style={{ maxWidth: 380, flex: "1 1 260px" }} />
       <button ref={ref} type="button" className="sbtn dark" onClick={run} disabled={busy}>{busy ? L.busy : L.btn}</button>
       {msg && <span className="muted small" role="status">{msg}</span>}
     </div>

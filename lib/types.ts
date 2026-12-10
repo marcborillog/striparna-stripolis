@@ -23,6 +23,8 @@ export type Product = {
   pages?: number | null;
   weight_g?: number | null;
   weight_src?: string;
+  format?: string;
+  volume?: number | null;
   updated_at?: string;
   price_tbc: boolean;
   hero_rank: number | null;

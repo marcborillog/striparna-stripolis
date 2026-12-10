@@ -40,6 +40,16 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
             <label>{a.author}<input className="ainput" name="author" defaultValue={p.author} /></label>
           </div>
           <div className="row">
+            <label>{lang === "sl" ? "Oblika" : "Format"}<select className="ainput" name="format" defaultValue={p.format || ""}>
+              <option value="">{lang === "sl" ? "— samostojna knjiga" : "— standalone book"}</option>
+              <option value="volume">{lang === "sl" ? "Zvezek serije" : "Volume of a series"}</option>
+              <option value="complete">{lang === "sl" ? "Integral / zbirka / omnibus" : "Complete / collected / omnibus"}</option>
+              <option value="boxset">{lang === "sl" ? "Komplet v škatli" : "Box set"}</option>
+              <option value="issue">{lang === "sl" ? "Posamezna številka" : "Single issue"}</option>
+            </select></label>
+            <label>{lang === "sl" ? "Zvezek št." : "Volume #"}<input className="ainput" name="volume" type="number" min="0" defaultValue={p.volume ?? ""} /></label>
+          </div>
+          <div className="row">
             <label>{a.price}<input className="ainput" name="price" inputMode="decimal" defaultValue={p.price_cents ? (p.price_cents / 100).toFixed(2) : ""} /></label>
             <label>{a.stock}<input className="ainput" name="stock" type="number" min="0" defaultValue={p.stock} /></label>
             <label>{a.min}<input className="ainput" name="min_stock" type="number" min="0" defaultValue={p.min_stock} /></label>

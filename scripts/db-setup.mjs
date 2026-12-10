@@ -196,6 +196,8 @@ async function selfHostCovers() {
 // Each product is tried once (isbn_checked), so builds stay fast.
 async function backfillIsbns() {
   await sql`alter table products add column if not exists isbn_checked boolean not null default false`;
+  await sql`alter table products add column if not exists format text not null default ''`;
+  await sql`alter table products add column if not exists volume int`;
   const rows = await sql`select id, title, author, lang from products where online and isbn = '' and not isbn_checked and author <> '' order by id limit 80`;
   if (!rows.length) return;
   const words = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 1 && !["the", "of", "and", "vol", "volume", "book", "hc", "tp"].includes(w));

@@ -92,6 +92,8 @@ export async function saveProduct(f: FormData) {
     supplier_id: n(f, "supplier_id") || null, online: f.get("online") === "on", featured: f.get("featured") === "on",
     cost_cents: s(f, "cost") ? Math.round(Number(s(f, "cost").replace(",", ".")) * 100) || null : null,
     isbn: s(f, "isbn", 20).replace(/[^0-9Xx]/g, ""),
+    format: ["volume", "complete", "boxset", "issue"].includes(s(f, "format")) ? s(f, "format") : "",
+    volume: Math.max(0, n(f, "volume")) || null,
     ...weightFields(f),
   };
   let saved = id;
@@ -779,15 +781,19 @@ export async function onlineEnrich(id: number) {
 }
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
-export type AiFillResult = { ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "estimate"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
-export async function aiFill(input: { title: string; author: string; isbn: string; lang: string; edition?: string }): Promise<AiFillResult> {
+export type AiFillResult = { isbn_src?: "check"; ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "estimate"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
+const FORMAT_TEXT: Record<string, string> = { volume: "single volume of a series", complete: "complete / collected / omnibus edition (the whole story in one book)", boxset: "box set / slipcase", issue: "single issue (floppy comic)" };
+export async function aiFill(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string }): Promise<AiFillResult> {
   await guard();
   const { googleBook, olBook, findCover, aiDescribe, isbnExists, aiKeyProblem, pagesForIsbn, aiPrice } = await import("@/lib/invoice");
   const typed = input.isbn.replace(/[^0-9X]/gi, "");
   if (!input.title.trim() && !typed) return { error: "title-or-isbn" };
+  const fmt = input.format || "";
+  const vol = Number(input.volume) || 0;
+  const edition = [FORMAT_TEXT[fmt], vol ? `volume ${vol}` : "", "current English edition in print"].filter(Boolean).join(", ");
   // 1. Book data: Google Books and Open Library at the same time.
   const [g, ol] = await Promise.all([
-    googleBook({ isbn: typed, title: input.title, author: input.author }).catch(() => null),
+    googleBook({ isbn: typed, title: input.title + (vol ? ` ${vol}` : ""), author: input.author }).catch(() => null),
     input.title.trim() ? olBook({ title: input.title, author: input.author }) : Promise.resolve(null),
   ]);
   const v = g?.volumeInfo;
@@ -795,16 +801,18 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   const title = input.title.trim() || v?.title || ol?.title || "";
   if (!title) return { error: "not-found" };
   let author = input.author.trim() || (v?.authors || ol?.authors || []).join(", ");
-  let isbn = typed || gIsbn || ol?.isbn || "";
-  // 2. Description (AI, with the synopsis if found) and cover, at the same time.
-  const edition = (input.edition || "").trim().slice(0, 120);
-  const p = { title, author, isbn, lang: input.lang, ...(edition ? { edition } : {}) };
+  // 2. The AI writes the description and names the edition's ISBN (checked against Open Library below).
   let aiErr = "";
-  const [image_url, d] = await Promise.all([findCover(p).catch(() => null), aiDescribe(p).catch((e: Error) => { aiErr = e.message; return null; })]);
+  const d = await aiDescribe({ title, author, isbn: typed || gIsbn, lang: input.lang, edition }).catch((e: Error) => { aiErr = e.message; return null; });
   author = author || d?.author || "";
-  // 3. No ISBN anywhere: take the AI's, but only if Open Library confirms it exists.
-  if (!isbn && d?.isbn && (await isbnExists(d.isbn))) isbn = d.isbn;
-  // Price: what Pinceel's invoice said for this ISBN (our rule), else the list price, else the AI's estimate. $ / £ → same number in €.
+  // 3. Which edition: typed ISBN > Google's > the AI's (only if it exists) > Open Library's first match (often an old edition).
+  let isbn = typed, isbn_src: AiFillResult["isbn_src"] = typed ? undefined : "check";
+  if (!isbn) isbn = gIsbn || (d?.isbn && (await isbnExists(d.isbn)) ? d.isbn : "") || (fmt === "issue" || !fmt ? ol?.isbn || "" : "");
+  // 4. Cover and pages of that exact edition, price.
+  const p = { title, author, isbn };
+  const [cover, edPages] = await Promise.all([findCover(p).catch(() => null), isbn ? pagesForIsbn(isbn) : Promise.resolve(0)]);
+  let pages = edPages || v?.pageCount || 0;
+  if (pages && pages < 40 && fmt !== "issue") pages = 0; // a book with under 40 pages is a single issue: wrong edition
   let price: string | undefined, price_src: AiFillResult["price_src"];
   if (isbn) {
     const [hit] = await sql<{ sp: number }[]>`select (l->>'sp_cents')::int as sp from boxes, jsonb_array_elements(lines) l
@@ -814,17 +822,14 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   const lp = g?.saleInfo?.listPrice?.amount || g?.saleInfo?.retailPrice?.amount;
   if (!price && lp) { price = lp.toFixed(2); price_src = "list"; }
   if (!price && d?.price) { price = d.price.toFixed(2); price_src = "estimate"; }
-  if (!price && d) { const x = await aiPrice({ title, author, isbn, ...(edition ? { edition } : {}) }); if (x) { price = x.toFixed(2); price_src = "estimate"; } }
-  let cover = image_url;
-  if (!cover && isbn && isbn !== p.isbn) cover = await findCover({ ...p, isbn }).catch(() => null);
+  if (!price && d) { const x = await aiPrice({ title, author, isbn, edition }); if (x) { price = x.toFixed(2); price_src = "estimate"; } }
   const res: AiFillResult = {
     ai: d ? "" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "empty",
     ai_detail: aiErr.replace(/^openai:/, "OpenAI ").replace(/:/g, " ").slice(0, 200),
-    price, price_src,
-    // Pages of this exact edition first; the Open Library search gives a median over all editions.
-    title, author, isbn, pages: (isbn ? await pagesForIsbn(isbn) : 0) || v?.pageCount || ol?.pages || undefined,
+    price, price_src, isbn_src,
+    title, author, isbn: isbn || undefined, pages: pages || undefined,
     image_url: cover || undefined, description_sl: d?.sl, description_en: d?.en,
   };
-  console.log("aiFill", JSON.stringify({ title, google: !!g, ol: !!ol, ai: !!d, cover: !!cover, isbn, price, price_src, pages: res.pages }));
+  console.log("aiFill", JSON.stringify({ title, fmt, vol, google: !!g, ol: !!ol, ai: !!d, cover: !!cover, isbn, pages, price, price_src }));
   return res;
 }

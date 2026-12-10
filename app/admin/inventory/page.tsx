@@ -66,7 +66,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
             {products.map(p => (
               <tr key={p.id} id={`p${p.id}`}>
                 <td className="thumb"><Cover src={p.image_url} title={p.title} author={p.author} /></td>
-                <td><b>{p.title}</b><br /><span className="muted small">{p.author}</span></td>
+                <td><b>{p.title}</b>{p.volume ? <span className="tag" style={{ marginLeft: 6 }}>Vol. {p.volume}</span> : null}{p.format === "complete" ? <span className="tag" style={{ marginLeft: 6 }}>{lang === "sl" ? "Integral" : "Complete"}</span> : p.format === "boxset" ? <span className="tag" style={{ marginLeft: 6 }}>Box set</span> : null}<br /><span className="muted small">{p.author}</span></td>
                 <td className="num">{euro(p.price_cents, lang)}{p.price_tbc && <><br /><span className="muted small" title="Estimated list price, check the printed price">to confirm</span></>}</td>
                 <td>
                   <b className={p.stock < p.min_stock ? "out" : ""} style={{ fontVariantNumeric: "tabular-nums" }}>{p.stock}</b>
