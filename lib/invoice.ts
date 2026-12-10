@@ -338,7 +338,7 @@ export async function aiPrice(p: { title: string; author: string; isbn: string; 
   try {
     // 1. Look it up on the web: the price the publisher / big retailers list for exactly this ISBN.
     //    Responses API with the web search tool; models tried in order (projects don't all have the same ones).
-    const q = `Find the publisher's list price (cover price / RRP) of this book: ${book}. Check the publisher's site or big retailers for this exact ISBN. Answer with ONLY one line: PRICE <number> <USD|EUR|GBP>. If you really cannot find it, answer PRICE 0.`;
+    const q = `Find the publisher's official list price (MSRP / cover price / RRP, the full price printed on the book) of this book: ${book}. Search for this exact ISBN on the publisher's site, the distributor (PRH, Diamond, Lunar) or bookshop listings that show 'list price'. Retailers like Amazon or bookstores.com often show DISCOUNTED prices: do not use those. If sources disagree, take the publisher's / the highest new-copy list price. Answer with ONLY one line: PRICE <number> <USD|EUR|GBP>. If you really cannot find it, answer PRICE 0.`;
     let found = 0;
     for (const [model, tool] of [[process.env.OPENAI_SEARCH_MODEL || "gpt-4.1-mini", "web_search"], ["gpt-4o-mini", "web_search_preview"], ["gpt-4.1-mini", "web_search_preview"]]) {
       const res = await fetch("https://api.openai.com/v1/responses", {
