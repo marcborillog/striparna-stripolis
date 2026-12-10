@@ -591,8 +591,9 @@ export async function arriveBox(f: FormData) {
 }
 /** Find the cover and keep our own copy (served from /img/p/<id>), so it never depends on someone else's server. */
 async function coverFor(p: { id: number; isbn: string; title: string; author: string }): Promise<string | null> {
-  const { findCoverImage } = await import("@/lib/invoice");
-  const img = await findCoverImage(p).catch(() => null);
+  const { findCoverImage, webCoverImage } = await import("@/lib/invoice");
+  // Book databases first; small-press / Slovenian books: the cover a web page shows (web search with sources).
+  const img = (await findCoverImage(p).catch(() => null)) || (await webCoverImage(p).catch(() => null));
   if (!img) return null;
   let { buf, mime } = img;
   try {

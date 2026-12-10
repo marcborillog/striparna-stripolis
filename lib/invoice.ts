@@ -273,6 +273,13 @@ export async function webBook(p: { title: string; author: string; isbn: string; 
   return null;
 }
 /** A cover image URL found on the web, if it really is a picture. */
+/** The cover image a web page shows for this book (for books the catalogues don't have). */
+export async function webCoverImage(p: { isbn: string; title: string; author: string }) {
+  const w = await webBook(p).catch(() => null);
+  if (!w?.cover_url) return null;
+  const img = await getImage(w.cover_url, 4000);
+  return img ? { url: w.cover_url, ...img } : null;
+}
 export async function checkImage(url: string) { return url ? !!(await getImage(url, 4000)) : false; }
 
 /** Open Library search by title + author: ISBN, pages, cover of the matching book. */
