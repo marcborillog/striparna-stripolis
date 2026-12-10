@@ -243,6 +243,58 @@ export async function olBook(p: { title: string; author: string }) {
     };
   } catch { return null; }
 }
+const to13 = (i: string) => {
+  i = i.replace(/[^0-9X]/gi, "");
+  if (/^97[89]\d{10}$/.test(i)) return i;
+  if (!/^\d{9}[\dX]$/i.test(i)) return "";
+  const b = "978" + i.slice(0, 9);
+  const s = [...b].reduce((t, d, k) => t + Number(d) * (k % 2 ? 3 : 1), 0);
+  return b + ((10 - (s % 10)) % 10);
+};
+const OL_LANG: Record<string, [string, RegExp]> = { en: ["eng", /^978[01]/], sl: ["slv", /^978961/], fr: ["fre", /^9782/], de: ["ger", /^9783/], es: ["spa", /^97884/], it: ["ita", /^97888/] };
+const NUM_WORD = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+export type OlEdition = { isbn: string; pages: number; year: number; publisher: string; name: string; cover: number };
+/** Open Library: all editions of the work, then the one that fits the format.
+ *  complete → most pages (the whole story), then newest; issue → a thin one; volume N / box set → by title; default → newest with known pages. */
+export async function olEdition(p: { title: string; author: string; lang: string; format?: string; volume?: number }): Promise<OlEdition | null> {
+  try {
+    const fmt = p.format || "", vol = p.volume || 0;
+    const [code, prefix] = OL_LANG[p.lang] || OL_LANG.en;
+    const q = new URLSearchParams({ title: p.title.replace(/[:(].*$/, "").trim().slice(0, 120), limit: "25", fields: "key,title,author_name,edition_count" });
+    const writer = p.author.split(",")[0].trim();
+    if (writer) q.set("author", writer);
+    const r = await fetch(`https://openlibrary.org/search.json?${q}`, { headers: UA, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    type Doc = { key: string; title?: string; author_name?: string[]; edition_count?: number };
+    const w = NUM_WORD[vol] || "~";
+    const volRe = vol ? new RegExp(`\\b(vol(ume)?|book|tome|t|part|no|#|issue)\\.?\\s*(0*${vol}|${w})\\b|\\b${w}\\b`, "i") : null;
+    let works = ((await r.json()).docs as Doc[] || []).filter(d => sameBook(p, d.title, d.author_name)).sort((a, b) => (b.edition_count || 0) - (a.edition_count || 0));
+    if (volRe) { const v = works.filter(d => volRe.test(d.title || "")); works = v.length ? v : works; }
+    type E = { title?: string; subtitle?: string; edition_name?: string; physical_format?: string; number_of_pages?: number; publish_date?: string; isbn_13?: string[]; isbn_10?: string[]; languages?: { key: string }[]; publishers?: string[]; covers?: number[] };
+    const lists = await Promise.all(works.slice(0, 3).map(wk => fetch(`https://openlibrary.org${wk.key}/editions.json?limit=200`, { headers: UA, signal: AbortSignal.timeout(8000) })
+      .then(x => (x.ok ? x.json() : { entries: [] })).then(j => (j.entries || []) as E[]).catch(() => [] as E[])));
+    const ed = lists.flat().map(e => {
+      const isbn = to13((e.isbn_13 || [])[0] || (e.isbn_10 || [])[0] || "");
+      const langs = (e.languages || []).map(l => l.key.split("/").pop());
+      return {
+        isbn, pages: Number(e.number_of_pages) || 0, year: Number(String(e.publish_date || "").match(/\d{4}/)?.[0]) || 0,
+        publisher: (e.publishers || [])[0] || "", name: [e.title, e.subtitle, e.edition_name, e.physical_format].filter(Boolean).join(" "),
+        cover: (e.covers || []).find(c => c > 0) || 0, ok: langs.length ? langs.includes(code) : prefix.test(isbn),
+      };
+    }).filter(e => e.isbn && e.ok);
+    const pool = fmt === "boxset" ? ed.filter(e => /box|slipcase|\bset\b/i.test(e.name))
+      : fmt === "issue" ? ed.filter(e => e.pages && e.pages < 48)
+      : volRe ? ed.filter(e => volRe.test(e.name))
+      : ed.filter(e => !e.pages || e.pages >= 40);
+    if (!pool.length) return null;
+    const known = (e: { pages: number }) => Number(e.pages > 0);
+    pool.sort(fmt === "complete" ? (a, b) => b.pages - a.pages || b.year - a.year || b.cover - a.cover
+      : fmt === "issue" ? (a, b) => b.year - a.year
+      : (a, b) => known(b) - known(a) || b.year - a.year || b.pages - a.pages);
+    const { ok: _ok, ...best } = pool[0];
+    return best;
+  } catch { return null; }
+}
 /** Does Open Library know this ISBN? (to check an ISBN the AI suggested) */
 export async function isbnExists(isbn: string) {
   try { const r = await fetch(`https://openlibrary.org/isbn/${isbn}.json`, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(8000) }); return r.ok; } catch { return false; }
