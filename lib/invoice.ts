@@ -320,30 +320,43 @@ export async function pagesForIsbn(isbn: string) {
   } catch { return 0; }
 }
 
-/** Best estimate of the publisher's list price for this edition (a person checks it). 0 if the AI can't answer. */
+/** The publisher's list price of this edition. First asks OpenAI's web-search model to look it up (publisher / retailer pages),
+ *  then falls back to a plain estimate. A person checks it either way. 0 if neither answers. */
 export async function aiPrice(p: { title: string; author: string; isbn: string; edition?: string }): Promise<number> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return 0;
-  try {
+  const num = (x: unknown) => { const n = Number(String(x ?? "").replace(",", ".").replace(/[^0-9.]/g, "")); return n > 0 && n < 500 ? Math.round(n * 100) / 100 : 0; };
+  const ask = async (body: object) => {
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(20_000),
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-        response_format: { type: "json_schema", json_schema: { name: "price", strict: true, schema: {
-          type: "object", additionalProperties: false, required: ["price", "currency"],
-          properties: { price: { type: "number" }, currency: { type: "string", enum: ["USD", "EUR", "GBP"] } },
-        } } },
-        messages: [
-          { role: "system", content: "Give the publisher's cover/list price of this comic edition. If you don't know it exactly, give your best estimate from what this publisher charges for similar editions (page count, format). Never 0." },
-          { role: "user", content: JSON.stringify(p) },
-        ],
-      }),
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(45_000), body: JSON.stringify(body),
     });
-    if (!res.ok) { console.error("aiPrice: OpenAI", res.status); return 0; }
-    const j = JSON.parse((await res.json()).choices?.[0]?.message?.content || "{}");
-    const x = Number(j.price);
-    return x > 0 && x < 500 ? Math.round(x * 100) / 100 : 0;
-  } catch { return 0; }
+    if (!res.ok) { console.error("aiPrice: OpenAI", res.status, ((await res.json().catch(() => ({}))).error || {}).code || ""); return ""; }
+    return String((await res.json()).choices?.[0]?.message?.content || "");
+  };
+  const book = `${p.title}${p.author ? ` by ${p.author}` : ""}${p.isbn ? `, ISBN ${p.isbn}` : ""}${p.edition ? ` (${p.edition})` : ""}`;
+  try {
+    // 1. Look it up on the web: the price printed on / listed by the publisher for exactly this ISBN.
+    const txt = await ask({
+      model: process.env.OPENAI_SEARCH_MODEL || "gpt-4o-mini-search-preview", web_search_options: {},
+      messages: [{ role: "user", content: `Find the publisher's list price (cover price / RRP) of this book: ${book}. Check the publisher's site or big retailers for this exact ISBN. Answer with ONLY one line: PRICE <number> <USD|EUR|GBP>. If you really cannot find it, answer PRICE 0.` }],
+    });
+    const m = txt.match(/PRICE\s*[$€£]?\s*([0-9]+(?:[.,][0-9]{1,2})?)/i);
+    const found = num(m?.[1]);
+    console.log("aiPrice: search", found || "none");
+    if (found) return found;
+    // 2. No luck: an estimate from what this publisher charges for similar editions.
+    const j = JSON.parse(await ask({
+      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      response_format: { type: "json_schema", json_schema: { name: "price", strict: true, schema: {
+        type: "object", additionalProperties: false, required: ["price", "currency"],
+        properties: { price: { type: "number" }, currency: { type: "string", enum: ["USD", "EUR", "GBP"] } },
+      } } },
+      messages: [
+        { role: "system", content: "Give the publisher's cover/list price of this comic edition. If you don't know it exactly, give your best estimate from what this publisher charges for similar editions (page count, format, hardcover or not). Never 0." },
+        { role: "user", content: book },
+      ],
+    }) || "{}");
+    return num(j.price);
+  } catch (e) { console.error("aiPrice", (e as Error).message); return 0; }
 }

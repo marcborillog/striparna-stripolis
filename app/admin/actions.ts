@@ -824,8 +824,8 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   }
   const lp = g?.saleInfo?.listPrice?.amount || g?.saleInfo?.retailPrice?.amount;
   if (!price && lp) { price = lp.toFixed(2); price_src = "list"; }
-  if (!price && d?.price) { price = d.price.toFixed(2); price_src = "estimate"; }
   if (!price && d) { const x = await aiPrice({ title, author, isbn, edition: edText }); if (x) { price = x.toFixed(2); price_src = "estimate"; } }
+  if (!price && d?.price) { price = d.price.toFixed(2); price_src = "estimate"; }
   const res: AiFillResult = {
     ai: d ? "" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "empty",
     ai_detail: aiErr.replace(/^openai:/, "OpenAI ").replace(/:/g, " ").slice(0, 200),
