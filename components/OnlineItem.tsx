@@ -3,7 +3,7 @@ import { useRef, useState, useTransition } from "react";
 import { Cover } from "@/components/Cover";
 import { onlineApprove, onlineCover, onlineDescribe, onlinePhoto, onlineSave, onlineToggle } from "@/app/admin/actions";
 
-type P = { id: number; title: string; author: string; price: string; stock: number; online: boolean; reviewed: boolean; image_url: string; description_sl: string; description_en: string; cover_search: string };
+type P = { id: number; title: string; author: string; price: string; stock: number; online: boolean; reviewed: boolean; image_url: string; description_sl: string; description_en: string; cover_search: string; pages: number };
 type L = Record<string, string>;
 
 /** One comic in Online stock. Its buttons work in place: the card shows what it is doing and never jumps. */
@@ -17,7 +17,7 @@ export function OnlineItem({ p, t, inReview }: { p: P; t: L; inReview: boolean }
     setBusy(label); setNote("");
     start(async () => { try { setNote((await fn()) || ""); } catch { setNote(t.failed); } finally { setBusy(""); } });
   };
-  const missing = [!p.image_url && t.noImg, !p.description_en && t.noDesc, !p.author && t.noAuthor].filter(Boolean) as string[];
+  const missing = [!p.pages && t.noPages, !p.image_url && t.noImg, !p.description_en && t.noDesc, !p.author && t.noAuthor].filter(Boolean) as string[];
 
   const photo = async (f?: File) => {
     if (!f) return;
@@ -59,15 +59,16 @@ export function OnlineItem({ p, t, inReview }: { p: P; t: L; inReview: boolean }
             ? <button type="button" className="sbtn approve" onClick={() => run(t.busyApprove, async () => { setLeaving(true); await onlineApprove(p.id, true); })}>{t.approve}</button>
             : p.reviewed ? null : <button type="button" className="sbtn approve" onClick={() => run(t.busyApprove, async () => { await onlineApprove(p.id, true); return t.okApprove; })}>{t.approve}</button>}
         </fieldset>
-        <details>
+        <details open={!p.pages || undefined}>
           <summary className="small">{t.edit}</summary>
           <form className="exp-form" style={{ marginTop: 10 }} onSubmit={e => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
-            const v = { author: String(f.get("author") || ""), description_sl: String(f.get("description_sl") || ""), description_en: String(f.get("description_en") || ""), image_url: String(f.get("image_url") || "") };
+            const v = { author: String(f.get("author") || ""), description_sl: String(f.get("description_sl") || ""), description_en: String(f.get("description_en") || ""), image_url: String(f.get("image_url") || ""), pages: Number(f.get("pages")) || 0 };
             run(t.busySave, async () => { await onlineSave(p.id, v); return t.okSave; });
           }}>
             <label>{t.author}<input className="ainput" name="author" defaultValue={p.author} key={`a${p.author}`} /></label>
+            <label>{t.pages}<input className="ainput" name="pages" type="number" min="0" defaultValue={p.pages || ""} key={`p${p.pages}`} /></label>
             <label>{t.sl}<textarea className="ainput" name="description_sl" rows={3} defaultValue={p.description_sl} key={`s${p.description_sl}`} /></label>
             <label>{t.en}<textarea className="ainput" name="description_en" rows={3} defaultValue={p.description_en} key={`e${p.description_en}`} /></label>
             <label>{t.img}<input className="ainput" name="image_url" defaultValue={p.image_url} key={`i${p.image_url}`} /></label>

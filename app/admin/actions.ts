@@ -732,8 +732,8 @@ export async function onlineApprove(id: number, ok: boolean) {
   await sql`update products set reviewed = ${ok}, updated_at = now() where id = ${id}`;
   refreshOnline();
 }
-type Prod = { id: number; isbn: string; title: string; author: string; lang: string; format: string; volume: number | null; description_en: string; image_url: string };
-const getProd = async (id: number) => (await sql<Prod[]>`select id, isbn, title, author, lang, coalesce(format, '') as format, volume, description_en, image_url from products where id = ${id}`)[0];
+type Prod = { id: number; isbn: string; title: string; author: string; lang: string; format: string; volume: number | null; description_en: string; image_url: string; pages: number | null; kind: string };
+const getProd = async (id: number) => (await sql<Prod[]>`select id, isbn, title, author, lang, coalesce(format, '') as format, volume, description_en, image_url, pages, kind from products where id = ${id}`)[0];
 /** Same lookup as "+ Add title" (catalogues, then the web with sources), for a product already in stock. */
 const lookupProd = (p: Prod) => lookupBook({ title: p.title, author: p.author, isbn: p.isbn, lang: p.lang === "sl" ? "sl" : "en", format: p.format, volume: p.volume ? String(p.volume) : "" });
 /** Keep our own copy of a cover found at a URL; returns our /img/p/<id> address. */
@@ -772,10 +772,12 @@ export async function onlineDescribe(id: number): Promise<boolean> {
   refreshOnline();
   return !!r?.description_en;
 }
-export async function onlineSave(id: number, v: { author: string; description_sl: string; description_en: string; image_url: string }) {
+export async function onlineSave(id: number, v: { author: string; description_sl: string; description_en: string; image_url: string; pages?: number }) {
   await guard();
+  const pages = v.pages && v.pages > 0 && v.pages < 5000 ? Math.round(v.pages) : null;
   await sql`update products set author = ${v.author.slice(0, 300)}, description_sl = ${v.description_sl.slice(0, 3000)}, description_en = ${v.description_en.slice(0, 3000)},
             image_url = ${v.image_url.slice(0, 500)}, updated_at = now() where id = ${id}`;
+  if (pages) await sql`update products set pages = ${pages}, weight_g = ${estimateGrams({ pages })}, weight_src = 'estimate' where id = ${id}`;
   refreshOnline();
 }
 export async function onlinePhoto(id: number, dataUrl: string) {
@@ -796,10 +798,12 @@ export async function onlineEnrich(id: number) {
 }
 /** Missing cover and/or description for one product, with the same lookup as "+ Add title". */
 async function enrichOne(p: Prod) {
-  const needCover = !p.image_url, needDesc = !p.description_en;
-  if (!needCover && !needDesc) return;
+  const needCover = !p.image_url, needDesc = !p.description_en, needPages = !p.pages && p.kind !== "merch";
+  if (!needCover && !needDesc && !needPages) return;
   const quick = needCover ? await coverFor(p) : null;
-  const r = needDesc || (needCover && !quick) ? await lookupProd(p) : null;
+  const r = needDesc || needPages || (needCover && !quick) ? await lookupProd(p) : null;
+  // Page count from a source (catalogue / web page): needed for the postage weight; without it the comic stays off the website.
+  if (needPages && r?.pages && r.pages >= 24) await sql`update products set pages = ${r.pages}, weight_g = ${estimateGrams({ pages: r.pages })}, weight_src = 'estimate' where id = ${p.id}`;
   const url = quick || (needCover && r?.image_url ? await storeCover(p.id, r.image_url) : null);
   await sql`update products set image_url = coalesce(${url}, image_url),
       cover_search = case when ${!!url} or image_url <> '' then '' else 'none' end,

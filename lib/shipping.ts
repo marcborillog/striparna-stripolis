@@ -45,6 +45,15 @@ export function postage(code: string, grams: number): number | null {
 
 /** Grams we assume for a product whose weight is still unknown. */
 export const DEFAULT_G = 600;
+/** Without a page count: an omnibus / complete edition, and a box set. */
+export const BIG_G = 1500;
+export const BOXSET_G = 2000;
+/** Postage weight of a product: its stored weight, else estimated from pages, else a cautious guess from its format / title. */
+export function productGrams(p: { weight_g?: number | null; pages?: number | null; format?: string | null; title?: string | null }): number {
+  if (p.weight_g && p.weight_g > 0) return p.weight_g;
+  const t = p.title || "";
+  return estimateGrams({ pages: p.pages, boxset: p.format === "boxset" || /box ?set|slipcase|komplet|\bset\b/i.test(t), big: p.format === "complete" || /omnibus|integral|complete|3-in-1|deluxe/i.test(t) });
+}
 
 /**
  * Estimated weight of a book: pages × page area × paper weight, plus the cover.
@@ -52,8 +61,9 @@ export const DEFAULT_G = 600;
  * weights (Persepolis, Pyongyang, Mooncop, Hostage, American Elf): within about ±25 %; a 15 % margin is added
  * so we rarely charge less than the post office does.
  */
-export function estimateGrams(o: { pages?: number | null; hardcover?: boolean; widthCm?: number | null; heightCm?: number | null }): number {
-  if (!o.pages || o.pages < 4) return DEFAULT_G;
+export function estimateGrams(o: { pages?: number | null; hardcover?: boolean; widthCm?: number | null; heightCm?: number | null; big?: boolean; boxset?: boolean }): number {
+  // No page count: err on the heavy side so postage is never undercharged.
+  if (!o.pages || o.pages < 4) return o.boxset ? BOXSET_G : o.big ? BIG_G : DEFAULT_G;
   const w = o.widthCm && o.widthCm > 5 ? o.widthCm : 17;
   const h = o.heightCm && o.heightCm > 5 ? o.heightCm : 26;
   const area = (w / 100) * (h / 100);

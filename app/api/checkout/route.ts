@@ -6,7 +6,7 @@ import type { Product } from "@/lib/types";
 import { ONLINE_PAYMENTS, SITE_URL } from "@/lib/site";
 import { notifyTo, trySend } from "@/lib/mail";
 import { euro } from "@/lib/format";
-import { countryName, parcelGrams, postage, zoneOf, estimateGrams } from "@/lib/shipping";
+import { countryName, parcelGrams, postage, zoneOf, productGrams } from "@/lib/shipping";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   if (!wanted.length) return NextResponse.json({ error: "empty cart" }, { status: 400 });
 
   const ids = wanted.map((i: { id: number }) => i.id);
-  const products = await sql<Product[]>`select * from products where id in ${sql(ids)} and online`;
+  const products = await sql<Product[]>`select * from products where id in ${sql(ids)} and online and (kind = 'merch' or coalesce(pages, 0) > 0)`;
   const lines = wanted
     .map((w: { id: number; qty: number }) => ({ ...w, p: products.find(p => p.id === w.id) }))
     .filter((l: { p?: Product }) => l.p) as { id: number; qty: number; p: Product }[];
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: msg, stock: { id: short.p.id, left: short.p.stock } }, { status: 409 });
   }
 
-  const grams = parcelGrams(lines.map(l => ({ grams: l.p.weight_g || estimateGrams({ pages: l.p.pages }), qty: l.qty })));
+  const grams = parcelGrams(lines.map(l => ({ grams: productGrams(l.p), qty: l.qty })));
   const ship = shipping === "post" ? postage(code, grams) : 0;
   if (ship === null) return NextResponse.json({ error: lang === "sl" ? "Paket je pretežak za spletno naročilo. Pišite nam na info@striparnastripolis.com." : "This parcel is too heavy to order online. Please email us at info@striparnastripolis.com." }, { status: 400 });
   const total = lines.reduce((s, l) => s + l.p.price_cents * l.qty, 0) + ship;

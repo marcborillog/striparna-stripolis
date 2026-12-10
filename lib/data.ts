@@ -2,9 +2,12 @@ import { sql } from "./db";
 import type { Hours, Lang, Product } from "./types";
 import { addDaysISO, dowOfISO, nowInLjubljana } from "./format";
 
+/** On the website: switched online, and (books) with a page count, so postage can be worked out. */
+export const VISIBLE = sql`online and (kind = 'merch' or coalesce(pages, 0) > 0)`;
+
 export async function getProducts(opts: { onlineOnly?: boolean } = {}) {
   const rows = await sql<Product[]>`
-    select * from products ${opts.onlineOnly ? sql`where online` : sql``}
+    select * from products ${opts.onlineOnly ? sql`where ${VISIBLE}` : sql``}
     order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`;
   return rows;
 }
