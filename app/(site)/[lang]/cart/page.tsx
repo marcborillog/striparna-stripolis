@@ -14,7 +14,7 @@ export default async function CartPage({ params }: { params: Promise<{ lang: str
   const t = dict(lang);
   const stripe = ONLINE_PAYMENTS;
   const pick = (k: keyof typeof t) => t[k] as string;
-  const labels = Object.fromEntries(["cartTitle", "cartEmpty", "subtotal", "shipping", "pickup", "post", "name", "email", "phone", "addressField", "note", "placeOrder", "payOnline", "payLaterNote", "postNote", "shopCta"].map(k => [k, pick(k as keyof typeof t)]));
+  const labels = Object.fromEntries(["cartTitle", "cartEmpty", "subtotal", "shipping", "pickup", "post", "name", "email", "phone", "phoneReq", "street", "postcode", "city", "country", "countryDefault", "addressField", "note", "placeOrder", "payOnline", "payLaterNote", "postNote", "shopCta"].map(k => [k, pick(k as keyof typeof t)]));
   return (
     <>
       <Header lang={lang} path="/cart" state={state} announcement={announcement} />

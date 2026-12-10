@@ -281,6 +281,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .qty span { min-width: 26px; text-align: center; font: 14px var(--mono); }
 .panel { border: 1.5px solid var(--ink); padding: 24px; background: var(--card); box-shadow: 6px 6px 0 var(--ink); }
 .field { display: grid; gap: 6px; margin-bottom: 14px; }
+.addr-row { display: grid; grid-template-columns: 9em 1fr; gap: 12px; }
 .field label { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .radio { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1.5px solid var(--ink); margin-bottom: 8px; cursor: pointer; font-family: var(--mono); font-size: 14px; }
 .radio:has(input:checked) { background: var(--paper2); }

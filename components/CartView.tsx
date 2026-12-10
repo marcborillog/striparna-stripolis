@@ -27,7 +27,7 @@ export function CartView({ lang, t, stripe }: { lang: "sl" | "en"; t: Record<str
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         lang, shipping: ship, items: items.map(i => ({ id: i.id, qty: i.qty })),
-        name: f.get("name"), email: f.get("email"), phone: f.get("phone"), address: f.get("address"), note: f.get("note"),
+        name: f.get("name"), email: f.get("email"), phone: f.get("phone"), street: f.get("street"), postcode: f.get("postcode"), city: f.get("city"), country: f.get("country"), note: f.get("note"),
       }),
     }).then(r => r.json()).catch(() => ({ error: "network" }));
     if (res.url) { window.location.href = res.url; return; }
@@ -76,8 +76,15 @@ export function CartView({ lang, t, stripe }: { lang: "sl" | "en"; t: Record<str
         </fieldset>
         <div className="field"><label htmlFor="c-name">{t.name}</label><input className="input" id="c-name" name="name" required autoComplete="name" /></div>
         <div className="field"><label htmlFor="c-email">{t.email}</label><input className="input" id="c-email" name="email" type="email" required autoComplete="email" /></div>
-        <div className="field"><label htmlFor="c-phone">{t.phone}</label><input className="input" id="c-phone" name="phone" autoComplete="tel" /></div>
-        {ship === "post" && <div className="field"><label htmlFor="c-addr">{t.addressField}</label><textarea className="input" id="c-addr" name="address" required autoComplete="street-address" /></div>}
+        <div className="field"><label htmlFor="c-phone">{ship === "post" ? t.phoneReq : t.phone}</label><input className="input" id="c-phone" name="phone" type="tel" required={ship === "post"} autoComplete="tel" /></div>
+        {ship === "post" && <>
+          <div className="field"><label htmlFor="c-street">{t.street}</label><input className="input" id="c-street" name="street" required minLength={3} autoComplete="address-line1" /></div>
+          <div className="addr-row">
+            <div className="field"><label htmlFor="c-zip">{t.postcode}</label><input className="input" id="c-zip" name="postcode" required inputMode="numeric" pattern="[A-Za-z0-9 \-]{3,10}" autoComplete="postal-code" /></div>
+            <div className="field"><label htmlFor="c-city">{t.city}</label><input className="input" id="c-city" name="city" required autoComplete="address-level2" /></div>
+          </div>
+          <div className="field"><label htmlFor="c-country">{t.country}</label><input className="input" id="c-country" name="country" required defaultValue={t.countryDefault} autoComplete="country-name" /></div>
+        </>}
         <div className="field"><label htmlFor="c-note">{t.note}</label><input className="input" id="c-note" name="note" /></div>
         <div className="total"><span>{t.subtotal}</span><span>{fmt(total)}</span></div>
         <button className="btn pink block" disabled={busy}>{stripe ? t.payOnline : t.placeOrder} →</button>

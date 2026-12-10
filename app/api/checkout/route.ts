@@ -16,9 +16,20 @@ export async function POST(req: Request) {
   const name = String(body.name || "").trim().slice(0, 200);
   const email = String(body.email || "").trim().slice(0, 200);
   const shipping = body.shipping === "post" ? "post" : "pickup";
-  const address = String(body.address || "").trim().slice(0, 500);
+  const clean = (v: unknown, n: number) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+  const phone = clean(body.phone, 50);
+  const street = clean(body.street, 200), postcode = clean(body.postcode, 12), city = clean(body.city, 100), country = clean(body.country, 60) || (lang === "sl" ? "Slovenija" : "Slovenia");
+  const slovenia = /^(slovenija|slovenia|si|slo)$/i.test(country);
+  const address = shipping === "post" ? `${street}\n${postcode} ${city}\n${country}` : "";
   if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: lang === "sl" ? "Vpišite ime in e-pošto." : "Please enter your name and email." }, { status: 400 });
-  if (shipping === "post" && !address) return NextResponse.json({ error: lang === "sl" ? "Vpišite naslov." : "Please enter an address." }, { status: 400 });
+  if (shipping === "post") {
+    const sl = lang === "sl";
+    const err = (m: string) => NextResponse.json({ error: m }, { status: 400 });
+    if (street.length < 3 || !/\d/.test(street)) return err(sl ? "Vpišite ulico in hišno številko." : "Please enter your street and house number.");
+    if (slovenia ? !/^\d{4}$/.test(postcode) : !/^[A-Za-z0-9 -]{3,10}$/.test(postcode)) return err(sl ? "Vpišite veljavno poštno številko (4 številke, npr. 1000)." : "Please enter a valid postal code (4 digits in Slovenia, e.g. 1000).");
+    if (city.length < 2) return err(sl ? "Vpišite kraj." : "Please enter your city.");
+    if (phone.replace(/\D/g, "").length < 6) return err(sl ? "Za dostavo vpišite telefonsko številko." : "Please enter a phone number for the delivery.");
+  }
 
   const wanted = (Array.isArray(body.items) ? body.items : [])
     .map((i: { id: unknown; qty: unknown }) => ({ id: Number(i.id), qty: Math.min(20, Math.max(1, Math.floor(Number(i.qty)))) }))
@@ -44,7 +55,7 @@ export async function POST(req: Request) {
 
   const [order] = await sql<{ id: number }[]>`
     insert into orders (name, email, phone, lang, shipping, address, note, payment, status, total_cents)
-    values (${name}, ${email}, ${String(body.phone || "").slice(0, 50)}, ${lang}, ${shipping}, ${address}, ${String(body.note || "").slice(0, 500)},
+    values (${name}, ${email}, ${phone}, ${lang}, ${shipping}, ${address}, ${String(body.note || "").slice(0, 500)},
             ${stripeKey ? "stripe" : "later"}, ${stripeKey ? "pending_payment" : "new"}, ${total})
     returning id`;
   for (const l of lines) {
@@ -55,10 +66,9 @@ export async function POST(req: Request) {
   if (!stripeKey) {
     await takeStock(order.id);
     const list = lines.map(l => `- ${l.p.author}: ${l.p.title} × ${l.qty} (${euro(l.p.price_cents * l.qty, "sl")})`).join("\n");
-    const phone = String(body.phone || "").slice(0, 50);
     const note = String(body.note || "").slice(0, 500);
     await trySend(notifyTo(), `Nova rezervacija #${order.id}: ${name}`,
-      `New reservation #${order.id}\n\n${list}\n\nTotal: ${euro(total, "sl")}\n${shipping === "post" ? `Post to: ${address}` : "Pickup in the shop"}\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "-"}\nNote: ${note || "-"}\n\nAdmin: ${SITE_URL}/admin/orders`);
+      `New reservation #${order.id}\n\n${list}\n\nTotal: ${euro(total, "sl")}\n${shipping === "post" ? `Post to:\n${address}` : "Pickup in the shop"}\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "-"}\nNote: ${note || "-"}\n\nAdmin: ${SITE_URL}/admin/orders`);
     await trySend(email, lang === "sl" ? `Rezervacija #${order.id} – Striparna Stripolis` : `Reservation #${order.id} – Striparna Stripolis`,
       lang === "sl"
         ? `Pozdravljeni, ${name}!\n\nHvala, rezervirali smo:\n${list}\n\nSkupaj: ${euro(total, "sl")}. Zdaj ne plačate ničesar. ${shipping === "post" ? "Pisali vam bomo s podatki za plačilo in pošiljanje." : "Plačate ob prevzemu v štacuni, Poljanska cesta 11, Ljubljana. Pišemo vam, ko je pripravljeno."}\n\nLep pozdrav,\nStriparna Stripolis`
@@ -77,6 +87,7 @@ export async function POST(req: Request) {
       ...(shipping === "post" ? [{ quantity: 1, price_data: { currency: "eur", unit_amount: SHIP, product_data: { name: lang === "sl" ? "Poštnina" : "Shipping" } } }] : []),
     ],
     metadata: { order_id: String(order.id) },
+    ...(shipping === "post" ? { payment_intent_data: { shipping: { name, phone, address: { line1: street, postal_code: postcode, city, country: slovenia ? "SI" : undefined } } } } : {}),
     success_url: `${site}/${lang}/thanks?order=${order.id}`,
     cancel_url: `${site}/${lang}/cart`,
   });

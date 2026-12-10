@@ -41,7 +41,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
               </div>
               <div className="small">
                 <p style={{ margin: 0 }}><b>{o.name}</b> · <a href={`mailto:${o.email}`}>{o.email}</a>{o.phone && ` · ${o.phone}`}</p>
-                <p style={{ margin: "4px 0" }}>{o.shipping === "post" ? `${a.post}: ${o.address}` : a.pickup} · {o.payment === "stripe" ? a.payCard : a.payLater}</p>
+                <p style={{ margin: "4px 0" }}>{o.shipping === "post" ? <>{a.post}:<br /><span style={{ whiteSpace: "pre-line" }}>{o.address}</span><br /></> : a.pickup} · {o.payment === "stripe" ? a.payCard : a.payLater}</p>
                 {o.note && <p style={{ margin: 0 }}>“{o.note}”</p>}
               </div>
             </div>
