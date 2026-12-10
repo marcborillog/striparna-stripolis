@@ -257,3 +257,13 @@ export async function aiKeyProblem(): Promise<"" | "missing" | "invalid"> {
     return r.status === 401 ? "invalid" : "";
   } catch { return ""; }
 }
+
+/** Page count of this exact edition (Open Library record for the ISBN), 0 if unknown. */
+export async function pagesForIsbn(isbn: string) {
+  try {
+    const r = await fetch(`https://openlibrary.org/isbn/${isbn}.json`, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return 0;
+    const n = Number((await r.json()).number_of_pages) || 0;
+    return n > 0 && n < 5000 ? n : 0;
+  } catch { return 0; }
+}

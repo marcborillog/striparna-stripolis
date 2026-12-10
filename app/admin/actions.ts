@@ -782,7 +782,7 @@ export async function onlineEnrich(id: number) {
 export type AiFillResult = { ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "estimate"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
 export async function aiFill(input: { title: string; author: string; isbn: string; lang: string }): Promise<AiFillResult> {
   await guard();
-  const { googleBook, olBook, findCover, aiDescribe, isbnExists, aiKeyProblem } = await import("@/lib/invoice");
+  const { googleBook, olBook, findCover, aiDescribe, isbnExists, aiKeyProblem, pagesForIsbn } = await import("@/lib/invoice");
   const typed = input.isbn.replace(/[^0-9X]/gi, "");
   if (!input.title.trim() && !typed) return { error: "title-or-isbn" };
   // 1. Book data: Google Books and Open Library at the same time.
@@ -819,7 +819,8 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
     ai: d ? "" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "empty",
     ai_detail: aiErr.replace(/^openai:/, "OpenAI ").replace(/:/g, " ").slice(0, 200),
     price, price_src,
-    title, author, isbn, pages: v?.pageCount || ol?.pages || undefined,
+    // Pages of this exact edition first; the Open Library search gives a median over all editions.
+    title, author, isbn, pages: (isbn ? await pagesForIsbn(isbn) : 0) || v?.pageCount || ol?.pages || undefined,
     image_url: cover || undefined, description_sl: d?.sl, description_en: d?.en,
   };
   console.log("aiFill", JSON.stringify({ title, google: !!g, ol: !!ol, ai: !!d, cover: !!cover, isbn }));
