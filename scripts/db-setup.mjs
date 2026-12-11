@@ -9,6 +9,7 @@ import { descriptions as DESCRIPTIONS } from "../db/descriptions-2026-12-07.mjs"
 import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 import { RECOUNT } from "../db/recount-2026-12-11.mjs";
+import { PRICES_2026_12_11 } from "../db/prices-2026-12-11.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
 for (const f of [".env", ".env.local"]) {
@@ -379,6 +380,23 @@ async function applyRecount(withStock = true) {
   console.log(`Recount 2026-12-11: ${matched} titles matched, ${added} added, ${zero.count} others set to 0.`);
 }
 
+// Dec 11 2026 (Marc): English titles of the recount get their final price (higher of the $→€ rule and the European
+// shop price, rounded up to a whole euro) and stop being "price to confirm".
+async function applyPrices20261211() {
+  let n = 0;
+  for (const e of PRICES_2026_12_11) {
+    let [p] = await sql`select id from products where isbn = ${e.isbn} and lang = 'en' order by stock desc, id limit 1`;
+    if (!p && e.m.length) [p] = await sql`select id from products where slug in ${sql(e.m)} order by stock desc, id limit 1`;
+    if (!p) { console.log(`Prices: no product for "${e.t}"`); continue; }
+    await sql`update products set
+        online = case when price_cents = 0 and (kind = 'merch' or coalesce(pages, 0) > 0) then true else online end,
+        price_cents = ${Math.round(e.eur * 100)}, price_tbc = false, updated_at = now()
+      where id = ${p.id}`;
+    n++;
+  }
+  console.log(`Prices 2026-12-11: ${n} of ${PRICES_2026_12_11.length} titles priced.`);
+}
+
 // Covers for comics that have an ISBN but no picture yet: the publisher's / Open Library's cover for that exact ISBN,
 // kept as our own copy. Each product is tried once (cover_search = 'none' when nothing is found). Never fails the build.
 async function coversByIsbn() {
@@ -534,6 +552,7 @@ if (n > 0) {
   await sql`alter table products add column if not exists publisher text not null default ''`;
   await sql`alter table products add column if not exists house boolean not null default false`;
   await once("migration:recount-2026-12-11", applyRecount);
+  await once("migration:prices-2026-12-11", applyPrices20261211);
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();
