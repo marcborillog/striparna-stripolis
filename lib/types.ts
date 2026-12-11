@@ -21,6 +21,8 @@ export type Product = {
   cost_cents: number | null;
   isbn: string;
   pages?: number | null;
+  publisher?: string;
+  house?: boolean;
   weight_g?: number | null;
   weight_src?: string;
   format?: string;

@@ -94,6 +94,7 @@ export async function saveProduct(f: FormData) {
     isbn: s(f, "isbn", 20).replace(/[^0-9Xx]/g, ""),
     format: ["volume", "complete", "boxset", "issue"].includes(s(f, "format")) ? s(f, "format") : "",
     volume: Math.max(0, n(f, "volume")) || null,
+    publisher: s(f, "publisher", 200), house: f.get("house") === "on",
     ...weightFields(f),
   };
   // A price we can't read ("12 eur", "1.2.3") is never saved as 0 €: back to the form with a warning.

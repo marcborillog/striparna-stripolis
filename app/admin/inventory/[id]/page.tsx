@@ -54,6 +54,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           </div>
           <div className="row">
             <label>{a.pages}<input className="ainput" name="pages" type="number" min="0" defaultValue={p.pages ?? ""} /></label>
+            <label>{lang === "sl" ? "Založba" : "Publisher"}<input className="ainput" name="publisher" defaultValue={p.publisher || ""} /></label>
           </div>
           <div className="row">
             <label>{lang === "sl" ? "Kategorija" : "Category"}<select className="ainput" name="kind" defaultValue={p.kind} title={lang === "sl" ? "Otroški: gre v razdelek Za otroke. Ostalo: ni knjiga (majice, plakati…), ne šteje med stripe." : "Children's: goes to the Kids section of the website. Other: not a book (T-shirts, posters…), left out of comic lists."}>
@@ -68,6 +69,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
             <label className="chk"><input type="checkbox" name="online" defaultChecked={p.online} />{a.online}</label>
             <label className="chk"><input type="checkbox" name="featured" defaultChecked={p.featured} />{a.featured}</label>
+            <label className="chk" title={lang === "sl" ? "Izdal Stripolis / Striparna" : "Published by Stripolis / Striparna"}><input type="checkbox" name="house" defaultChecked={!!p.house} />{lang === "sl" ? "Naša izdaja" : "Our own edition"}</label>
           </div>
           <AiFill lang={lang} auto={id === "new"} />
           <div style={{ display: "flex", gap: 10, justifyContent: "space-between", flexWrap: "wrap" }}>

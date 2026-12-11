@@ -8,6 +8,7 @@ import { catalog } from "../db/catalog.mjs";
 import { descriptions as DESCRIPTIONS } from "../db/descriptions-2026-12-07.mjs";
 import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
+import { RECOUNT } from "../db/recount-2026-12-11.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
 for (const f of [".env", ".env.local"]) {
@@ -294,6 +295,126 @@ async function applyIsbnsAndWeights() {
     await sql`update products set weight_g = ${g}, weight_src = 'estimate' where id = ${Number(id)} and weight_g is null`;
 }
 
+// ── Dec 11 2026: physical recount from zero (Marc). Its quantities replace every previous stock figure. ──
+// A $ / £ cover price is sold at the same number in €, rounded up to a whole euro (14.99 → 15 €).
+const recountPrice = e => e.eur != null ? Math.round(e.eur * 100) : e.usd != null ? Math.ceil(e.usd - 1e-9) * 100 : null;
+const NUM_WORDS = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", i: "1", ii: "2", iii: "3", iv: "4", v: "5" };
+const DROP_WORDS = new Set(["the", "of", "a", "an", "and", "in", "hc", "tp", "pb", "sc", "gn", "edition", "ed", "vol", "volume", "book", "part", "no", "deluxe", "new", "paperback", "hardcover", "box", "set", "th", "anniversary"]);
+function titleKey(t) {
+  const w = String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean).map(x => NUM_WORDS[x] ?? x.replace(/^0+(\d)/, "$1"));
+  const nums = w.filter(x => /^\d{1,3}$/.test(x));
+  return { toks: new Set(w.filter(x => !DROP_WORDS.has(x) && !/^\d+$/.test(x))), num: nums.at(-1) ?? "" };
+}
+function titleScore(a, b) {
+  const x = titleKey(a), y = titleKey(b);
+  if (x.num !== y.num || !x.toks.size || !y.toks.size) return 0;
+  let both = 0; for (const t of x.toks) if (y.toks.has(t)) both++;
+  return both / Math.max(x.toks.size, y.toks.size);
+}
+const authorToks = a => new Set(String(a).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z]+/).filter(x => x.length > 2));
+/** The product a recount line is: same ISBN, one of its known slugs, or (last) clearly the same title by the same author. */
+function findRecounted(e, all, used) {
+  const free = all.filter(p => !used.has(p.id));
+  if (e.isbn) { const p = free.find(p => p.isbn === e.isbn); if (p) return p; }
+  for (const sl of e.m || []) { const p = free.find(p => p.slug === sl); if (p) return p; }
+  let best = null, score = 0;
+  for (const p of free) {
+    if (e.lang && p.lang && e.lang !== p.lang && p.lang !== "-" && e.lang !== "-") continue;
+    const sc = titleScore(e.t, p.title);
+    if (sc < 0.8) continue;
+    const ea = authorToks(e.a), pa = authorToks(p.author);
+    if (ea.size && pa.size && ![...ea].some(x => pa.has(x))) continue;
+    if (sc > score) { best = p; score = sc; }
+  }
+  return best;
+}
+// withStock: the one-time count (sets every quantity, zeroes the rest). Without it: only fills empty information
+// (run again under a new migration key whenever db/recount-2026-12-11.mjs gets more ISBNs, pages, prices…).
+// Prices (Marc, 11 Dec): an existing "to confirm" price is not changed yet; Marc first compares the $→€ rule with the
+// European price. New titles get the $→€ price, still marked "to confirm".
+async function applyRecount(withStock = true) {
+  const all = await sql`select id, slug, title, author, isbn, lang, kind, price_cents, price_tbc, pages, image_url, online from products`;
+  const [pin] = await sql`select id from suppliers where name ilike 'pinceel%' order by id limit 1`;
+  const [slo] = await sql`select id from suppliers where name ilike 'Slovenian publishers%' or name ilike 'Slovenske%' order by id limit 1`;
+  const used = new Set();
+  let matched = 0, added = 0;
+  for (const e of RECOUNT) {
+    const price = recountPrice(e);
+    const p = findRecounted(e, all, used);
+    if (p) {
+      used.add(p.id); matched++;
+      await sql`update products set stock = case when ${withStock} then ${e.q}::int else stock end,
+        isbn = case when coalesce(isbn, '') = '' then ${e.isbn || ""} else isbn end,
+        pages = coalesce(pages, ${e.pages ?? null}),
+        publisher = case when coalesce(publisher, '') = '' then ${e.pub || ""} else publisher end,
+        house = house or ${!!e.house},
+        author = case when coalesce(author, '') = '' then ${e.a || ""} else author end,
+        image_url = case when coalesce(image_url, '') = '' then ${e.cover || ""} else image_url end,
+        format = case when coalesce(format, '') = '' then ${e.fmt || ""} else format end,
+        price_tbc = case when price_cents = 0 and ${price}::int is not null then ${e.eur == null} else price_tbc end,
+        price_cents = case when price_cents = 0 and ${price}::int is not null then ${price}::int else price_cents end,
+        online = case when ${!!e.hide} then false when ${!!e.show} or (price_cents = 0 and ${price}::int is not null) then true else online end,
+        updated_at = now()
+        where id = ${p.id}`;
+      if (e.fix) await sql`update products set ${sql(e.fix)} where id = ${p.id}`;
+    } else if (!withStock) {
+      console.log(`Recount: no product for "${e.t}" (not added outside the count)`);
+    } else {
+      let slug = slugify(`${(e.a || "").split(",")[0]} ${e.t}`) || `knjiga-${Date.now()}`;
+      while ((await sql`select 1 from products where slug = ${slug}`).length) slug += "-2";
+      const [np] = await sql`insert into products (slug, title, author, price_cents, price_tbc, lang, kind, isbn, pages, publisher, house, image_url,
+          format, volume, stock, min_stock, supplier_id, online, weight_g, weight_src)
+        values (${slug}, ${e.t}, ${e.a || ""}, ${price ?? 0}, ${e.eur == null}, ${e.lang || "en"}, ${e.kind || "comic"}, ${e.isbn || ""}, ${e.pages ?? null},
+          ${e.pub || ""}, ${!!e.house}, ${e.cover || ""}, ${e.fmt || ""}, ${e.vol ?? null}, ${e.q}, 1,
+          ${e.lang === "sl" ? slo?.id ?? null : e.lang === "en" ? pin?.id ?? null : null}, ${!e.hide},
+          ${e.pages ? estimateGrams(e.pages, false) : null}, ${e.pages ? "estimate" : ""}) returning id`;
+      used.add(np.id); added++;
+    }
+  }
+  // Everything that was not counted is not in the shop (the surprise-gift envelope is a service, not a book on a shelf).
+  const zero = withStock ? await sql`update products set stock = 0, updated_at = now() where id not in ${sql([...used])} and slug <> 'skrivnostna-skatla-bozic' and stock <> 0` : { count: 0 };
+  // Same rule as the admin: never on the website at 0 €, and never a book without a page count.
+  await sql`update products set online = false where online and (price_cents = 0 or (kind <> 'merch' and coalesce(pages, 0) = 0))`;
+  await sql`update products set weight_g = ${sql`round((pages * 0.17 * 0.26 * 50 + 30) * 1.15)`}, weight_src = 'estimate' where weight_g is null and pages > 3`;
+  console.log(`Recount 2026-12-11: ${matched} titles matched, ${added} added, ${zero.count} others set to 0.`);
+}
+
+// Covers for comics that have an ISBN but no picture yet: the publisher's / Open Library's cover for that exact ISBN,
+// kept as our own copy. Each product is tried once (cover_search = 'none' when nothing is found). Never fails the build.
+async function coversByIsbn() {
+  const rows = await sql`select id, isbn from products where coalesce(image_url, '') = '' and isbn ~ '^97[89][0-9]{10}$' and coalesce(cover_search, '') = '' order by id limit 60`;
+  if (!rows.length) return;
+  let sharp = null;
+  try { sharp = (await import("sharp")).default; } catch {}
+  let ok = 0;
+  const started = Date.now();
+  for (const r of rows) {
+    if (Date.now() - started > 90_000) break;
+    const tries = [`https://images.penguinrandomhouse.com/cover/${r.isbn}`, `https://covers.openlibrary.org/b/isbn/${r.isbn}-L.jpg?default=false`];
+    let got = null;
+    for (const u of tries) {
+      try {
+        const res = await fetch(u, { signal: AbortSignal.timeout(10_000), headers: { "user-agent": "StriparnaStripolis/1.0 (shop catalogue)" } });
+        const mime = res.headers.get("content-type")?.split(";")[0] || "";
+        if (!res.ok || !mime.startsWith("image/")) continue;
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length < 4000) continue;   // placeholders / 1×1 pixels
+        got = { buf, mime }; break;
+      } catch {}
+    }
+    try {
+      if (!got) { await sql`update products set cover_search = 'none' where id = ${r.id}`; continue; }
+      let { buf, mime } = got;
+      if (sharp) { buf = await sharp(buf).resize({ width: 800, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer(); mime = "image/jpeg"; }
+      await sql`insert into product_images (product_id, mime, data) values (${r.id}, ${mime}, ${buf})
+                on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
+      await sql`update products set image_url = ${`/img/p/${r.id}?v=${Date.now()}`} where id = ${r.id}`;
+      ok++;
+    } catch {}
+  }
+  console.log(`Covers by ISBN: ${ok} of ${rows.length}.`);
+}
+
 // Loads a prepared post calendar (db/campaigns/*.json: day, channel, format, idea, books) as a campaign
 // Replaces the posts of an existing campaign with a new calendar file (keeps the campaign itself).
 async function replaceCampaignPosts(name, file) {
@@ -410,6 +531,11 @@ if (n > 0) {
   await once("migration:orders-stock-taken-2026-12-11", async () => {
     await sql`update orders set stock_taken = status not in ('cancelled', 'pending_payment')`;
   });
+  await sql`alter table products add column if not exists publisher text not null default ''`;
+  await sql`alter table products add column if not exists house boolean not null default false`;
+  await once("migration:recount-2026-12-11", applyRecount);
+  await selfHostCovers();
+  await coversByIsbn();
   await backfillWeights();
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();
