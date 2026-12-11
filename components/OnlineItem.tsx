@@ -3,11 +3,11 @@ import { useRef, useState, useTransition } from "react";
 import { Cover } from "@/components/Cover";
 import { onlineApprove, onlineCover, onlineDescribe, onlinePhoto, onlineSave, onlineToggle } from "@/app/admin/actions";
 
-type P = { id: number; title: string; author: string; price: string; stock: number; online: boolean; reviewed: boolean; image_url: string; description_sl: string; description_en: string; cover_search: string; pages: number };
+type P = { id: number; title: string; author: string; price: string; stock: number; online: boolean; reviewed: boolean; image_url: string; description_sl: string; description_en: string; cover_search: string; pages: number; price_tbc: boolean };
 type L = Record<string, string>;
 
 /** One comic in Online stock. Its buttons work in place: the card shows what it is doing and never jumps. */
-export function OnlineItem({ p, t, inReview }: { p: P; t: L; inReview: boolean }) {
+export function OnlineItem({ p, t, inReview, lang, back }: { p: P; t: L; inReview: boolean; lang: "sl" | "en"; back: string }) {
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const [leaving, setLeaving] = useState(false);
@@ -17,7 +17,13 @@ export function OnlineItem({ p, t, inReview }: { p: P; t: L; inReview: boolean }
     setBusy(label); setNote("");
     start(async () => { try { setNote((await fn()) || ""); } catch { setNote(t.failed); } finally { setBusy(""); } });
   };
-  const missing = [!p.pages && t.noPages, !p.image_url && t.noImg, !p.description_en && t.noDesc, !p.author && t.noAuthor].filter(Boolean) as string[];
+  const sl = lang === "sl";
+  const noSl = !p.description_sl, noEn = !p.description_en;
+  const missing = [!p.pages && t.noPages, !p.image_url && t.noImg,
+    noSl && noEn ? t.noDesc : noSl ? (sl ? "brez opisa v slovenščini" : "no Slovenian description") : noEn ? (sl ? "brez opisa v angleščini" : "no English description") : "",
+    !p.author && t.noAuthor].filter(Boolean) as string[];
+  // Fixed in the full edit form (Stock), not here.
+  const elsewhere = [p.price_tbc && (sl ? "cena ni potrjena" : "price to confirm")].filter(Boolean) as string[];
 
   const photo = async (f?: File) => {
     if (!f) return;
@@ -44,6 +50,8 @@ export function OnlineItem({ p, t, inReview }: { p: P; t: L; inReview: boolean }
           <span className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             <span className={`tag ${p.online ? "ok" : ""}`}>{p.online ? t.on : t.off}</span>
             {missing.map(m => <span key={m} className="tag hot">{m}</span>)}
+            {elsewhere.map(m => <span key={m} className="tag warn">{m}</span>)}
+            {elsewhere.length > 0 && <a className="small" href={`/admin/inventory/${p.id}?back=${encodeURIComponent(back)}`}>{sl ? "Uredi v Zalogi →" : "Fix in Stock →"}</a>}
             {note && <span className="tag">{note}</span>}
           </span>
         </div>

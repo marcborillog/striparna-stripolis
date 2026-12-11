@@ -113,7 +113,9 @@ export async function saveProduct(f: FormData) {
 }
 /** The stock list with the search/filter it was showing before editing, scrolled to the comic. */
 function listUrl(f: FormData, id?: number) {
-  const b = new URLSearchParams(s(f, "back", 300));
+  const raw = s(f, "back", 300);
+  if (raw.startsWith("/admin")) return `${raw}${id ? `#p${id}` : ""}`; // opened from another page (Online stock, Money): back there
+  const b = new URLSearchParams(raw);
   const q = b.get("q"), show = b.get("show");
   const qs = new URLSearchParams({ ...(q ? { q } : {}), ...(show === "in" || show === "low" ? { show } : {}) }).toString();
   return `/admin/inventory${qs ? `?${qs}` : ""}${id ? `#p${id}` : ""}`;

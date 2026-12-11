@@ -35,28 +35,61 @@ const T = {
   },
 };
 
-export default async function Online({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
+/** What a comic can be missing; each one is a count in the bar on top and a filter. */
+const MISSING = {
+  pages: sql`coalesce(pages, 0) = 0`,
+  cover: sql`coalesce(image_url, '') = ''`,
+  desc: sql`(coalesce(description_sl, '') = '' or coalesce(description_en, '') = '')`,
+  price: sql`(price_tbc or price_cents = 0)`,
+  isbn: sql`coalesce(isbn, '') = ''`,
+  author: sql`coalesce(author, '') = ''`,
+};
+type Miss = keyof typeof MISSING;
+
+export default async function Online({ searchParams }: { searchParams: Promise<{ f?: string; m?: string }> }) {
   const lang = await adminLang();
   const t = T[lang];
-  const f = ["todo", "ready", "online", "all"].includes((await searchParams).f || "") ? (await searchParams).f! : "todo";
+  const sp = await searchParams;
+  const m = (sp.m && sp.m in MISSING ? sp.m : "") as Miss | "";
+  const f = m ? "all" : ["todo", "ready", "online", "all"].includes(sp.f || "") ? sp.f! : "todo";
   // Fixed order (title), so cards never change place while you work on them.
   const products = await sql<(Product & { reviewed: boolean; cover_search: string })[]>`
     select * from products where kind <> 'merch' and (stock > 0 or online)
       and (${f} = 'all' or (${f} = 'online' and online) or (${f} = 'ready' and not online) or (${f} = 'todo' and (not reviewed or (kind <> 'merch' and coalesce(pages, 0) = 0))))
+      ${m ? sql`and ${MISSING[m]}` : sql``}
     order by title, id`;
+  const M = MISSING;
+  const [counts] = await sql<Record<Miss, number>[]>`
+    select count(*) filter (where ${M.pages})::int as pages, count(*) filter (where ${M.cover})::int as cover,
+      count(*) filter (where ${M.desc})::int as desc, count(*) filter (where ${M.price})::int as price,
+      count(*) filter (where ${M.isbn})::int as isbn,
+      count(*) filter (where ${M.author})::int as author
+    from products where kind <> 'merch' and (stock > 0 or online)`;
+  const label: Record<Miss, string> = lang === "sl"
+    ? { pages: "brez strani", cover: "brez naslovnice", desc: "brez opisa (SL ali EN)", price: "cena ni potrjena", isbn: "brez ISBN", author: "brez avtorja" }
+    : { pages: "no page count", cover: "no cover", desc: "no description (SL or EN)", price: "price to confirm", isbn: "no ISBN", author: "no author" };
   return (
     <AdminShell active="online">
       <h1>{t.title}</h1>
       <p className="lead">{t.lead}</p>
       <nav className="tabs">
-        {Object.entries(t.filters).map(([k, label]) => <Link key={k} href={`/admin/online?f=${k}`} aria-current={f === k ? "page" : undefined}>{label}</Link>)}
+        {Object.entries(t.filters).map(([k, name]) => <Link key={k} href={`/admin/online?f=${k}`} aria-current={!m && f === k ? "page" : undefined}>{name}</Link>)}
       </nav>
+      <p className="missbar small">
+        <b>{lang === "sl" ? "Manjka:" : "Missing:"}</b>{" "}
+        {(Object.keys(MISSING) as Miss[]).filter(k => counts[k] > 0).map((k, i) => (
+          <span key={k}>{i > 0 && " · "}<Link href={m === k ? "/admin/online" : `/admin/online?m=${k}`} aria-current={m === k ? "true" : undefined}><b>{counts[k]}</b> {label[k]}</Link></span>
+        ))}
+        {(Object.keys(MISSING) as Miss[]).every(k => !counts[k]) && (lang === "sl" ? "nič 🎉" : "nothing 🎉")}
+        {m && <> · <Link href="/admin/online">{lang === "sl" ? "pokaži vse" : "show all"} ×</Link></>}
+      </p>
       {f === "todo" && <BulkEnrich ids={products.filter(p => !p.description_en || !p.image_url || !p.pages).map(p => p.id)} label={t.bulk} doing={t.bulkDoing} doneLabel={t.bulkDone} />}
       {products.length === 0 && <p className="box muted">{t.none}</p>}
       <div className="online-list">
         {products.map(p => (
-          <OnlineItem key={p.id} t={t.card} inReview={f === "todo"} p={{
+          <OnlineItem key={p.id} t={t.card} inReview={f === "todo"} lang={lang} back={`/admin/online${m ? `?m=${m}` : f !== "todo" ? `?f=${f}` : ""}`} p={{
             id: p.id, title: p.title, author: p.author, price: euro(p.price_cents, lang), stock: p.stock, online: p.online, reviewed: p.reviewed,
+            price_tbc: p.price_tbc || !p.price_cents,
             image_url: p.image_url, description_sl: p.description_sl, description_en: p.description_en, cover_search: p.cover_search, pages: p.pages || 0,
           }} />
         ))}

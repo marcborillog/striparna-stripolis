@@ -39,7 +39,13 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   const text = lang === "en" ? p.description_en : p.description_sl;
   const all = await getProducts({ onlineOnly: true });
   const authorSlug = [...authorPages(all)].find(([, a]) => a.items.some(x => x.id === p.id))?.[0];
-  const related = all.filter(x => x.id !== p.id && (x.author.split(",")[0] === p.author.split(",")[0] || x.kind === p.kind)).slice(0, 5);
+  // Related: in stock only; the same author first, then the same kind and edition language.
+  // From other authors, never a later volume (people start a series at vol. 1).
+  const first = (a: string) => a.split(",")[0].trim().toLowerCase();
+  const others = all.filter(x => x.id !== p.id && x.stock > 0);
+  const sameAuthor = others.filter(x => first(x.author) === first(p.author));
+  const similar = others.filter(x => !sameAuthor.includes(x) && x.kind === p.kind && x.lang === p.lang && !(x.volume && x.volume > 1));
+  const related = [...sameAuthor, ...similar].slice(0, 5);
   return (
     <>
       <Header lang={lang} path={`/shop/${p.slug}`} state={state} announcement={announcement} active="shop" />

@@ -16,7 +16,7 @@ export const maxDuration = 60;
 export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ back?: string; err?: string }> }) {
   const { id } = await params;
   const { back = "", err = "" } = await searchParams;
-  const list = `/admin/inventory${back ? `?${back}` : ""}`;
+  const list = back.startsWith("/admin/") ? back : `/admin/inventory${back ? `?${back}` : ""}`;
   const lang = await adminLang();
   const a = adict(lang).inv;
   const suppliers = await sql<Supplier[]>`select * from suppliers order by name`;

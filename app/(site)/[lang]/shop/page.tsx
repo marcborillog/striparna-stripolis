@@ -7,7 +7,7 @@ import { matchesSearch } from "@/lib/format";
 import { Header, Footer } from "@/components/Chrome";
 import { ProductCard } from "@/components/ProductCard";
 import { RequestForm } from "@/components/forms";
-import { TOPICS } from "@/lib/topics";
+import { TOPICS, isManga } from "@/lib/topics";
 import { SortSelect } from "@/components/SortSelect";
 
 export const generateMetadata = staticMeta("/shop", ["Trgovina: stripi, grafični romani in manga", "Vsi stripi na naši polici: slovenski in angleški stripi, grafični romani, manga in otroški stripi. Rezervirajte na spletu in prevzemite na Poljanski 11 v Ljubljani."], ["Shop: comics, graphic novels and manga", "Every comic on our shelf: Slovenian and English comics, graphic novels, manga and comics for kids. Reserve online and pick up at Poljanska 11, Ljubljana."]);
@@ -20,7 +20,7 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
   const t = dict(lang);
   const all = await getProducts({ onlineOnly: true });
   const list = all.filter(p =>
-    (f === "all" || (f === "kids" ? p.kind === "kids" : f === "merch" ? p.kind === "merch" : p.lang === f)) &&
+    (f === "all" || (f === "kids" ? p.kind === "kids" : f === "merch" ? p.kind === "merch" : f === "manga" ? isManga(p) : p.lang === f)) &&
     matchesSearch(q, p));
   // Sort: our order (featured first) by default, or newest / price / A–Z.
   const newest = (p: (typeof list)[number]) => new Date((p as { created_at?: string | Date }).created_at || 0).getTime() * 1000 + p.id;
@@ -34,7 +34,7 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
   const sorts: [string, string][] = lang === "sl"
     ? [["", "Priporočeno"], ["new", "Najnovejše"], ["cheap", "Cena: od najnižje"], ["dear", "Cena: od najvišje"], ["az", "Naslov A–Ž"]]
     : [["", "Recommended"], ["new", "Newest first"], ["cheap", "Price: low to high"], ["dear", "Price: high to low"], ["az", "Title A–Z"]];
-  const chips: [string, string][] = [["all", t.filters.all], ["sl", t.filters.sl], ["en", t.filters.en], ["kids", t.filters.kids], ["merch", t.filters.merch]];
+  const chips: [string, string][] = [["all", t.filters.all], ["sl", t.filters.sl], ["en", t.filters.en], ["manga", "Manga"], ["kids", t.filters.kids], ["merch", t.filters.merch]];
   return (
     <>
       <Header lang={lang} path="/shop" state={state} announcement={announcement} active="shop" />

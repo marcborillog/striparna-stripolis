@@ -20,11 +20,13 @@ export function Cover({ src, title, author, badge, badgeLabel, eager }: {
       </div>
     );
   }
+  // Our own covers come in sizes: a small copy for cards, the full one on the product page.
+  const url = src.startsWith("/img/p/") ? `${src}${src.includes("?") ? "&" : "?"}w=${eager ? 800 : 400}` : src;
   return (
     <div className="cover">
       {sticker}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={ref} src={src} alt={`${title} (${author})`} loading={eager ? "eager" : "lazy"} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      <img ref={ref} src={url} alt={`${title} (${author})`} loading={eager ? "eager" : "lazy"} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
     </div>
   );
 }
