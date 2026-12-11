@@ -24,8 +24,8 @@ export function Intro({ covers }: { covers: string[] }) {
     (async () => {
       await Promise.race([Promise.all(imgs.map(i => i.decode().catch(() => {}))), wait(1500)]);
       if (!alive) return;
-      // Leave out covers that did not load in time (no empty frames in the pile)
-      imgs.filter(i => !i.complete || !i.naturalWidth).forEach(i => i.remove());
+      // Leave out covers that did not load in time or are a tiny placeholder (no empty frames in the pile)
+      imgs.filter(i => !i.complete || i.naturalWidth < 60).forEach(i => i.remove());
       imgs = imgs.filter(i => i.isConnected);
       const duration = 2200, t0 = performance.now();
       let k = -1;
