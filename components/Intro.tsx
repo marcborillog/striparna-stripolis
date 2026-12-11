@@ -59,9 +59,11 @@ export function Intro({ covers }: { covers: string[] }) {
 
   return (
     <div id="loader" ref={root} aria-hidden="true">
-      <div className="ld-word"><LogoWord /></div>
-      <div className="ld-stack">
-        {covers.map(src => <img key={src} src={src} alt="" decoding="async" />)}
+      <div className="ld-center">
+        <div className="ld-word"><LogoWord /></div>
+        <div className="ld-stack">
+          {covers.map(src => <img key={src} src={src} alt="" decoding="async" />)}
+        </div>
       </div>
       <div className="ld-count"><span className="ld-n">000</span></div>
     </div>
