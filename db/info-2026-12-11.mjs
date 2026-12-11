@@ -1064,3 +1064,61 @@ export const INFO_H = [
   "en": "Collects the sixth and seventh Blacksad albums (They All Fall Down, parts 1 and 2): feline private eye John Blacksad uncovers corruption in the unions, politics and construction of 1950s New York. By Juan Díaz Canales and Juanjo Guarnido. Slovenian edition, hardcover, 116 pages (Studio Risar, 2024)."
  }
 ];
+export const INFO_I = [
+ {
+  "m": [
+   "rene-goscinny-iznogud-8-dan-norcev"
+  ],
+  "eurIfTbc": 14.95
+ },
+ {
+  "m": [
+   "morris-lucky-luke-spremstvo"
+  ],
+  "eurIfTbc": 15.95
+ },
+ {
+  "m": [
+   "janez-tomazic-au-foristicna-tinktura"
+  ],
+  "eurIfTbc": 10
+ },
+ {
+  "m": [
+   "joann-sfar-grascina-zora"
+  ],
+  "pages": 196
+ },
+ {
+  "m": [
+   "peter-kuper-kafka-preobrazba"
+  ],
+  "pages": 80
+ },
+ {
+  "m": [
+   "jakob-klemencic-trojno-gorje"
+  ],
+  "pages": 68
+ },
+ {
+  "m": [
+   "diaz-canales-blacksad-integral-1"
+  ],
+  "pages": 164
+ },
+ {
+  "m": [
+   "eoin-colfer-ilegalec"
+  ],
+  "eur": 22.5
+ },
+ {
+  "m": [
+   "moa-romanova-leto-spodrsov"
+  ],
+  "isbn": "9789619575703",
+  "pub": "Zavod Stripolis",
+  "house": true
+ }
+];
