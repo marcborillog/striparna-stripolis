@@ -601,6 +601,11 @@ if (n > 0) {
   await once("migration:price-fixes-2026-12-11a", () => applyPriceFixes(PRICE_FIXES_2026_12_11));
   await once("migration:price-fixes-2026-12-11b", () => applyPriceFixes(PRICE_FIXES_2026_12_11B));
   await once("migration:price-fixes-2026-12-11c", () => applyPriceFixes(PRICE_FIXES_2026_12_11C));
+  // Marc 2026-12-11 20:52: the remaining older English titles keep their current price, no longer "to confirm".
+  await once("migration:price-confirm-rest-2026-12-11", async () => {
+    const r = await sql`update products set price_tbc = false, updated_at = now() where price_tbc and price_cents > 0 and slug in ${sql(["brian-k-vaughan-saga-vol-2", "brian-k-vaughan-saga-vol-4", "brian-k-vaughan-saga-vol-5", "brian-k-vaughan-saga-vol-6", "chip-zdarsky-kaptara-vol-1-fear-not-tiny-alien", "dave-cooper-ripple-a-predilection-for-tina", "dave-maass-death-strikes-the-emperor-of-atlantis", "howard-chaykin-black-kiss-omnibus", "igort-5-is-the-perfect-number", "jess-fink-chester-5000", "joe-casey-sex-vol-3-broken-toys", "loris-lora-eventually-everything-connects", "riad-sattouf-esther-s-notebooks", "rita-furstenau-old-songs-new-songs", "robert-crumb-r-crumb-sketchbook-vol-6", "simon-spurrier-coda-vol-2", "taiyo-matsumoto-tokyo-these-days-vol-1", "vaughn-bode-vaughn-bode-s-complete-deadbone-erotica", "will-eisner-dc-the-spirit-book-four", "williams-golden-rage-vol-1", "wim-de-bie-intro-colonel-baxter-s-dutch-safari", "winshluss-pinocchio", "zeina-abirached-a-game-for-swallows-expanded-edition"])}`;
+    console.log(`Confirmed ${r.count} older prices.`);
+  });
   await once("migration:info-2026-12-11a", () => applyInfo(INFO_A));
   await once("migration:info-2026-12-11b", () => applyInfo(INFO_B));
   await once("migration:info-2026-12-11c", () => applyInfo(INFO_C));
