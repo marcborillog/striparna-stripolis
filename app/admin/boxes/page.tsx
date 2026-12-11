@@ -29,7 +29,7 @@ const T = {
     same: "isti kot",
     okNew: "Račun prebran. Preveri vrstice spodaj.", okArr: "Stripi so na zalogi. Novi naslovi se zdaj dopolnjujejo spodaj.", warn: "Pozor, preveri:", missing: "manjka",
     priceH: "Naša cena", keep: "ostane", tbcQ: "Cena ni potrjena. Katera velja?", ours: "naša", inv: "z računa", tbcOk: "potrjena ob prihodu", willBe: "nov naslov:",
-    fill: { title: "Novi naslovi: iščem podatke", lead: "Enega za drugim: naslovnica, strani, opis, avtor. Pusti stran odprto (če jo zapreš, nadaljuje, ko se vrneš).", wait: "čaka", busy: "iščem…", filled: "dopolnjeno:", notFound: "ni v zanesljivih virih:", nothing: "nič ni manjkalo", failed: "ni uspelo, poskusi v »Na spletu«", done: "Končano. Kar ni bilo najdeno, dopolni ročno v »Na spletu«. Nič ni izmišljeno.", online: "Na spletu → Novi", f: { cover: "naslovnica", desc: "opis", pages: "strani", isbn: "ISBN", author: "avtor" } },
+    fill: { title: "Novi naslovi: iščem podatke", lead: "Enega za drugim: naslovnica, strani, opis, avtor. Pusti stran odprto (če jo zapreš, nadaljuje, ko se vrneš).", wait: "čaka", busy: "iščem…", filled: "dopolnjeno:", notFound: "ni v zanesljivih virih:", nothing: "nič ni manjkalo", failed: "ni uspelo, poskusi v »Na spletu«", done: "Končano. Kar ni bilo najdeno, dopolni ročno v »Na spletu«. Nič ni izmišljeno.", online: "Na spletu → Skrito", f: { cover: "naslovnica", desc: "opis", pages: "strani", isbn: "ISBN", author: "avtor" } },
   },
   en: {
     title: "Boxes", lead: "Upload the supplier's invoice (PDF). When the box arrives, click “It's here” and the comics go into the shop's stock (hidden on the website until you publish them).",
@@ -45,7 +45,7 @@ const T = {
     same: "same as",
     okNew: "Invoice read. Check the lines below.", okArr: "The comics are in stock. The new titles are being filled in below.", warn: "Careful, check:", missing: "missing",
     priceH: "Our price", keep: "stays", tbcQ: "Price not confirmed. Which one?", ours: "ours", inv: "invoice", tbcOk: "confirmed on arrival", willBe: "new title:",
-    fill: { title: "New titles: looking up their details", lead: "One by one: cover, pages, description, author. Keep this page open (if you close it, it carries on when you come back).", wait: "waiting", busy: "searching…", filled: "filled:", notFound: "not in any reliable source:", nothing: "nothing was missing", failed: "didn't work, try again in “Online stock”", done: "Done. Whatever wasn't found, fill in by hand in “Online stock”. Nothing is made up.", online: "Online stock → New", f: { cover: "cover", desc: "description", pages: "pages", isbn: "ISBN", author: "author" } },
+    fill: { title: "New titles: looking up their details", lead: "One by one: cover, pages, description, author. Keep this page open (if you close it, it carries on when you come back).", wait: "waiting", busy: "searching…", filled: "filled:", notFound: "not in any reliable source:", nothing: "nothing was missing", failed: "didn't work, try again in “Online stock”", done: "Done. Whatever wasn't found, fill in by hand in “Online stock”. Nothing is made up.", online: "Online stock → Hidden", f: { cover: "cover", desc: "description", pages: "pages", isbn: "ISBN", author: "author" } },
   },
 };
 

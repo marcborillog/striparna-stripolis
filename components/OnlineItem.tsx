@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { Cover } from "@/components/Cover";
-import { onlineApprove, onlineFill, onlinePhoto, onlinePrice, onlineSave, onlineToggle } from "@/app/admin/actions";
+import { onlineFill, onlinePhoto, onlinePrice, onlineSave, onlineToggle } from "@/app/admin/actions";
 
 type P = { id: number; title: string; author: string; price: string; price_raw: string; stock: number; online: boolean; reviewed: boolean; image_url: string; description_sl: string; description_en: string; cover_search: string; pages: number; price_tbc: boolean; price_zero: boolean; lookup_at: string | null; isbn: string; merch: boolean };
 type L = Record<string, string>;
@@ -61,7 +61,10 @@ export function OnlineItem({ p, t, list, lang, back }: { p: P; t: L; list: strin
           </span>
         </div>
         <fieldset className="oacts" disabled={!!busy}>
-          <button type="button" className={`sbtn ${p.online ? "" : "dark"}`} onClick={() => run(p.online ? t.busyHide : t.busyShow, async () => { await onlineToggle(p.id); })}>{p.online ? t.hide : t.show}</button>
+          {/* No page count or no price: it can't go on the website (the button says why instead). */}
+          {p.online || !red.length
+            ? <button type="button" className={`sbtn ${p.online ? "" : "dark"}`} onClick={() => run(p.online ? t.busyHide : t.busyShow, async () => { await onlineToggle(p.id); })}>{p.online ? t.hide : t.show}</button>
+            : <button type="button" className="sbtn" disabled title={red.join(" · ")}>{t.show} 🔒</button>}
           <button type="button" className="sbtn" onClick={() => file.current?.click()}>{t.photo}</button>
           <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={e => photo(e.target.files?.[0])} />
           {fillable && <button type="button" className={`sbtn ${p.lookup_at ? "" : "dark"}`} onClick={() => run(t.busyFill, async () => {
@@ -74,7 +77,6 @@ export function OnlineItem({ p, t, list, lang, back }: { p: P; t: L; list: strin
             <input ref={price} className="ainput" style={{ width: 90 }} inputMode="decimal" defaultValue={p.price_zero ? "" : p.price_raw} aria-label={t.confirm} />
             <button type="button" className="sbtn" onClick={() => run(t.busySave, async () => (await onlinePrice(p.id, price.current?.value || "")) ? t.okPrice : t.badPrice)}>{t.confirm}</button>
           </span>}
-          {!p.reviewed && <button type="button" className="sbtn approve" onClick={() => run(t.busyApprove, async () => { if (list === "new") setLeaving(true); await onlineApprove(p.id, true, true); return t.okApprove; })}>{p.price_zero ? t.approve : t.approvePub}</button>}
         </fieldset>
         <details open={!p.pages || undefined}>
           <summary className="small">{t.edit}</summary>

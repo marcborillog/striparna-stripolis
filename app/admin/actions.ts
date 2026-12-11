@@ -59,7 +59,7 @@ export async function adjustStock(f: FormData) {
 export async function toggleProduct(f: FormData) {
   await guard();
   const field = s(f, "field");
-  if (field === "online") await sql`update products set online = not online where id = ${n(f, "id")} and (online or price_cents > 0)`;
+  if (field === "online") await sql`update products set online = not online where id = ${n(f, "id")} and (online or ${CAN_BE_ONLINE})`;
   if (field === "featured") await sql`update products set featured = not featured where id = ${n(f, "id")}`;
   done("/admin/inventory", "/admin/online");
   back(f, "toggled");
@@ -69,6 +69,8 @@ function back(f: FormData, msg: string) {
   const b = s(f, "back", 300);
   if (b.startsWith("/admin/")) redirect(`${b}${b.includes("?") ? "&" : "?"}${msg}=1#p${n(f, "id")}`);
 }
+/** What a product needs before it can be on the website: a price, and (books) a page count for the postage. */
+const CAN_BE_ONLINE = sql`(price_cents > 0 and (kind = 'merch' or coalesce(pages, 0) > 0))`;
 const slugify = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 /** Weight for postage, always estimated from the page count (nobody weighs the books). */
 function weightFields(f: FormData) {
@@ -96,7 +98,8 @@ export async function saveProduct(f: FormData) {
   };
   // A price we can't read ("12 eur", "1.2.3") is never saved as 0 €: back to the form with a warning.
   if (s(f, "price") && euroCents(s(f, "price")) === null) redirect(`/admin/inventory/${id || "new"}?err=price&back=${encodeURIComponent(s(f, "back", 300))}`);
-  if (!v.price_cents) v.online = false; // never on the website at 0 €
+  // Never on the website at 0 €, and never a book without a page count (postage is worked out from the pages).
+  if (!v.price_cents || (v.kind !== "merch" && !v.pages)) v.online = false;
   let saved = id;
   if (id) {
     // Stock: apply only the change typed here, so a copy sold while the form was open isn't counted back.
@@ -747,13 +750,13 @@ const refreshOnline = () => done("/admin/online", "/admin/inventory");
 export async function onlineToggle(id: number) {
   await guard();
   // Never on the website at 0 € (a price that wasn't filled in or couldn't be read)
-  await sql`update products set online = not online, updated_at = now() where id = ${id} and (online or price_cents > 0)`;
+  await sql`update products set online = not online, reviewed = case when not online then true else reviewed end, updated_at = now() where id = ${id} and (online or ${CAN_BE_ONLINE})`;
   refreshOnline();
 }
 /** Approve a new title; with publish, it also goes on the website (never at 0 €). */
 export async function onlineApprove(id: number, ok: boolean, publish = false) {
   await guard();
-  await sql`update products set reviewed = ${ok}, online = case when ${publish} and price_cents > 0 then true else online end, updated_at = now() where id = ${id}`;
+  await sql`update products set reviewed = ${ok}, online = case when ${publish} and ${CAN_BE_ONLINE} then true else online end, updated_at = now() where id = ${id}`;
   refreshOnline();
 }
 type Prod = { id: number; isbn: string; title: string; author: string; lang: string; format: string; volume: number | null; description_en: string; description_sl?: string; image_url: string; pages: number | null; kind: string };

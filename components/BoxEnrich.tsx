@@ -61,7 +61,7 @@ export function BoxEnrich({ items: pending, t }: { items: Item[]; t: L }) {
           </span>
         </div>
       ))}
-      {finished === items.length && <p className="small" style={{ marginTop: 8 }}><a href="/admin/online?f=new">{t.online} →</a></p>}
+      {finished === items.length && <p className="small" style={{ marginTop: 8 }}><a href="/admin/online?f=hidden">{t.online} →</a></p>}
     </div>
   );
 }
