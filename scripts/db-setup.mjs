@@ -10,7 +10,7 @@ import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 import { RECOUNT } from "../db/recount-2026-12-11.mjs";
 import { PRICES_2026_12_11, PRICE_FIXES_2026_12_11, PRICE_FIXES_2026_12_11B } from "../db/prices-2026-12-11.mjs";
-import { INFO_A, INFO_B, INFO_C, INFO_D, INFO_E, INFO_F, INFO_G } from "../db/info-2026-12-11.mjs";
+import { INFO_A, INFO_B, INFO_C, INFO_D, INFO_E, INFO_F, INFO_G, INFO_H } from "../db/info-2026-12-11.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
 for (const f of [".env", ".env.local"]) {
@@ -607,6 +607,7 @@ if (n > 0) {
   await once("migration:info-2026-12-11e", () => applyInfo(INFO_E));
   await once("migration:info-2026-12-11f", () => applyInfo(INFO_F));
   await once("migration:info-2026-12-11g", () => applyInfo(INFO_G));
+  await once("migration:info-2026-12-11h", () => applyInfo(INFO_H));
   // Marc 2026-12-11: a rare, out-of-print book costs what it cost when new, not a share of today's collector price.
   // Machine Sabbath: list price 17.99 USD when new (2013) -> 18 EUR by our rule; Pinceel's 35 % off -> 11.70 EUR.
   await once("migration:rare-cost-2026-12-11", async () => {

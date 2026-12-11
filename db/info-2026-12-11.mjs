@@ -902,3 +902,165 @@ export const INFO_G = [
   "en": "Slovenian edition of The Rime of the Modern Mariner. Nick Hayes's comics adaptation of Coleridge's Romantic classic, updated for the age of environmental crisis: an old sailor tells his strange tale to a wedding guest, framed by a divorce that stands for the rift between humans and nature. A sailor out to sea for quick money shoots an albatross, and a curse falls on the crew. Hayes's 2011 debut, in intricate, iconic images like old woodcuts. Hardcover, 15 × 24 cm, 336 pages (VBZ, 2021)."
  }
 ];
+export const INFO_H = [
+ {
+  "m": [
+   "morris-lucky-luke-sodnik"
+  ],
+  "eurIfTbc": 17.95
+ },
+ {
+  "m": [
+   "morris-lucky-luke-v-senci-naftnih-stolpov"
+  ],
+  "eurIfTbc": 17.95
+ },
+ {
+  "m": [
+   "morris-lucky-luke-karavana"
+  ],
+  "eurIfTbc": 17.95
+ },
+ {
+  "m": [
+   "morris-lucky-luke-dalton-city"
+  ],
+  "eurIfTbc": 15.95
+ },
+ {
+  "m": [
+   "morris-lucky-luke-calamity-jane"
+  ],
+  "eurIfTbc": 15.95
+ },
+ {
+  "m": [
+   "morris-lucky-luke-tekmeci-iz-painful-gulcha"
+  ],
+  "eurIfTbc": 15.95
+ },
+ {
+  "m": [
+   "morris-lucky-luke-spremstvo"
+  ],
+  "pages": 48,
+  "pub": "Graffit",
+  "sl": "Sodišče naroči Lucky Luku, naj nevarnega razbojnika Billyja the Kida pospremi v drugo zvezno državo na sojenje. Mladi bandit med potjo nenehno skuša pobegniti, drugi lopovi pa jima nastavljajo zasede. Scenarij René Goscinny, risba Morris. 48 strani (Graffit).",
+  "en": "Slovenian edition of Lucky Luke: The Escort. The court orders Lucky Luke to escort the dangerous outlaw Billy the Kid to another state for trial, while the young bandit keeps trying to escape and other crooks lay ambushes along the way. By René Goscinny and Morris. 48 pages (Graffit)."
+ },
+ {
+  "m": [
+   "jose-munoz-bar-joe"
+  ],
+  "eurIfTbc": 12
+ },
+ {
+  "m": [
+   "olivier-schrauwen-fant-moj"
+  ],
+  "eurIfTbc": 12
+ },
+ {
+  "m": [
+   "eoin-colfer-ilegalec"
+  ],
+  "eurIfTbc": 45
+ },
+ {
+  "m": [
+   "jakob-klemencic-trojno-gorje"
+  ],
+  "eurIfTbc": 11
+ },
+ {
+  "m": [
+   "jason-lutes-berlin"
+  ],
+  "eurIfTbc": 49
+ },
+ {
+  "m": [
+   "miha-ha-vsem-ljudem-nikoli-ne-ustrezes-ta-ljudske-v-stripu"
+  ],
+  "eurIfTbc": 9
+ },
+ {
+  "m": [
+   "izar-lunacek-metamorphose-antropomorphice"
+  ],
+  "eurIfTbc": 21
+ },
+ {
+  "m": [
+   "primoz-bertoncelj-ambrozev-paberkum"
+  ],
+  "eurIfTbc": 38.99
+ },
+ {
+  "m": [
+   "joann-sfar-grascina-zora"
+  ],
+  "eurIfTbc": 24.95
+ },
+ {
+  "m": [
+   "moa-romanova-leto-spodrsov"
+  ],
+  "pages": 184,
+  "eurIfTbc": 25,
+  "sl": "Avtobiografski grafični roman: mlada švedska umetnica se spopada z napadi panike, finančno negotovostjo in nenavadnim razmerjem s precej starejšim slavnim televizijskim voditeljem, ki se začne na Tinderju. Trda vezava, barvno, 184 strani.",
+  "en": "Slovenian edition of Moa Romanova's Goblin Girl. An autobiographical graphic novel: a young Swedish artist deals with panic attacks, money worries and a strange relationship, begun on Tinder, with a much older celebrity TV presenter. Hardcover, full colour, 184 pages."
+ },
+ {
+  "m": [
+   "sanna-hukkanen-v-zavetju-dreves"
+  ],
+  "pages": 160,
+  "pub": "Založba Aristej",
+  "eurIfTbc": 22,
+  "sl": "Osem ilustriranih zgodb o različnih drevesih finskih gozdov, ki prepletajo ljudsko mitologijo, osebne izkušnje in ekološko vez med človekom in naravo. Barvno, mehka vezava, 160 strani (Založba Aristej, 2023).",
+  "en": "Eight illustrated stories about different trees of the Finnish forests, weaving together folk mythology, personal experience and the ecological bond between people and nature. In Slovenian. Full colour, paperback, 160 pages (Založba Aristej, 2023)."
+ },
+ {
+  "m": [
+   "gianni-rodari-od-tu-in-tam"
+  ],
+  "pages": 81,
+  "pub": "ZTT EST",
+  "author": "Gianni Rodari, Chiara Sepin",
+  "eurIfTbc": 17,
+  "sl": "Od tu in tam: pravljični cvetnik. Ilustrirana zbirka kratkih pravljic in sodobnih basni Giannija Rodarija, ki s humorjem in domišljijo govorijo o miru, pravičnosti, neenakosti in svobodi. Ilustracije Chiara Sepin. Trda vezava, 81 strani (ZTT EST).",
+  "en": "An illustrated collection of Gianni Rodari's short tales and modern fables, which use humour and imagination to talk about peace, justice, inequality and freedom. Illustrated by Chiara Sepin. In Slovenian. Hardcover, 81 pages (ZTT EST)."
+ },
+ {
+  "m": [
+   "bostjan-gorenc-snofijeva-druscina-5"
+  ],
+  "pages": 76,
+  "pub": "Mladinska knjiga",
+  "eurIfTbc": 21.99,
+  "sl": "Peta zbirka smešnih stripov iz revije Pil: pes Šnofi, njegov lastnik Pilko in prijateljica Čopka smučajo, potujejo skozi čas in srečajo najstniškega duha, ki sovraži domače naloge. Besedilo Boštjan Gorenc - Pižama, risba Matej de Cecco. Trda vezava, 76 strani (Mladinska knjiga, 2024).",
+  "en": "The fifth collection of funny strips from Pil magazine: Šnofi the dog, his owner Pilko and their friend Čopka go skiing, travel in time and meet a teenage ghost who hates homework. In Slovenian. Written by Boštjan Gorenc - Pižama, drawn by Matej de Cecco. Hardcover, 76 pages (Mladinska knjiga, 2024)."
+ },
+ {
+  "m": [
+   "ivan-mitrevski-zanov-super-mega-fantasticni-potep-po-zgodovini-slovenije"
+  ],
+  "pages": 72,
+  "pub": "Miš založba",
+  "eurIfTbc": 25.95,
+  "sl": "Zbirka 28 kratkih poučnih stripov, nastalih v sodelovanju s slovenskimi muzeji, ki s humorjem prehodijo resnične epizode slovenske zgodovine od prazgodovine do sodobnosti. Trda vezava, 72 strani (Miš založba).",
+  "en": "A collection of 28 short educational comics made with Slovenian museums, travelling with humour through real episodes of Slovenian history from prehistory to the present. In Slovenian. Hardcover, 72 pages (Miš založba)."
+ },
+ {
+  "m": [
+   "diaz-canales-blacksad-integral-3"
+  ],
+  "pages": 116,
+  "pub": "Studio Risar",
+  "fmt": "Hardcover",
+  "eurIfTbc": 30,
+  "sl": "Zbira šesti in sedmi album serije (v izvirniku Tout tombe, 1. in 2. del): mačji zasebni detektiv John Blacksad v New Yorku petdesetih let razkriva korupcijo v sindikatih, politiki in gradbeništvu. Scenarij Juan Díaz Canales, risba Juanjo Guarnido. Trda vezava, 116 strani (Studio Risar, 2024).",
+  "en": "Collects the sixth and seventh Blacksad albums (They All Fall Down, parts 1 and 2): feline private eye John Blacksad uncovers corruption in the unions, politics and construction of 1950s New York. By Juan Díaz Canales and Juanjo Guarnido. Slovenian edition, hardcover, 116 pages (Studio Risar, 2024)."
+ }
+];
