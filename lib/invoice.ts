@@ -160,12 +160,22 @@ async function getImage(url: string, min = 6000): Promise<{ buf: Buffer; mime: s
   } catch { return null; }
 }
 const words = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w.length > 2 && !["the", "and", "vol", "volume"].includes(w));
-/** A search hit counts only if it shares the title's words and the writer's surname. */
+const NUMW: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+/** Volume-like numbers in a title ("Vol. 07", "Book Two", "Saga 8"), years left out. */
+const titleNums = (x: string) => new Set((x.toLowerCase().match(/\b(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g) || []).map(w => NUMW[w] ?? Number(w)));
+/** Same volume? If we name a number, the other title must name the same one (or none). */
+const sameNumber = (want: string, got: string) => {
+  const a = titleNums(want), b = titleNums(got);
+  return !a.size || !b.size || [...a].some(n => b.has(n));
+};
+/** A search hit counts only if it shares the title's words, the same volume number, AND the writer's surname.
+ *  Without a writer we can't tell "Saga" from "Saga of Tanya the Evil": a title-only hit is never trusted. */
 const sameBook = (want: { title: string; author: string }, title = "", authors: string[] = []) => {
   const a = words(want.title.replace(/\(.*?\)/g, "")), b = new Set(words(title));
   if (!a.length || a.filter(w => b.has(w)).length < Math.ceil(a.length * 0.7)) return false;
+  if (!sameNumber(want.title, title)) return false;
   const surname = words(want.author.split(",")[0]).pop();
-  return !surname || authors.some(x => words(x).includes(surname));
+  return !!surname && authors.some(x => words(x).includes(surname));
 };
 type GBook = { id: string; saleInfo?: { listPrice?: { amount?: number; currencyCode?: string }; retailPrice?: { amount?: number; currencyCode?: string } }; volumeInfo: { title?: string; authors?: string[]; description?: string; pageCount?: number; industryIdentifiers?: { type: string; identifier: string }[]; imageLinks?: Record<string, string> } };
 let gbBlockedUntil = 0; // without a key Google Books often answers 429: then leave it alone for 10 minutes
@@ -236,7 +246,7 @@ export const OWN_SITE = /striparna|company\.site|ecwid/i;
 /** Same book? At least half of the title's words appear in what the source calls it (or the ISBN is the one we asked for). */
 const titleFits = (want: string, got: string) => {
   const a = words(want.replace(/\(.*?\)/g, "")), b = new Set(words(got));
-  return !a.length || !got || a.filter(w => b.has(w)).length >= Math.ceil(a.length / 2);
+  return !!got && (!a.length || a.filter(w => b.has(w)).length >= Math.ceil(a.length / 2)) && sameNumber(want, got);
 };
 /** "Mike Mignola, Mike Mignola" → "Mike Mignola". */
 export const uniqAuthors = (list: string[]) => [...new Map(list.map(a => a.trim()).filter(Boolean).map(a => [a.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), a])).values()];
@@ -278,7 +288,13 @@ export async function webBook(p: { title: string; author: string; isbn: string; 
       const isbn = String(b.isbn || "").replace(/[^0-9X]/gi, "");
       // A different book (same words, other title) or another edition's ISBN: not this book, don't use it.
       const typed = p.isbn.replace(/[^0-9X]/gi, "");
-      if (!(typed && isbn === typed) && !titleFits(p.title, String(b.title || ""))) { console.log("webBook: other book", p.title, "≠", b.title, model); continue; }
+      // We know the ISBN: the source must be about that ISBN (another ISBN = another book or edition).
+      // We don't: the title must fit (same words, same volume number) and, if we know the writer, so must the writer.
+      const surname = words((p.author || "").split(",")[0]).pop();
+      const authorsGot: string[] = Array.isArray(b.authors) ? b.authors.map(String) : [];
+      const fits = typed && isbnOk(typed) ? (isbn === typed || (!isbn && titleFits(p.title, String(b.title || ""))))
+        : titleFits(p.title, String(b.title || "")) && (!surname || !authorsGot.length || authorsGot.some(x => words(x).includes(surname)));
+      if (!fits) { console.log("webBook: other book", p.title, "≠", b.title, b.isbn, model); continue; }
       const price = Number(String(b.price ?? "").replace(",", ".").replace(/[^0-9.]/g, ""));
       const out: WebBook = {
         title: String(b.title || ""), authors: Array.isArray(b.authors) ? b.authors.map(String).filter(Boolean) : [], publisher: String(b.publisher || ""),
@@ -438,6 +454,23 @@ export async function aiKeyProblem(): Promise<"" | "missing" | "invalid"> {
   } catch { return ""; }
 }
 
+/** Open Library's record for exactly this ISBN: title, authors (names), pages. null if it doesn't know the ISBN. */
+export async function olIsbnBook(isbn: string): Promise<{ title: string; authors: string[]; pages: number } | null> {
+  try {
+    const r = await fetch(`https://openlibrary.org/isbn/${isbn}.json`, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const e = await r.json() as { title?: string; subtitle?: string; number_of_pages?: number; authors?: { key: string }[]; works?: { key: string }[]; by_statement?: string };
+    let keys = (e.authors || []).map(a => a.key);
+    if (!keys.length && e.works?.[0]) {
+      const w = await fetch(`https://openlibrary.org${e.works[0].key}.json`, { headers: UA, signal: AbortSignal.timeout(8000) }).then(x => x.ok ? x.json() : {}).catch(() => ({})) as { authors?: { author?: { key: string } }[] };
+      keys = (w.authors || []).map(a => a.author?.key || "").filter(Boolean);
+    }
+    const authors = (await Promise.all(keys.slice(0, 4).map(k => fetch(`https://openlibrary.org${k}.json`, { headers: UA, signal: AbortSignal.timeout(8000) })
+      .then(x => x.ok ? x.json() : {}).then((a: { name?: string }) => a.name || "").catch(() => "")))).filter(Boolean);
+    const pages = Number(e.number_of_pages) || 0;
+    return { title: [e.title, e.subtitle].filter(Boolean).join(": "), authors, pages: pages > 0 && pages < 5000 ? pages : 0 };
+  } catch { return null; }
+}
 /** Page count of this exact edition (Open Library record for the ISBN), 0 if unknown. */
 export async function pagesForIsbn(isbn: string) {
   try {
