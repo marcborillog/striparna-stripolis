@@ -57,7 +57,7 @@ export function ProtoClient({ lang, books, izar }: { lang: string; books: PBook[
       <div className="px-ticker" aria-hidden="true"><div>{[...ticker, ...ticker].map((t, i) => <span key={i}>{t}</span>)}</div></div>
 
       {/* 2. The shelf: spines you pull out */}
-      <section id="polica" className="band">
+      <section id="polica" className="xband">
         <div className="head rv"><h2>{sl ? "Polica" : "The shelf"}</h2><p>{sl ? "Izvlecite knjigo s police. Vse, kar vidite, je v trgovini." : "Pull a book off the shelf. Everything you see is in the shop."}</p></div>
         <div className="spines" role="list">
           {shelf.map(b => (
@@ -70,21 +70,21 @@ export function ProtoClient({ lang, books, izar }: { lang: string; books: PBook[
       </section>
 
       {/* 3. Christmas, counted down */}
-      <section id="darila" className="band xmas">
-        <div className="count rv">
+      <section id="darila" className="xband xmas">
+        <div className="xcount rv">
           <b>{days ?? "–"}</b>
           <span>{sl ? "dni do božiča" : "days to Christmas"}</span>
         </div>
         <div className="rv">
           <h2>{sl ? "Darilo, ki ga ne bodo odvili dvakrat" : "A present nobody else will give"}</h2>
-          <div className="chips" role="tablist">
+          <div className="xchips" role="tablist">
             {gifts.map(g => (
               <button key={g.k} role="tab" aria-selected={gift === g.k} className={gift === g.k ? "on" : ""} onClick={() => morph(() => setGift(g.k))}>{g.label}</button>
             ))}
           </div>
-          <div className="grid">
+          <div className="xgrid">
             {giftList.map(b => (
-              <button key={b.id} className="card" onClick={e => openFrom(e.currentTarget, b)}>
+              <button key={b.id} className="xcard" onClick={e => openFrom(e.currentTarget, b)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={size(b.img, 400)} alt="" loading="lazy" />
                 <span className="t">{b.title}</span>
@@ -96,7 +96,7 @@ export function ProtoClient({ lang, books, izar }: { lang: string; books: PBook[
       </section>
 
       {/* 4. Izar's corner: his drawings and his books */}
-      <section id="izar" className="band izar">
+      <section id="izar" className="xband xizar">
         <figure className="rv">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={izar.ship} alt={sl ? "Risba Izarja Lunačka: ladja duhov" : "Drawing by Izar Lunaček: the ghost ship"} referrerPolicy="no-referrer" />
@@ -116,7 +116,7 @@ export function ProtoClient({ lang, books, izar }: { lang: string; books: PBook[
       </section>
 
       {/* 5. Visit */}
-      <section id="obisk" className="band visit">
+      <section id="obisk" className="xband xvisit">
         <div className="rv">
           <h2>Poljanska 11</h2>
           <p>{sl ? "Pridite brskat, rezervirajte na spletu in prevzemite v trgovini, ali pa naročite po pošti." : "Come and browse, reserve online and pick up in the shop, or order by post."}</p>
@@ -138,7 +138,7 @@ export function ProtoClient({ lang, books, izar }: { lang: string; books: PBook[
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={size(open.img, 800)} alt={open.title} style={{ viewTransitionName: "opened" }} />
             <div>
-              <p className="kicker">{open.author}</p>
+              <p className="xkick">{open.author}</p>
               <h3>{open.title}</h3>
               <p>{open.text}{open.text.length >= 420 ? "…" : ""}</p>
               <div className="row">

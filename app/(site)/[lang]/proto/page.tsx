@@ -27,7 +27,7 @@ export default async function Proto({ params }: { params: Promise<{ lang: string
   if (!isLang(lang)) notFound();
   const sl = lang === "sl";
   const all = (await getProducts({ onlineOnly: true })).filter(p => p.stock > 0 && p.image_url && p.kind !== "merch");
-  const sequel = (t: string) => /\b(vol\.?|volume|book|part|knjiga|del)\s*([2-9]|\d{2})\b|\b[2-9]\s*[–-]\s*\d|\s[2-9]$|\s[2-9]:/i.test(t);
+  const sequel = (t: string) => /\b(book|part|volume)\s+(two|three|four|five|six)\b|\b(vol\.?|volume|book|part|knjiga|del)\s*([2-9]|\d{2})\b|\b[2-9]\s*[–-]\s*\d|\s[2-9]$|\s[2-9]:/i.test(t);
   const books: PBook[] = all.map(p => ({
     id: p.id, slug: p.slug, title: p.title, author: p.author, price: p.price_cents, img: p.image_url,
     lang: p.lang, kids: p.kind === "kids", adult: isAdult(p), first: !sequel(p.title), house: !!p.house,
@@ -56,10 +56,10 @@ export default async function Proto({ params }: { params: Promise<{ lang: string
           <figure className="pn pn-a">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={IZAR.elephants} alt={sl ? "Risba Izarja Lunačka: sloni" : "Drawing by Izar Lunaček: elephants"} referrerPolicy="no-referrer" />
-            <figcaption className="bubble">{sl ? "Stripi, grafični romani in ljudje, ki jih berejo. Poljanska 11." : "Comics, graphic novels and the people who read them. Poljanska 11."}</figcaption>
+            <figcaption className="xbub">{sl ? "Stripi, grafični romani in ljudje, ki jih berejo. Poljanska 11." : "Comics, graphic novels and the people who read them. Poljanska 11."}</figcaption>
           </figure>
           <div className="pn pn-b">
-            <p className="kicker">{sl ? "Striparna v Ljubljani" : "A comic shop in Ljubljana"}</p>
+            <p className="xkick">{sl ? "Striparna v Ljubljani" : "A comic shop in Ljubljana"}</p>
             <h1>{sl ? <>Vsaka knjiga<br />je okno.</> : <>Every book<br />is a window.</>}</h1>
             <a className="pbtn" href="#polica">{sl ? "Poglej polico" : "Browse the shelf"} ↓</a>
           </div>
