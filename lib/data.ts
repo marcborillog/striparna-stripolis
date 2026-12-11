@@ -12,6 +12,23 @@ export async function getProducts(opts: { onlineOnly?: boolean } = {}) {
   return rows;
 }
 
+/** When each comic last came into the shop: the latest box it arrived in (by product or ISBN), or when it was added by hand
+ *  from 12 Dec 2026 on. Everything loaded before that is the old shelf (stock counts, test data), not new arrivals. */
+export async function getArrivals(): Promise<Map<number, number>> {
+  const rows = await sql<{ id: number; at: Date }[]>`
+    select p.id, max(b.arrived_at) as at from products p
+      join boxes b on b.status = 'arrived' and b.arrived_at is not null
+      cross join lateral jsonb_array_elements(b.lines) l
+      where ((l->>'product_id') = p.id::text or (coalesce(p.isbn, '') <> '' and l->>'isbn' = p.isbn))
+        and coalesce((l->>'got')::int, (l->>'qty')::int, 0) > 0
+      group by p.id
+    union all
+    select id, created_at from products where created_at >= '2026-12-12'`;
+  const out = new Map<number, number>();
+  for (const r of rows) { const t = new Date(r.at).getTime(); if (t > (out.get(r.id) ?? 0)) out.set(r.id, t); }
+  return out;
+}
+
 export async function getProduct(slug: string) {
   const [p] = await sql<Product[]>`select * from products where slug = ${slug}`;
   return p;
