@@ -569,3 +569,224 @@ export const INFO_E = [
   "house": true
  }
 ];
+export const INFO_F = [
+ {
+  "m": [
+   "morris-lucky-luke-sodnik"
+  ],
+  "pages": 46,
+  "fmt": "Hardcover",
+  "sl": "Lucky Luke žene čredo goveda v Mehiko in se ustavi v mestecu Langley, kjer vlada samozvani sodnik Roy Bean, slepar, ki si zakone izmišljuje sproti v svojo korist. Lukea obtoži kraje živine, ga aretira in po hitrem prirejenem sojenju zapleni čredo. Ko v mesto pride še en slepar, ki si želi sodniški stolček, se začne boj za oblast, osamljeni kavboj pa v mesto prinese pravi zakon. Zgodba se naslanja na resničnega Roya Beana; na koncu je njegov življenjepis. Scenarij René Goscinny, risba Morris, prevod Boris Perme. Trda vezava, 46 strani (Graffit).",
+  "en": "Slovenian edition. Driving a herd of cattle to Mexico, Lucky Luke stops in Langley, run by self-styled judge Roy Bean, a con man who makes up the law as he goes. Bean accuses Luke of cattle theft, arrests him and confiscates the herd after a rigged trial. When another swindler turns up wanting the judge's job, a fight for power begins, and the lone cowboy brings real law to town. Based on the real Roy Bean, whose biography closes the book. By René Goscinny and Morris. Hardcover, 46 pages (Graffit)."
+ },
+ {
+  "m": [
+   "morris-lucky-luke-v-senci-naftnih-stolpov"
+  ],
+  "pages": 48,
+  "fmt": "Hardcover",
+  "sl": "Zgodba se vrača k velikemu zgodovinskemu dogodku: prvi uspešni vrtini polkovnika Edwina Drakea v Pensilvaniji, s katero se je začela naftna industrija. Sledi naftna mrzlica, ki privabi tudi lopove: Barry Blunt in njegova tolpa z ustrahovanjem prevzemata naftne vrtine. Lucky Luke je ravno v mestu in po vrsti preobratov spet vzpostavi red. Scenarij René Goscinny, risba Morris, prevod Špela Žakelj. Trda vezava, 48 strani (Graffit).",
+  "en": "Slovenian edition. The story revisits a turning point in history: Colonel Edwin Drake's first successful oil well in Pennsylvania, the start of the oil industry. The oil rush that follows draws crooks too, and Barry Blunt and his gang try to grab the wells by intimidation. Lucky Luke happens to be in town, and after many twists he restores order. By René Goscinny and Morris. Hardcover, 48 pages (Graffit)."
+ },
+ {
+  "m": [
+   "rene-goscinny-iznogud-8-dan-norcev"
+  ],
+  "pages": 48,
+  "sl": "Veliki vezir Iznogud si še vedno želi postati kalif namesto kalifa. Na dan norcev, ko si gospodarji in služabniki zamenjajo vloge, vidi priložnost, da bi se s kalifom zamenjal, a naloga je veliko težja, kot si je mislil. Scenarij René Goscinny, prevod Špela Žakelj. 48 strani (Graffit).",
+  "en": "Slovenian edition. Grand Vizier Iznogoud still wants to be caliph instead of the caliph. On the Day of Fools, when masters and servants swap roles, he sees his chance to change places with the caliph, but it turns out much harder than he expected. Written by René Goscinny. 48 pages (Graffit)."
+ },
+ {
+  "m": [
+   "morris-lucky-luke-dalton-city"
+  ],
+  "pages": 46,
+  "sl": "Lucky Luke odpotuje v Fenton Town, z korupcijo prežeto mestece v Teksasu, da bi naredil red in spravil razbojnike za zapahe. Racija mu uspe, v zaporu konča tudi mestni šef Dean Fenton. Medtem zakrknjen razbojnik v zaporu, kjer sedijo bratje Dalton, sojetnikom pripoveduje o nekdanjem razcvetu svojega mesta, in zaradi napake novega telegrafista Daltoni pobegnejo. Scenarij René Goscinny, risba Morris, prevod Jasmina Kodele. 46 strani (Graffit).",
+  "en": "Slovenian edition. Lucky Luke rides into Fenton Town, a corrupt settlement in Texas, to restore order and lock up the outlaws; even the town boss, Dean Fenton, ends up behind bars. Meanwhile, in the prison holding the Dalton brothers, a hardened outlaw tells his cellmates about his town's glory days, and a new telegraph operator's mistake lets the Daltons escape. By René Goscinny and Morris. 46 pages (Graffit)."
+ },
+ {
+  "m": [
+   "morris-lucky-luke-calamity-jane"
+  ],
+  "pages": 48,
+  "sl": "Calamity Jane je neustrašna kavbojka z Divjega zahoda, ki pove, kar misli, in naredi, kar se ji zdi prav. Po naključju sreča slavnega Lucky Luka in skupaj se odpravita osvobodit mestece pred zločinskimi tolpami in predvsem pred predsodki. Scenarij René Goscinny, risba Morris, prevod Špela Žakelj. 48 strani (Graffit).",
+  "en": "Slovenian edition. Calamity Jane is a fearless cowgirl of the Wild West who speaks her mind and does what she thinks is right. By chance she meets the famous Lucky Luke, and together they set out to free a small town from criminal gangs and, above all, from prejudice. By René Goscinny and Morris. 48 pages (Graffit)."
+ },
+ {
+  "m": [
+   "morris-lucky-luke-karavana"
+  ],
+  "pages": 48,
+  "sl": "Skupina neustrašnih naseljencev se z vozovi odpravi z vzhoda ZDA na zahod. Na poti srečamo pisano druščino: izbranega francoskega frizerja, prostaškega mulovodca s sočnim besednjakom, prebrisanega malopridneža, norega izumitelja in nepogrešljivega pogrebnika. Popotnike čakajo slabo vreme, puščava, napad Indijancev in saboter med njimi, ki jim hoče preprečiti, da bi prišli do Kalifornije. Vodnik je Lucky Luke. Ena najboljših epizod serije. Scenarij René Goscinny, risba Morris, prevod Špela Žakelj. 48 strani (Graffit).",
+  "en": "Slovenian edition. A band of fearless settlers sets out by wagon from the eastern United States to the West, with a colourful cast: a refined French hairdresser, a foul-mouthed mule driver, a scheming rascal, a mad inventor and an indispensable undertaker. They face bad weather, a desert, an attack and a saboteur in their midst who wants to stop them reaching California, with Lucky Luke as their guide. Often counted among the best episodes of the series. By René Goscinny and Morris. 48 pages (Graffit)."
+ },
+ {
+  "m": [
+   "morris-lucky-luke-tekmeci-iz-painful-gulcha"
+  ],
+  "pages": 46,
+  "sl": "Sprti sosedje v mestecu Painful Gulch se skušajo prekositi, tudi ko škodijo sami sebi: če izguba boli tudi soseda, mora biti zanje dobička. Lucky Luke se tej neumnosti postavi po robu z zdravo pametjo in vrsto smešnih zapletov, nato pa osamljen odjaha naprej. Scenarij René Goscinny, risba Morris, prevod Mitja Roner. 46 strani (Graffit).",
+  "en": "Slovenian edition. Feuding neighbours in Painful Gulch try to outdo each other even when it hurts them both, reasoning that a loss that hurts the neighbour must be a gain. Lucky Luke answers the nonsense with common sense and a string of comic situations before riding off alone. By René Goscinny and Morris. 46 pages (Graffit)."
+ },
+ {
+  "m": [
+   "peter-kuper-po-josephu-conradu-srce-teme"
+  ],
+  "isbn": "9789617017724",
+  "pages": 160,
+  "pub": "LUD Literatura",
+  "author": "Peter Kuper (po Josephu Conradu)",
+  "eurIfTbc": 19,
+  "sl": "Stripovska priredba romana Josepha Conrada (1899), ki je navdihnil tudi Coppolov film Apokalipsa zdaj. Peter Kuper v predgovoru pravi, da je zgodbo obravnaval kot odisejo in se soočil z njenimi bolj mračnimi in odbijajočimi platmi, ne da bi ji odvzel mesto v literarnem kanonu, potem ko jo je Chinua Achebe leta 1975 označil za rasistično. Temno in surovo potovanje v srce teme na 160 straneh. Prevod in priredba Primož Čučnik. Zbirka Littera Picta (LUD Literatura, 2020).",
+  "en": "Slovenian edition of Peter Kuper's comics adaptation of Joseph Conrad's 1899 novel, which also inspired Coppola's Apocalypse Now. In his foreword Kuper says he treated the story as an odyssey and faced its murkier, more repellent sides, without trying to erase the book's place in the canon after Chinua Achebe called it racist in 1975. A bleak, raw 160-page journey into the heart of darkness. Translated and adapted by Primož Čučnik. Littera Picta series (LUD Literatura, 2020)."
+ },
+ {
+  "m": [
+   "peter-kuper-kafka-zbirka-stripovskih-zgodb"
+  ],
+  "pages": 160,
+  "pub": "Forum Ljubljana (Stripburger)",
+  "fmt": "Hardcover",
+  "eurIfTbc": 15,
+  "sl": "Peter Kuper v strip prelije 14 kratkih zgodb Franza Kafke, v ekspresivni črno-beli risbi s teksturo praskanke. Kafkov absurd se izkaže za brezčasnega, tako v klasičnih zgodbah kot v današnjem svetu. Prevod Bojan Albahari. Zbirka Ambasada Strip #24. Trda vezava, 16,5 × 24 cm, 160 strani (Forum Ljubljana / Stripburger, 2020).",
+  "en": "Slovenian edition of Kafkaesque: Fourteen Stories. Peter Kuper adapts 14 of Kafka's short stories in an expressive black-and-white scratchboard style, showing how timeless Kafka's absurdity is, in the classic stories and in today's world alike. Translated by Bojan Albahari. Ambasada Strip series #24. Hardcover, 16.5 × 24 cm, 160 pages (Forum Ljubljana / Stripburger, 2020)."
+ },
+ {
+  "m": [
+   "trondheim-grascina-poldan"
+  ],
+  "isbn": "9789619509722",
+  "pages": 198,
+  "pub": "Graffit, Zavod Stripolis",
+  "house": true
+ },
+ {
+  "m": [
+   "kerascoet-beautiful-darkness"
+  ],
+  "isbn": "9789619575789",
+  "pages": 110,
+  "pub": "Zavod Stripolis",
+  "house": true
+ },
+ {
+  "m": [
+   "izar-lunacek-kulturologija-v-stripu"
+  ],
+  "isbn": "9789619575741",
+  "pages": 111,
+  "pub": "Zavod Stripolis",
+  "house": true
+ },
+ {
+  "m": [
+   "dora-bencevic-dekle-ki-se-ni-balo-medvedov"
+  ],
+  "isbn": "9789619509777",
+  "pages": 72,
+  "pub": "Zavod Stripolis",
+  "house": true
+ },
+ {
+  "m": [
+   "orial-zlati-osli"
+  ],
+  "isbn": "9789619509760",
+  "pub": "Zavod Stripolis",
+  "house": true
+ },
+ {
+  "m": [
+   "karolina-umetnina-nec-nouga-kku-ne"
+  ],
+  "isbn": "9789619575758",
+  "pages": 200,
+  "pub": "Zavod Stripolis",
+  "house": true
+ },
+ {
+  "m": [
+   "gasper-rus-stirje-godci-ta-ljudske-v-stripu"
+  ],
+  "isbn": "9789617087123",
+  "pub": "Forum Ljubljana (Stripburger)"
+ },
+ {
+  "m": [
+   "jure-engelsberger-smrt-in-cevljar-ta-ljudske-v-stripu"
+  ],
+  "isbn": "9789617087291",
+  "pages": 36,
+  "pub": "Forum Ljubljana (Stripburger)"
+ },
+ {
+  "m": [
+   "matej-lavrencic-prevzetna-opica-ta-ljudske-v-stripu"
+  ],
+  "isbn": "9789616553865",
+  "pub": "Forum Ljubljana (Stripburger)"
+ },
+ {
+  "m": [
+   "miha-ha-vsem-ljudem-nikoli-ne-ustrezes-ta-ljudske-v-stripu"
+  ],
+  "isbn": "9789616553858",
+  "pages": 24,
+  "pub": "Forum Ljubljana (Stripburger)"
+ },
+ {
+  "m": [
+   "marjan-mancek-o-srajci-srecnega-cloveka-ta-ljudske-v-stripu"
+  ],
+  "isbn": "9789617087307",
+  "pages": 32,
+  "pub": "Forum Ljubljana (Stripburger)"
+ },
+ {
+  "m": [
+   "anka-kocevar-zaspani-anzili"
+  ],
+  "isbn": "9789617087284",
+  "pages": 24,
+  "pub": "Forum Ljubljana (Stripburger)"
+ },
+ {
+  "m": [
+   "izar-lunacek-mrazova-vojna"
+  ],
+  "isbn": "9789612201531",
+  "pages": 124,
+  "pub": "Založba Aristej"
+ },
+ {
+  "m": [
+   "izar-lunacek-metamorphose-antropomorphice"
+  ],
+  "isbn": "9789619331538",
+  "pages": 71,
+  "pub": "Strip.art.nica Buch"
+ },
+ {
+  "m": [
+   "primoz-bertoncelj-ambrozev-paberkum"
+  ],
+  "isbn": "9789619592762",
+  "pages": 328,
+  "pub": "Založba Jazbina"
+ },
+ {
+  "m": [
+   "janez-tomazic-au-foristicna-tinktura"
+  ],
+  "isbn": "9789619492109",
+  "pages": 64,
+  "pub": "Samozaložba"
+ },
+ {
+  "m": [
+   "izar-lunacek-bestije-rahlo-izbrana-dela-1995-2000"
+  ],
+  "pub": "Cyrus",
+  "isbn": "9789616340113"
+ }
+];
