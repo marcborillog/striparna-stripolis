@@ -62,7 +62,7 @@ export function cleanInvoiceTitle(raw: string): { title: string; format: "" | "v
   t = t.replace(/\s+/g, " ").replace(/[\s,:–-]+$/, "").trim();
   let volume: number | null = null;
   const v = t.match(/\b(?:vol\.?|volume|book|bk|tome)\s*0*(\d{1,3})\b/i);
-  if (v) volume = Number(v[1]);
+  if (v) { volume = Number(v[1]); t = t.replace(v[0], `Vol. ${volume}`); }
   else {
     const z = t.match(/(?:^|\s)0(\d)(?=\s|$)|(?:^|\s)(\d{1,2})$/); // "Omnibus 01 Seed of …" / "Swamp Thing 3"
     if (z) { volume = Number(z[1] || z[2]); t = t.replace(z[0], z[0].startsWith(" ") ? ` Vol. ${volume}` : `Vol. ${volume}`).replace(/\s+/g, " ").trim(); }
