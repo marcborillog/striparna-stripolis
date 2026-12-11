@@ -680,6 +680,16 @@ export async function reviewBox(f: FormData) {
 export async function sellCash(f: FormData) { f.set("pay", "cash"); return sellInShop(f); }
 export async function sellCard(f: FormData) { f.set("pay", "card"); return sellInShop(f); }
 
+/** "Not the same comic": hide this pair from the possible-duplicates warning for good. */
+export async function dismissDup(f: FormData) {
+  await guard();
+  const a = n(f, "keep"), b = n(f, "drop");
+  if (!a || !b || a === b) return;
+  const pair = `${Math.min(a, b)}-${Math.max(a, b)}`;
+  await sql`insert into settings (key, value) values ('dup_dismissed', ${sql.json([pair])})
+            on conflict (key) do update set value = case when settings.value ? ${pair} then settings.value else settings.value || ${sql.json([pair])} end`;
+  done("/admin/inventory");
+}
 /** Two entries for the same comic: keep one, add the other's stock, move its sales, delete it. */
 export async function mergeProducts(f: FormData) {
   await guard();
