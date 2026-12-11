@@ -5,6 +5,7 @@ import { CartProvider } from "@/components/cart";
 import type { Metadata } from "next";
 import { ALLOW_INDEXING, SITE_URL } from "@/lib/site";
 import { Bebas_Neue, DM_Mono, DM_Sans, Inter_Tight } from "next/font/google";
+import { introGate } from "@/components/Intro";
 import "../../site.css";
 
 // Fonts are downloaded at build time and served from our own domain: faster, and no visitor data goes to Google.
