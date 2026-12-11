@@ -3,6 +3,7 @@ import Link from "next/link";
 import { dict } from "@/lib/i18n";
 import { getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
+import { matchesSearch } from "@/lib/format";
 import { Header, Footer } from "@/components/Chrome";
 import { ProductCard } from "@/components/ProductCard";
 import { RequestForm } from "@/components/forms";
@@ -18,10 +19,9 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
   const { f = "all", q = "", sort = "" } = await searchParams;
   const t = dict(lang);
   const all = await getProducts({ onlineOnly: true });
-  const needle = q.trim().toLowerCase();
   const list = all.filter(p =>
     (f === "all" || (f === "kids" ? p.kind === "kids" : f === "merch" ? p.kind === "merch" : p.lang === f)) &&
-    (!needle || `${p.author} ${p.title}`.toLowerCase().includes(needle)));
+    matchesSearch(q, p));
   // Sort: our order (featured first) by default, or newest / price / A–Z.
   const newest = (p: (typeof list)[number]) => new Date((p as { created_at?: string | Date }).created_at || 0).getTime() * 1000 + p.id;
   const by: Record<string, (a: (typeof list)[number], b: (typeof list)[number]) => number> = {
@@ -50,7 +50,8 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
                 {f !== "all" && <input type="hidden" name="f" value={f} />}
                 {sort && <input type="hidden" name="sort" value={sort} />}
                 <label className="sr" htmlFor="q">{t.search}</label>
-                <input className="input" id="q" name="q" defaultValue={q} placeholder={t.search} />
+                <input className="input" id="q" name="q" type="search" defaultValue={q} placeholder={t.search} />
+                <button className="btn searchgo" type="submit" aria-label={lang === "en" ? "Search" : "Išči"}>{lang === "en" ? "Search" : "Išči"}</button>
               </form>
             </div>
             <p className="small" style={{ marginTop: 12 }}>

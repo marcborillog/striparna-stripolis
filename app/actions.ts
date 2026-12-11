@@ -9,7 +9,7 @@ export async function submitRequest(_: FormState, form: FormData): Promise<FormS
   const contact = String(form.get("contact") || "").trim().slice(0, 200);
   if (!what || !contact) return { error: "missing" };
   await sql`insert into requests (what, contact, source) values (${what}, ${contact}, 'web')`;
-  await trySend(notifyTo(), `Customer request: ${what.slice(0, 60)}`, `Someone asked for a title on the website.\n\nWhat: ${what}\nContact: ${contact}\n\nAdd it to an order cart in Admin → Restock.`);
+  await trySend(notifyTo(), `Customer request: ${what.slice(0, 60)}`, `Someone asked for a title on the website.\n\nWhat: ${what}\nContact: ${contact}\n\nSee it in Admin → Orders → Customer requests: ${process.env.SITE_URL || "https://striparnastripolis.com"}/admin/orders?c=req`);
   return { ok: true };
 }
 

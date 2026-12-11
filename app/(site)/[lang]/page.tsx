@@ -190,7 +190,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <div>
               <h2>{t.eventsTitle}</h2>
               <p style={{ marginTop: 14, fontSize: 19 }}>{t.eventsText}</p>
-              <a className="link-arrow" href="https://www.instagram.com/stripolisstacuna">Instagram →</a>
+              <a className="link-arrow" href="https://www.instagram.com/striparnastripolis">Instagram →</a>
             </div>
           </div>
         </section>

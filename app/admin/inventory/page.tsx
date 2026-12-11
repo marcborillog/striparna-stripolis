@@ -17,7 +17,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   const like = `%${q.trim()}%`;
   const [products] = await Promise.all([
     sql<Product[]>`select * from products
-      where (${q.trim()} = '' or author ilike ${like} or title ilike ${like})
+      where (${q.trim()} = '' or author ilike ${like} or title ilike ${like} or (length(${q.replace(/[^0-9Xx]/g, "")}) >= 10 and replace(isbn, '-', '') = ${q.replace(/[^0-9Xx]/g, "")}))
       ${show === "low" ? sql`and stock < min_stock` : show === "in" ? sql`and stock > 0` : sql``}
       order by (stock < min_stock) desc, author, title`,
   ]);

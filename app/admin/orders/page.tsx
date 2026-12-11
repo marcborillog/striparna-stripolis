@@ -4,16 +4,20 @@ import { adict } from "@/lib/admin-i18n";
 import { euro } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
-import { deleteOrder, setOrderStatus, undoShopSale } from "../actions";
+import { deleteOrder, setOrderStatus, undoShopSale, updateRequest } from "../actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function Orders({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const lang = await adminLang();
   const a = adict(lang).ord;
-  const c = (await searchParams).c === "shop" ? "shop" : "web";
-  const tabs = <nav className="tabs">{(["web", "shop"] as const).map(k => <Link key={k} href={`/admin/orders${k === "shop" ? "?c=shop" : ""}`} aria-current={c === k ? "page" : undefined}>{a.tabs[k]}</Link>)}</nav>;
+  const raw = (await searchParams).c;
+  const c = raw === "shop" || raw === "req" ? raw : "web";
+  const [{ open }] = await sql<{ open: number }[]>`select count(*)::int as open from requests where status = 'open'`;
+  const label = { ...a.tabs, req: lang === "sl" ? "Želje strank" : "Customer requests" };
+  const tabs = <nav className="tabs">{(["web", "shop", "req"] as const).map(k => <Link key={k} href={`/admin/orders${k === "web" ? "" : `?c=${k}`}`} aria-current={c === k ? "page" : undefined}>{label[k]}{k === "req" && open > 0 && <span className="pill" style={{ marginLeft: 6 }}>{open}</span>}</Link>)}</nav>;
   if (c === "shop") return <ShopSales lang={lang} a={a} tabs={tabs} />;
+  if (c === "req") return <Requests lang={lang} tabs={tabs} title={a.title} />;
   const orders = await sql<(Order & { when: string; items: { title: string; qty: number }[] })[]>`
     select o.*, to_char(o.created_at at time zone 'Europe/Ljubljana', 'DD. MM. HH24:MI') as when,
       coalesce((select json_agg(json_build_object('title', title, 'qty', qty)) from order_items where order_id = o.id), '[]') as items
@@ -96,6 +100,48 @@ async function ShopSales({ lang, a, tabs }: { lang: "sl" | "en"; a: ReturnType<t
                 <form action={undoShopSale} title={a.undoHint}><input type="hidden" name="id" value={x.id} /><button className="sbtn" data-confirm={lang === "sl" ? "Razveljavim to prodajo? Izvodi gredo nazaj na polico." : "Undo this sale? The copies go back on the shelf."}>{a.undo}</button></form>
               </div>
             ))}
+          </div>
+        );
+      })}
+    </AdminShell>
+  );
+}
+
+/** Titles customers asked for (sold out on the website, or noted in the shop): order them in, then tell the customer. */
+async function Requests({ lang, tabs, title }: { lang: "sl" | "en"; tabs: React.ReactNode; title: string }) {
+  const sl = lang === "sl";
+  const rows = await sql<{ id: number; what: string; contact: string; source: string; status: string; when: string }[]>`
+    select id, what, contact, source, status, to_char(created_at at time zone 'Europe/Ljubljana', 'DD. MM. YYYY') as when
+    from requests where status <> 'closed' or created_at > now() - interval '60 days'
+    order by (status = 'closed'), (status = 'arrived'), id desc limit 200`;
+  const st: Record<string, string> = sl
+    ? { open: "Nova", ordered: "Naročeno", arrived: "Prispelo", closed: "Zaključeno" }
+    : { open: "New", ordered: "Ordered", arrived: "Arrived", closed: "Done" };
+  const next: Record<string, [string, string] | undefined> = {
+    open: ["ordered", sl ? "Naročeno pri dobavitelju →" : "Ordered from supplier →"],
+    ordered: ["arrived", sl ? "Prispelo →" : "Arrived →"],
+    arrived: ["closed", sl ? "Stranka obveščena ✓" : "Customer told ✓"],
+  };
+  const mail = (contact: string) => /@/.test(contact) ? contact.match(/[^\s<>,;]+@[^\s<>,;]+/)?.[0] : undefined;
+  return (
+    <AdminShell active="orders">
+      <h1>{title}</h1>
+      {tabs}
+      <p className="lead">{sl ? "Stripi, ki so jih stranke želele (razprodano na spletu ali zapisano v štacuni). Naroči → prispelo → obvesti stranko." : "Comics customers asked for (sold out on the website, or noted in the shop). Order it → it arrives → tell the customer."}</p>
+      {rows.length === 0 && <p className="box muted">{sl ? "Ni želja." : "No requests."}</p>}
+      {rows.map(r => {
+        const to = next[r.status];
+        const m = mail(r.contact);
+        return (
+          <div className="box li" key={r.id} style={{ gap: 12, flexWrap: "wrap", opacity: r.status === "closed" ? 0.6 : 1 }}>
+            <div className="grow">
+              <b>{r.what}</b><br />
+              <span className="small muted">{r.when} · {r.source === "web" ? (sl ? "splet" : "website") : (sl ? "štacuna" : "shop")} · </span>
+              <span className="small">{m ? <a href={`mailto:${m}?subject=${encodeURIComponent(r.what)}`}>{r.contact}</a> : r.contact || "—"}</span>
+            </div>
+            <span className={`tag${r.status === "open" ? " hot" : ""}`}>{st[r.status] ?? r.status}</span>
+            {to && <form action={updateRequest}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value={to[0]} /><button className="sbtn dark">{to[1]}</button></form>}
+            {r.status !== "closed" && <form action={updateRequest}><input type="hidden" name="id" value={r.id} /><input type="hidden" name="status" value="closed" /><button className="sbtn" data-confirm={sl ? "Zaprem to željo brez naročila?" : "Close this request without ordering it?"}>{sl ? "Zapri" : "Close"}</button></form>}
           </div>
         );
       })}

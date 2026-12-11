@@ -233,9 +233,9 @@ export async function addRequest(f: FormData) {
 export async function updateRequest(f: FormData) {
   await guard();
   const status = s(f, "status", 20);
-  if (status) await sql`update requests set status = ${status} where id = ${n(f, "id")}`;
+  if (["open", "ordered", "arrived", "closed"].includes(status)) await sql`update requests set status = ${status} where id = ${n(f, "id")}`;
   if (f.has("supplier_id")) await sql`update requests set supplier_id = ${n(f, "supplier_id") || null} where id = ${n(f, "id")}`;
-  done("/admin/supply", "/admin");
+  done("/admin/supply", "/admin", "/admin/orders");
 }
 export async function saveSupplier(f: FormData) {
   await guard();

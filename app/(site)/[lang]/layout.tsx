@@ -4,7 +4,14 @@ import { isLang } from "@/lib/i18n";
 import { CartProvider } from "@/components/cart";
 import type { Metadata } from "next";
 import { ALLOW_INDEXING, SITE_URL } from "@/lib/site";
+import { Bebas_Neue, DM_Mono, DM_Sans, Inter_Tight } from "next/font/google";
 import "../../site.css";
+
+// Fonts are downloaded at build time and served from our own domain: faster, and no visitor data goes to Google.
+const display = Bebas_Neue({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--f-display", display: "swap" });
+const marker = Inter_Tight({ weight: ["500", "700", "900"], subsets: ["latin", "latin-ext"], variable: "--f-marker", display: "swap" });
+const mono = DM_Mono({ weight: ["400", "500"], subsets: ["latin", "latin-ext"], variable: "--f-mono", display: "swap" });
+const text = DM_Sans({ subsets: ["latin", "latin-ext"], axes: ["opsz"], variable: "--f-text", display: "swap" });
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
@@ -26,12 +33,9 @@ export default async function SiteLayout({ children, params }: { children: React
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   return (
-    <html lang={lang}>
+    <html lang={lang} className={`${display.variable} ${marker.variable} ${mono.variable} ${text.variable}`}>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter+Tight:wght@500;700;900&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

@@ -17,6 +17,6 @@ export const SHOP = {
   zip: "1000",
   phone: "+386 41 971 641",
   email: "info@striparnastripolis.com",
-  instagram: "https://www.instagram.com/stripolisstacuna",
-  facebook: "https://www.facebook.com/striparna",
+  instagram: "https://www.instagram.com/striparnastripolis",
+  facebook: "https://www.facebook.com/striparnastripolis",
 };
