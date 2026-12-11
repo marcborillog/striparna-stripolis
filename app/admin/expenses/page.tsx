@@ -109,7 +109,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
             <span className="tag">{r.kind === "out" ? catLabel(r.cat, lang) : incomeLabel(r.cat, lang)}</span>
             <span className="grow">{r.note || r.supplier || ""} <span className="muted small">· {r.kind === "out" ? paidLabel(r.how, lang) : r.how === "cash" ? t.cash : t.bank}{r.who ? ` · ${r.who}` : ""}</span></span>
             <b style={{ fontVariantNumeric: "tabular-nums", color: r.kind === "in" ? "var(--ok)" : undefined }}>{r.kind === "in" ? "+" : "−"}{euro(r.amount_cents, lang)}</b>
-            <form action={r.kind === "out" ? deleteExpense : deleteIncome}><input type="hidden" name="id" value={r.id} /><button className="sbtn" aria-label={`${t.del} ${euro(r.amount_cents, lang)}`}>×</button></form>
+            <form action={r.kind === "out" ? deleteExpense : deleteIncome}><input type="hidden" name="id" value={r.id} /><button className="sbtn" data-confirm={lang === "sl" ? `Izbrišem ${euro(r.amount_cents, lang)}?` : `Delete ${euro(r.amount_cents, lang)}?`} aria-label={`${t.del} ${euro(r.amount_cents, lang)}`}>×</button></form>
           </div>
         )) : <p className="muted">{t.none}</p>}
       </div>

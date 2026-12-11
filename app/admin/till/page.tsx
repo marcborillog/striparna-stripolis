@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
+import { releaseStaleCheckouts } from "@/lib/orders";
 import { euro, nowInLjubljana } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
@@ -11,13 +12,14 @@ export const dynamic = "force-dynamic";
 
 type Sale = { id: number; payment: string; status: string; total_cents: number; time: string; title: string; qty: number };
 
-export default async function Till({ searchParams }: { searchParams: Promise<{ q?: string; sold?: string; other?: string }> }) {
+export default async function Till({ searchParams }: { searchParams: Promise<{ q?: string; sold?: string; short?: string; other?: string }> }) {
   const lang = await adminLang();
   const sl = lang === "sl";
-  const { q = "", sold } = await searchParams;
+  const { q = "", sold, short } = await searchParams;
+  await releaseStaleCheckouts().catch(() => {});
   const like = `%${q.trim()}%`;
   const today = nowInLjubljana().date;
-  const [products, sales] = await Promise.all([
+  const [products, sales, held] = await Promise.all([
     sql<Product[]>`select * from products
       where (${q.trim()} = '' or author ilike ${like} or title ilike ${like} or isbn = ${q.trim()})
       order by (stock > 0) desc, featured desc, author, title limit ${q.trim() ? 60 : 24}`,
@@ -27,11 +29,16 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
       from orders o
       where (o.created_at at time zone 'Europe/Ljubljana')::date = ${today}::date and o.status <> 'cancelled' and o.status <> 'pending_payment'
       order by o.id desc`,
+    // Copies held right now by someone paying online (released after 30 minutes if they don't pay).
+    sql<{ product_id: number; qty: number }[]>`select oi.product_id, sum(oi.qty)::int as qty from order_items oi join orders o on o.id = oi.order_id
+      where o.status = 'pending_payment' and o.stock_taken and oi.product_id is not null group by oi.product_id`,
   ]);
+  const heldFor = (id: number) => held.find(h => h.product_id === id)?.qty ?? 0;
   const shop = sales.filter(x => x.payment === "cash" || x.payment === "card");
   const web = sales.filter(x => !(x.payment === "cash" || x.payment === "card"));
   const sum = (xs: Sale[]) => xs.reduce((t, x) => t + x.total_cents, 0);
   const justSold = sold ? products.find(p => p.id === Number(sold)) : null;
+  const notSold = short ? products.find(p => p.id === Number(short)) : null;
 
   return (
     <AdminShell active="till">
@@ -53,6 +60,8 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
 
       {justSold && <p className="box" role="status" style={{ fontWeight: 600 }}>✓ {sl ? "Prodano" : "Sold"}: {justSold.title} · {sl ? "ostane" : "left"} {justSold.stock}</p>}
 
+      {notSold && <p className="box warns" role="alert" style={{ fontWeight: 600 }}>✗ {sl ? "Ni prodano" : "Not sold"}: {notSold.title}. {sl ? "Po sistemu ni več izvoda (morda ga nekdo ravno plačuje na spletu). Preverite zalogo." : "The system has no copy left (someone may be paying for it online right now). Check the stock."}</p>}
+
       <form style={{ display: "flex", gap: 8, margin: "4px 0 18px", flexWrap: "wrap" }}>
         <input className="ainput" name="q" defaultValue={q} placeholder={sl ? "Naslov ali avtor" : "Title or author"} style={{ maxWidth: 360 }} autoFocus />
         <button className="sbtn dark">{sl ? "Išči" : "Search"}</button>
@@ -66,7 +75,7 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
             <div className="tinfo">
               <b>{p.title}</b>
               <span className="muted small">{p.author}</span>
-              <span className="small">{euro(p.price_cents, lang)} · {sl ? "na polici" : "in stock"}: <b className={p.stock <= 0 ? "out" : ""}>{p.stock}</b></span>
+              <span className="small">{euro(p.price_cents, lang)} · {sl ? "na polici" : "in stock"}: <b className={p.stock <= 0 ? "out" : ""}>{p.stock}</b>{heldFor(p.id) > 0 && <> · {heldFor(p.id)} {sl ? "v spletnem plačilu" : "being paid online"}</>}</span>
               <SellButtons id={p.id} q={q} price={p.price_cents} disabled={p.stock <= 0} sl={sl} action={sellInShop} />
             </div>
           </div>
@@ -85,7 +94,7 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
               <span className="tag">{inShop ? (x.payment === "cash" ? (sl ? "gotovina" : "cash") : (sl ? "kartica" : "card")) : (sl ? "splet" : "web")}</span>
               <span className="grow">{x.title}{x.qty > 1 ? ` ×${x.qty}` : ""}</span>
               <b>{euro(x.total_cents, lang)}</b>
-              {inShop && <form action={undoSale}><input type="hidden" name="id" value={x.id} /><button className="sbtn" title={sl ? "Razveljavi in vrni na polico" : "Undo and put back on the shelf"}>{sl ? "Razveljavi" : "Undo"}</button></form>}
+              {inShop && <form action={undoSale}><input type="hidden" name="id" value={x.id} /><button className="sbtn" data-confirm={sl ? "Razveljavim to prodajo? Izvodi gredo nazaj na polico." : "Undo this sale? The copies go back on the shelf."} title={sl ? "Razveljavi in vrni na polico" : "Undo and put back on the shelf"}>{sl ? "Razveljavi" : "Undo"}</button></form>}
             </div>
           );
         })}

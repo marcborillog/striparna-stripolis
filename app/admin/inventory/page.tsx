@@ -6,7 +6,7 @@ import type { Product } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { Cover } from "@/components/Cover";
 import { mergeProducts, toggleProduct } from "../actions";
-import { similarity } from "@/lib/match";
+import { norm, similarity } from "@/lib/match";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +23,13 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
   ]);
   // Same comic entered twice? Same ISBN, or the same title with the same volume number.
   const dups: [Product, Product][] = [];
+  // Clearly different books: two different ISBNs, another volume number (field or title), or another format.
+  const vol = (p: Product) => (p.volume ? String(p.volume) : "") || norm(p.title).num;
+  const differ = (x: Product, y: Product) => (!!x.isbn && !!y.isbn && x.isbn !== y.isbn) || vol(x) !== vol(y) || (!!x.format && !!y.format && x.format !== y.format);
   if (!q.trim() && !show) {
     for (let i = 0; i < products.length; i++) for (let j = i + 1; j < products.length; j++) {
       const x = products[i], y = products[j];
-      if ((x.isbn && x.isbn === y.isbn) || similarity(x.title, y.title) >= 0.85) dups.push(x.id < y.id ? [x, y] : [y, x]);
+      if ((x.isbn && x.isbn === y.isbn) || (!differ(x, y) && similarity(x.title, y.title) >= 0.85)) dups.push(x.id < y.id ? [x, y] : [y, x]);
     }
   }
   const back = new URLSearchParams({ ...(q.trim() ? { q: q.trim() } : {}), ...(show ? { show } : {}) }).toString();
@@ -54,7 +57,7 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
             <form action={mergeProducts} key={`${k.id}-${d.id}`} className="li small">
               <input type="hidden" name="keep" value={k.id} /><input type="hidden" name="drop" value={d.id} />
               <span className="grow">«{k.title}» ({k.stock}) = «{d.title}» ({d.stock})</span>
-              <button className="sbtn">{lang === "sl" ? "Združi" : "Merge"}</button>
+              <button className="sbtn" data-confirm={lang === "sl" ? `Združim? «${d.title}» se izbriše, njegova zaloga in prodaje gredo k «${k.title}».` : `Merge? “${d.title}” is deleted; its stock and sales move to “${k.title}”.`}>{lang === "sl" ? "Združi" : "Merge"}</button>
             </form>
           ))}
         </div>

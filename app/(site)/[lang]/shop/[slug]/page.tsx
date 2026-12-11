@@ -34,7 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   const { lang, state, hours, announcement } = await pageBase(params);
   const t = dict(lang);
   const p = await getProduct(slug);
-  if (!p || !p.online || (p.kind !== "merch" && !p.pages)) notFound();
+  if (!p || !p.online || !p.price_cents || (p.kind !== "merch" && !p.pages)) notFound();
   const text = lang === "en" ? p.description_en : p.description_sl;
   const all = await getProducts({ onlineOnly: true });
   const authorSlug = [...authorPages(all)].find(([, a]) => a.items.some(x => x.id === p.id))?.[0];

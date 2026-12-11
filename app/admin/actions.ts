@@ -11,6 +11,7 @@ import { estimateGrams } from "@/lib/shipping";
 import { teaser } from "@/components/ProductCard";
 import { sendMail } from "@/lib/mail";
 import type { Line } from "@/lib/order-mail";
+import { putBackStock, takeStock } from "@/lib/orders";
 
 async function guard() {
   const c = (await cookies()).get(COOKIE)?.value;
@@ -58,7 +59,7 @@ export async function adjustStock(f: FormData) {
 export async function toggleProduct(f: FormData) {
   await guard();
   const field = s(f, "field");
-  if (field === "online") await sql`update products set online = not online where id = ${n(f, "id")}`;
+  if (field === "online") await sql`update products set online = not online where id = ${n(f, "id")} and (online or price_cents > 0)`;
   if (field === "featured") await sql`update products set featured = not featured where id = ${n(f, "id")}`;
   done("/admin/inventory", "/admin/online");
   back(f, "toggled");
@@ -82,19 +83,28 @@ export async function saveProduct(f: FormData) {
   const slug = slugify(s(f, "slug", 200) || `${author.split(",")[0]} ${title}`) || `izdelek-${Date.now()}`;
   const v = {
     slug, title, author,
-    price_cents: Math.round(Number(String(f.get("price") || "0").replace(",", ".")) * 100) || 0,
+    price_cents: euroCents(s(f, "price")) ?? 0,
     lang: s(f, "lang", 5) || "en", kind: s(f, "kind", 20) || "comic", badge: s(f, "badge", 20),
     description_sl: s(f, "description_sl", 5000), description_en: s(f, "description_en", 5000), image_url: s(f, "image_url", 1000),
     stock: Math.max(0, n(f, "stock")), min_stock: Math.max(0, n(f, "min_stock")),
     supplier_id: n(f, "supplier_id") || null, online: f.get("online") === "on", featured: f.get("featured") === "on",
-    cost_cents: s(f, "cost") ? Math.round(Number(s(f, "cost").replace(",", ".")) * 100) || null : null,
+    cost_cents: s(f, "cost") ? euroCents(s(f, "cost")) : null,
     isbn: s(f, "isbn", 20).replace(/[^0-9Xx]/g, ""),
     format: ["volume", "complete", "boxset", "issue"].includes(s(f, "format")) ? s(f, "format") : "",
     volume: Math.max(0, n(f, "volume")) || null,
     ...weightFields(f),
   };
+  // A price we can't read ("12 eur", "1.2.3") is never saved as 0 €: back to the form with a warning.
+  if (s(f, "price") && euroCents(s(f, "price")) === null) redirect(`/admin/inventory/${id || "new"}?err=price&back=${encodeURIComponent(s(f, "back", 300))}`);
+  if (!v.price_cents) v.online = false; // never on the website at 0 €
   let saved = id;
-  if (id) await sql`update products set ${sql(v)}, updated_at = now() where id = ${id}`;
+  if (id) {
+    // Stock: apply only the change typed here, so a copy sold while the form was open isn't counted back.
+    const { stock, ...rest } = v;
+    const delta = f.has("stock_was") ? stock - Math.max(0, n(f, "stock_was")) : null;
+    if (delta === null) await sql`update products set ${sql({ ...rest, stock })}, updated_at = now() where id = ${id}`;
+    else await sql`update products set ${sql(rest)}, stock = greatest(0, stock + ${delta}), updated_at = now() where id = ${id}`;
+  }
   else [{ id: saved }] = await sql<{ id: number }[]>`insert into products ${sql(v)} returning id`;
   // A cover pasted / found on another site: keep our own copy, so it never breaks if that site changes or blocks us.
   if (/^https?:\/\//.test(v.image_url)) await storeRemoteCover(saved, v.image_url).catch(e => console.error("storeRemoteCover", saved, (e as Error).message));
@@ -192,7 +202,8 @@ export async function markSent(f: FormData) {
 export async function receivePO(f: FormData) {
   await guard();
   const id = n(f, "id");
-  const [po] = await sql<{ lines: Line[] }[]>`select lines from purchase_orders where id = ${id} and status = 'ordered'`;
+  // Claim it first, so a double click can't add the delivery twice.
+  const [po] = await sql<{ lines: Line[] }[]>`update purchase_orders set status = 'received', received_at = now() where id = ${id} and status = 'ordered' returning lines`;
   if (!po) return;
   const lines = po.lines.map((l, i) => ({ ...l, got: f.has(`r_${i}`) ? Math.max(0, Math.min(999, n(f, `r_${i}`))) : l.qty }));
   for (const l of lines) {
@@ -251,11 +262,10 @@ export async function setOrderStatus(f: FormData) {
   const status = s(f, "status", 20);
   const id = n(f, "id");
   if (!["new", "paid", "ready", "done", "cancelled"].includes(status)) return;
-  const [prev] = await sql<{ status: string }[]>`select status from orders where id = ${id}`;
-  await sql`update orders set status = ${status} where id = ${id}`;
-  // A cancelled order puts its copies back on the shelf (only if they had been taken off)
-  if (status === "cancelled" && prev && !["cancelled", "pending_payment"].includes(prev.status))
-    await sql`update products p set stock = p.stock + oi.qty, updated_at = now() from order_items oi where oi.order_id = ${id} and oi.product_id = p.id`;
+  const [o] = await sql<{ id: number }[]>`update orders set status = ${status} where id = ${id} and status <> ${status} returning id`;
+  // A cancelled order puts its copies back on the shelf (once, and only if it had taken them); reopened, takes them again.
+  if (o && status === "cancelled") await putBackStock(id);
+  else if (o) await takeStock(id);
   done("/admin/inventory");
   done("/admin/orders", "/admin");
 }
@@ -263,6 +273,7 @@ export async function setOrderStatus(f: FormData) {
 /** Remove a cancelled or never-paid order for good (tests, mistakes). Only on a click in the admin. */
 export async function deleteOrder(f: FormData) {
   await guard();
+  await putBackStock(n(f, "id")); // a checkout still open holds copies
   await sql`delete from orders where id = ${n(f, "id")} and status in ('cancelled','pending_payment')`;
   done("/admin/orders", "/admin");
 }
@@ -273,8 +284,7 @@ export async function undoShopSale(f: FormData) {
   const id = n(f, "id");
   const [o] = await sql<{ id: number }[]>`select id from orders where id = ${id} and channel = 'shop'`;
   if (o) {
-    await sql`update products p set stock = p.stock + i.qty, updated_at = now() from order_items i where i.order_id = ${id} and i.product_id = p.id`;
-    await sql`delete from order_items where order_id = ${id}`;
+    await putBackStock(id); // once only: a sale already undone at the till doesn't add its copies again
     await sql`delete from orders where id = ${id}`;
   }
   done("/admin/orders", "/admin", "/admin/inventory", "/admin/till");
@@ -365,16 +375,19 @@ export async function sellInShop(f: FormData) {
   const qty = Math.max(1, Math.min(20, n(f, "qty") || 1));
   const pay = s(f, "pay") === "card" ? "card" : "cash";
   const [p] = await sql<{ id: number; author: string; title: string; price_cents: number; stock: number }[]>`select id, author, title, price_cents, stock from products where id = ${id}`;
+  let res = "sold";
   if (p) {
     const price = euroCents(s(f, "price")) ?? p.price_cents; // a different price = discount
     const [o] = await sql<{ id: number }[]>`
       insert into orders (name, email, channel, payment, status, total_cents, shipping)
       values ('Štacuna', '', 'shop', ${pay}, 'done', ${price * qty}, 'pickup') returning id`;
     await sql`insert into order_items (order_id, product_id, title, qty, price_cents) values (${o.id}, ${p.id}, ${p.author ? `${p.author}: ${p.title}` : p.title}, ${qty}, ${price})`;
-    await sql`update products set stock = greatest(0, stock - ${qty}), updated_at = now() where id = ${p.id}`;
+    // The last copy may be held by someone paying online right now: then no sale, and the till says so.
+    const { ok } = await takeStock(o.id, true);
+    if (!ok) { await sql`delete from orders where id = ${o.id}`; res = "short"; }
   }
   done("/admin/till", "/admin/inventory", "/admin");
-  redirect(`/admin/till?sold=${id}${s(f, "q") ? `&q=${encodeURIComponent(s(f, "q"))}` : ""}`);
+  redirect(`/admin/till?${res}=${id}${s(f, "q") ? `&q=${encodeURIComponent(s(f, "q"))}` : ""}`);
 }
 /** A sale with no title: postcards, second-hand, a ticket… */
 export async function sellOther(f: FormData) {
@@ -394,7 +407,7 @@ export async function undoSale(f: FormData) {
   await guard();
   const id = n(f, "id");
   const [o] = await sql<{ id: number }[]>`update orders set status = 'cancelled' where id = ${id} and channel = 'shop' and status = 'done' returning id`;
-  if (o) await sql`update products p set stock = p.stock + oi.qty, updated_at = now() from order_items oi where oi.order_id = ${id} and oi.product_id = p.id`;
+  if (o) await putBackStock(id);
   done("/admin/till", "/admin/inventory", "/admin");
 }
 
@@ -552,11 +565,13 @@ type BoxLine = { isbn: string; title: string; qty: number; sp_cents: number; uni
 export async function arriveBox(f: FormData) {
   await guard();
   const id = n(f, "id");
-  const [b] = await sql<{ lines: BoxLine[]; supplier: string }[]>`select lines, supplier from boxes where id = ${id} and status = 'coming'`;
-  if (!b) return;
+  const created: number[] = [];
+  // One transaction with the box locked: a second click waits, then finds the box already arrived and does nothing.
+  const arrived = await sql.begin(async sql => {
+  const [b] = await sql<{ lines: BoxLine[]; supplier: string }[]>`select lines, supplier from boxes where id = ${id} and status = 'coming' for update`;
+  if (!b) return false;
   const [sup] = await sql<{ id: number }[]>`select id from suppliers where name ilike ${b.supplier + "%"} limit 1`;
   const out: BoxLine[] = [];
-  const created: number[] = [];
   for (const [i, l] of b.lines.entries()) {
     const got = f.get(`ok_${i}`) === "on" ? Math.max(0, Math.min(l.qty * 2, n(f, `q_${i}`) || l.qty)) : 0;
     let pid: number | undefined;
@@ -580,6 +595,9 @@ export async function arriveBox(f: FormData) {
     out.push({ ...l, got, product_id: pid });
   }
   await sql`update boxes set status = 'arrived', arrived_at = now(), lines = ${sql.json(out)} where id = ${id}`;
+  return true;
+  });
+  if (!arrived) return;
   // New titles: look for a cover and let the AI write the description, after the page has answered (keeps "It's here" fast).
   if (created.length) {
     await sql`update products set cover_search = 'pending' where id = any(${created})`;
@@ -661,8 +679,9 @@ export async function mergeProducts(f: FormData) {
   await guard();
   const keep = n(f, "keep"), drop = n(f, "drop");
   if (!keep || !drop || keep === drop) return;
-  const [d] = await sql<{ stock: number; isbn: string; cost_cents: number | null; price_cents: number; price_tbc: boolean; image_url: string; description_sl: string; description_en: string; supplier_id: number | null }[]>`select * from products where id = ${drop}`;
-  if (!d) return;
+  await sql.begin(async sql => {
+  const [d] = await sql<{ stock: number; isbn: string; cost_cents: number | null; price_cents: number; price_tbc: boolean; image_url: string; description_sl: string; description_en: string; supplier_id: number | null }[]>`select * from products where id = ${drop} for update`;
+  if (!d) return; // already merged (double click)
   await sql`update products set stock = stock + ${d.stock},
       isbn = case when isbn = '' then ${d.isbn} else isbn end,
       cost_cents = coalesce(${d.cost_cents}, cost_cents),
@@ -675,6 +694,7 @@ export async function mergeProducts(f: FormData) {
     where id = ${keep}`;
   await sql`update order_items set product_id = ${keep} where product_id = ${drop}`;
   await sql`delete from products where id = ${drop}`;
+  });
   done("/admin/inventory", "/admin/online", "/admin/till", "/admin");
 }
 
@@ -724,7 +744,8 @@ export async function saveOnline(f: FormData) {
 const refreshOnline = () => done("/admin/online", "/admin/inventory");
 export async function onlineToggle(id: number) {
   await guard();
-  await sql`update products set online = not online, updated_at = now() where id = ${id}`;
+  // Never on the website at 0 € (a price that wasn't filled in or couldn't be read)
+  await sql`update products set online = not online, updated_at = now() where id = ${id} and (online or price_cents > 0)`;
   refreshOnline();
 }
 export async function onlineApprove(id: number, ok: boolean) {

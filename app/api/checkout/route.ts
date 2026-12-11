@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { sql } from "@/lib/db";
-import { takeStock } from "@/lib/orders";
+import { putBackStock, releaseStaleCheckouts, takeStock } from "@/lib/orders";
 import type { Product } from "@/lib/types";
 import { ONLINE_PAYMENTS, SITE_URL } from "@/lib/site";
 import { notifyTo, trySend } from "@/lib/mail";
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   if (!wanted.length) return NextResponse.json({ error: "empty cart" }, { status: 400 });
 
   const ids = wanted.map((i: { id: number }) => i.id);
-  const products = await sql<Product[]>`select * from products where id in ${sql(ids)} and online and (kind = 'merch' or coalesce(pages, 0) > 0)`;
+  const products = await sql<Product[]>`select * from products where id in ${sql(ids)} and online and price_cents > 0 and (kind = 'merch' or coalesce(pages, 0) > 0)`;
   const lines = wanted
     .map((w: { id: number; qty: number }) => ({ ...w, p: products.find(p => p.id === w.id) }))
     .filter((l: { p?: Product }) => l.p) as { id: number; qty: number; p: Product }[];
@@ -68,8 +68,16 @@ export async function POST(req: Request) {
               values (${order.id}, ${l.p.id}, ${`${l.p.author}: ${l.p.title}`}, ${l.qty}, ${l.p.price_cents})`;
   }
 
+  // Hold the copies now (all or nothing), so the till can't sell the same last copy while the customer is paying.
+  await releaseStaleCheckouts().catch(() => {});
+  const held = await takeStock(order.id, true);
+  if (!held.ok) {
+    await sql`update orders set status = 'cancelled' where id = ${order.id}`;
+    const t = held.short[0] || "";
+    return NextResponse.json({ error: lang === "sl" ? `»${t}« je medtem pošel.` : `“${t}” has just sold out.` }, { status: 409 });
+  }
+
   if (!stripeKey) {
-    await takeStock(order.id);
     const list = lines.map(l => `- ${l.p.author}: ${l.p.title} × ${l.qty} (${euro(l.p.price_cents * l.qty, "sl")})`).join("\n");
     const note = String(body.note || "").slice(0, 500);
     await trySend(notifyTo(), `Nova rezervacija #${order.id}: ${name}`,
@@ -83,8 +91,12 @@ export async function POST(req: Request) {
 
   const site = process.env.SITE_URL || new URL(req.url).origin;
   const stripe = new Stripe(stripeKey);
-  const session = await stripe.checkout.sessions.create({
+  let session: Stripe.Checkout.Session;
+  try {
+  session = await stripe.checkout.sessions.create({
     mode: "payment",
+    // The copies are held for this checkout: let it lapse after the shortest time Stripe allows (30 min) and free them.
+    expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
     customer_email: email,
     locale: lang === "sl" ? "sl" : "en",
     line_items: [
@@ -96,6 +108,11 @@ export async function POST(req: Request) {
     success_url: `${site}/${lang}/thanks?order=${order.id}`,
     cancel_url: `${site}/${lang}/cart`,
   });
+  } catch (e) {
+    await sql`update orders set status = 'cancelled' where id = ${order.id}`;
+    await putBackStock(order.id);
+    throw e;
+  }
   await sql`update orders set stripe_session = ${session.id} where id = ${order.id}`;
   return NextResponse.json({ url: session.url });
 }

@@ -13,9 +13,9 @@ export const dynamic = "force-dynamic";
 
 export const maxDuration = 60;
 
-export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ back?: string }> }) {
+export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ back?: string; err?: string }> }) {
   const { id } = await params;
-  const back = (await searchParams).back || "";
+  const { back = "", err = "" } = await searchParams;
   const list = `/admin/inventory${back ? `?${back}` : ""}`;
   const lang = await adminLang();
   const a = adict(lang).inv;
@@ -35,6 +35,8 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
         <form action={saveProduct} className="frm box">
           {p.id && <input type="hidden" name="id" value={p.id} />}
           <input type="hidden" name="back" value={back} />
+          {p.id && <input type="hidden" name="stock_was" value={p.stock ?? 0} />}
+          {err === "price" && <p className="warns small" role="alert">{lang === "sl" ? "Cene nismo razumeli, nič ni shranjeno. Vpišite jo kot 12,99." : "We couldn't read the price, nothing was saved. Type it like 12.99."}</p>}
           <div className="row">
             <label>{a.title_} *<input className="ainput" name="title" defaultValue={p.title} required /></label>
             <label>{a.author} *<input className="ainput" name="author" defaultValue={p.author} /></label>
@@ -42,12 +44,12 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           </div>
           <FormatFields lang={lang} format={p.format || ""} volume={p.volume ?? null} />
           <div className="row">
-            <label>{a.price}<input className="ainput" name="price" inputMode="decimal" defaultValue={p.price_cents ? (p.price_cents / 100).toFixed(2) : ""} /></label>
+            <label>{a.price}<input className="ainput" name="price" inputMode="decimal" pattern="[0-9 .,€]*[0-9][0-9 .,€]*" title={lang === "sl" ? "Npr. 12,99" : "E.g. 12.99"} defaultValue={p.price_cents ? (p.price_cents / 100).toFixed(2) : ""} /></label>
             <label>{a.stock}<input className="ainput" name="stock" type="number" min="0" defaultValue={p.stock} /></label>
             <label>{a.min}<input className="ainput" name="min_stock" type="number" min="0" defaultValue={p.min_stock} /></label>
           </div>
           <div className="row">
-            <label>{a.cost}<input className="ainput" name="cost" inputMode="decimal" defaultValue={p.cost_cents != null ? (p.cost_cents / 100).toFixed(2) : ""} /></label>
+            <label>{a.cost}<input className="ainput" name="cost" inputMode="decimal" pattern="[0-9 .,€]*[0-9][0-9 .,€]*" defaultValue={p.cost_cents != null ? (p.cost_cents / 100).toFixed(2) : ""} /></label>
             <label>{a.isbn}<input className="ainput" name="isbn" inputMode="numeric" defaultValue={p.isbn || ""} /></label>
           </div>
           <div className="row">
@@ -70,7 +72,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           <AiFill lang={lang} auto={id === "new"} />
           <div style={{ display: "flex", gap: 10, justifyContent: "space-between", flexWrap: "wrap" }}>
             <button className="btn">{a.save}</button>
-            {p.id && <button className="sbtn" formAction={deleteProduct} formNoValidate>{a.del}</button>}
+            {p.id && <button className="sbtn" formAction={deleteProduct} formNoValidate data-confirm={lang === "sl" ? `Izbrišem »${p.title}« za vedno?` : `Delete “${p.title}” for good?`}>{a.del}</button>}
           </div>
         </form>
       </div>

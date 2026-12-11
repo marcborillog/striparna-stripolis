@@ -406,6 +406,10 @@ if (n > 0) {
       where supplier_id in (select id from suppliers where name ilike 'Imports%' or name ilike 'Uvoz%') and cost_cents is null`;
     console.log(`Moved ${r.count} English titles to Pinceel.`);
   });
+  // Orders now record whether their copies were taken off the shelf (so undo / cancel puts them back exactly once).
+  await once("migration:orders-stock-taken-2026-12-11", async () => {
+    await sql`update orders set stock_taken = status not in ('cancelled', 'pending_payment')`;
+  });
   await backfillWeights();
   console.log(`Database already has ${n} products; not seeding.`);
   await sql.end();

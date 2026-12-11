@@ -209,3 +209,7 @@ alter table products add column if not exists weight_src text not null default '
 alter table products add column if not exists weight_checked boolean not null default false;
 alter table orders add column if not exists shipping_cents int not null default 0;
 alter table orders add column if not exists parcel_g int;
+-- Has this order taken its copies off the shelf? Makes taking / putting back stock happen exactly once (double clicks, webhooks).
+alter table orders add column if not exists stock_taken boolean not null default false;
+-- Titles a paid web order could not get because the last copy was already gone (sold in the shop meanwhile).
+alter table orders add column if not exists short text not null default '';
