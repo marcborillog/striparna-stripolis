@@ -755,10 +755,11 @@ export async function onlineApprove(id: number, ok: boolean) {
   await sql`update products set reviewed = ${ok}, updated_at = now() where id = ${id}`;
   refreshOnline();
 }
-type Prod = { id: number; isbn: string; title: string; author: string; lang: string; format: string; volume: number | null; description_en: string; image_url: string; pages: number | null; kind: string };
-const getProd = async (id: number) => (await sql<Prod[]>`select id, isbn, title, author, lang, coalesce(format, '') as format, volume, description_en, image_url, pages, kind from products where id = ${id}`)[0];
+type Prod = { id: number; isbn: string; title: string; author: string; lang: string; format: string; volume: number | null; description_en: string; description_sl?: string; image_url: string; pages: number | null; kind: string };
+const getProd = async (id: number) => (await sql<Prod[]>`select id, coalesce(isbn, '') as isbn, title, author, lang, coalesce(format, '') as format, volume, description_en, description_sl, image_url, pages, kind from products where id = ${id}`)[0];
 /** Same lookup as "+ Add title" (catalogues, then the web with sources), for a product already in stock. */
-const lookupProd = (p: Prod) => lookupBook({ title: p.title, author: p.author, isbn: p.isbn, lang: p.lang === "sl" ? "sl" : "en", format: p.format, volume: p.volume ? String(p.volume) : "" });
+// The product already has its price, so no paid price search here.
+const lookupProd = (p: Prod) => lookupBook({ title: p.title, author: p.author, isbn: p.isbn, lang: p.lang === "sl" ? "sl" : "en", format: p.format, volume: p.volume ? String(p.volume) : "", noPrice: true });
 /** Keep our own copy of a cover found at a URL; returns our /img/p/<id> address. */
 async function storeCover(id: number, url: string): Promise<string | null> {
   try {
@@ -771,29 +772,6 @@ async function storeCover(id: number, url: string): Promise<string | null> {
               on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
     return `/img/p/${id}?v=${Date.now()}`;
   } catch { return null; }
-}
-/** Cover: the quick ISBN sources first, then the full lookup (web pages with sources). */
-async function coverForProd(p: Prod, found?: AiFillResult): Promise<string | null> {
-  const quick = await coverFor(p);
-  if (quick) return quick;
-  const r = found ?? await lookupProd(p);
-  return r.image_url ? storeCover(p.id, r.image_url) : null;
-}
-export async function onlineCover(id: number): Promise<boolean> {
-  await guard();
-  const p = await getProd(id);
-  const url = p ? await coverForProd(p) : null;
-  await sql`update products set image_url = coalesce(${url}, image_url), cover_search = ${url ? "" : "none"}, updated_at = now() where id = ${id}`;
-  refreshOnline();
-  return !!url;
-}
-export async function onlineDescribe(id: number): Promise<boolean> {
-  await guard();
-  const p = await getProd(id);
-  const r = p ? await lookupProd(p) : null;
-  if (r?.description_en && r.description_sl) await sql`update products set description_sl = ${r.description_sl}, description_en = ${r.description_en}, updated_at = now() where id = ${id}`;
-  refreshOnline();
-  return !!r?.description_en;
 }
 export async function onlineSave(id: number, v: { author: string; description_sl: string; description_en: string; image_url: string; pages?: number }) {
   await guard();
@@ -812,26 +790,45 @@ export async function onlinePhoto(id: number, dataUrl: string) {
   await sql`update products set image_url = ${`/img/p/${id}?v=${Date.now()}`}, updated_at = now() where id = ${id}`;
   refreshOnline();
 }
-/** Cover + description for one comic, only the parts it is missing. Used by "for all" in Online stock. */
+/** Everything a comic is missing, for "for all" in Online stock. */
 export async function onlineEnrich(id: number) {
   await guard();
   const p = await getProd(id);
   if (p) await enrichOne(p);
   refreshOnline();
 }
-/** Missing cover and/or description for one product, with the same lookup as "+ Add title". */
-async function enrichOne(p: Prod) {
-  const needCover = !p.image_url, needDesc = !p.description_en, needPages = !p.pages && p.kind !== "merch";
-  if (!needCover && !needDesc && !needPages) return;
+/** "✨ Fill in what's missing" on one Online stock card: same lookup as "+ Add title". Says what it filled and what it couldn't find. */
+export async function onlineFill(id: number): Promise<{ filled: string[]; missing: string[] }> {
+  await guard();
+  const p = await getProd(id);
+  const out = p ? await enrichOne(p) : { filled: [], missing: [] };
+  refreshOnline();
+  return out;
+}
+/** Fill only the empty fields of one product (cover, both descriptions, page count, ISBN, author) from sources, never overwriting what is there. */
+async function enrichOne(p: Prod): Promise<{ filled: string[]; missing: string[] }> {
+  const needCover = !p.image_url, needDesc = !p.description_en || !p.description_sl, needPages = !p.pages && p.kind !== "merch", needIsbn = !p.isbn && p.kind !== "merch", needAuthor = !p.author;
+  const filled: string[] = [], missing: string[] = [];
+  if (!needCover && !needDesc && !needPages && !needIsbn && !needAuthor) return { filled, missing };
   const quick = needCover ? await coverFor(p) : null;
-  const r = needDesc || needPages || (needCover && !quick) ? await lookupProd(p) : null;
+  const r = needDesc || needPages || needIsbn || needAuthor || (needCover && !quick) ? await lookupProd(p) : null;
+  const note = (need: boolean, got: unknown, k: string) => { if (need) (got ? filled : missing).push(k); };
   // Page count from a source (catalogue / web page): needed for the postage weight; without it the comic stays off the website.
-  if (needPages && r?.pages && r.pages >= 24) await sql`update products set pages = ${r.pages}, weight_g = ${estimateGrams({ pages: r.pages })}, weight_src = 'estimate' where id = ${p.id}`;
+  const pages = needPages && r?.pages && r.pages >= 24 ? r.pages : null;
+  if (pages) await sql`update products set pages = ${pages}, weight_g = ${estimateGrams({ pages })}, weight_src = 'estimate' where id = ${p.id}`;
   const url = quick || (needCover && r?.image_url ? await storeCover(p.id, r.image_url) : null);
+  const sl = needDesc && r?.description_sl && r.description_en ? r.description_sl : null, en = sl ? r!.description_en! : null;
+  const isbn = needIsbn && r?.isbn && /^97[89]\d{10}$/.test(r.isbn) ? r.isbn : null; // from the edition the lookup matched (catalogue or cited page)
+  const author = needAuthor && r?.author ? r.author.slice(0, 300) : null;
   await sql`update products set image_url = coalesce(${url}, image_url),
       cover_search = case when ${!!url} or image_url <> '' then '' else 'none' end,
-      description_sl = coalesce(${needDesc ? r?.description_sl ?? null : null}, description_sl), description_en = coalesce(${needDesc ? r?.description_en ?? null : null}, description_en),
+      description_sl = case when description_sl = '' then coalesce(${sl}, description_sl) else description_sl end,
+      description_en = case when description_en = '' then coalesce(${en}, description_en) else description_en end,
+      isbn = case when coalesce(isbn, '') = '' then coalesce(${isbn}, isbn) else isbn end,
+      author = case when author = '' then coalesce(${author}, author) else author end,
       updated_at = now() where id = ${p.id}`;
+  note(needCover, url, "cover"); note(needDesc, sl, "desc"); note(needPages, pages, "pages"); note(needIsbn, isbn, "isbn"); note(needAuthor, author, "author");
+  return { filled, missing };
 }
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
@@ -842,7 +839,7 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
   return lookupBook(input);
 }
 /** Everything about a book from sources: used by "+ Add title" and by the Online stock / box buttons (same rules everywhere). */
-async function lookupBook(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string }): Promise<AiFillResult> {
+async function lookupBook(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string; noPrice?: boolean }): Promise<AiFillResult> {
   const { googleBook, olBook, olEdition, findCover, aiDescribe, aiKeyProblem, pagesForIsbn, aiPrice, webBook, checkImage } = await import("@/lib/invoice");
   // RULE: every value comes from a source (our invoices, Open Library, Google Books, or web pages the search cites). Nothing is invented:
   // when no source has it, the field stays empty.
@@ -890,7 +887,7 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
   const lp = g?.saleInfo?.listPrice?.amount || g?.saleInfo?.retailPrice?.amount;
   if (!price && lp) { price = lp.toFixed(2); price_src = "list"; }
   if (!price && w?.price && (!isbn || !w.isbn || w.isbn === isbn)) { price = w.price.toFixed(2); price_src = "web"; }
-  if (!price && isbn) { const x = await aiPrice({ title, author, isbn, edition: edText }); if (x) { price = x.toFixed(2); price_src = "web"; } }
+  if (!price && isbn && !input.noPrice) { const x = await aiPrice({ title, author, isbn, edition: edText }); if (x) { price = x.toFixed(2); price_src = "web"; } }
   const res: AiFillResult = {
     ai: d ? "" : !facts ? "nofacts" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "nofacts",
     ai_detail: aiErr.replace(/^openai:/, "OpenAI ").replace(/:/g, " ").slice(0, 200),

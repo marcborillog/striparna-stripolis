@@ -1,9 +1,9 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { Cover } from "@/components/Cover";
-import { onlineApprove, onlineCover, onlineDescribe, onlinePhoto, onlineSave, onlineToggle } from "@/app/admin/actions";
+import { onlineApprove, onlineFill, onlinePhoto, onlineSave, onlineToggle } from "@/app/admin/actions";
 
-type P = { id: number; title: string; author: string; price: string; stock: number; online: boolean; reviewed: boolean; image_url: string; description_sl: string; description_en: string; cover_search: string; pages: number; price_tbc: boolean };
+type P = { id: number; title: string; author: string; price: string; stock: number; online: boolean; reviewed: boolean; image_url: string; description_sl: string; description_en: string; cover_search: string; pages: number; price_tbc: boolean; isbn: string; merch: boolean };
 type L = Record<string, string>;
 
 /** One comic in Online stock. Its buttons work in place: the card shows what it is doing and never jumps. */
@@ -19,9 +19,9 @@ export function OnlineItem({ p, t, inReview, lang, back }: { p: P; t: L; inRevie
   };
   const sl = lang === "sl";
   const noSl = !p.description_sl, noEn = !p.description_en;
-  const missing = [!p.pages && t.noPages, !p.image_url && t.noImg,
+  const missing = [!p.pages && !p.merch && t.noPages, !p.image_url && t.noImg,
     noSl && noEn ? t.noDesc : noSl ? (sl ? "brez opisa v slovenščini" : "no Slovenian description") : noEn ? (sl ? "brez opisa v angleščini" : "no English description") : "",
-    !p.author && t.noAuthor].filter(Boolean) as string[];
+    !p.author && t.noAuthor, !p.isbn && !p.merch && t.noIsbn].filter(Boolean) as string[];
   // Fixed in the full edit form (Stock), not here.
   const elsewhere = [p.price_tbc && (sl ? "cena ni potrjena" : "price to confirm")].filter(Boolean) as string[];
 
@@ -59,10 +59,12 @@ export function OnlineItem({ p, t, inReview, lang, back }: { p: P; t: L; inRevie
           <button type="button" className={`sbtn ${p.online ? "" : "dark"}`} onClick={() => run(p.online ? t.busyHide : t.busyShow, async () => { await onlineToggle(p.id); })}>{p.online ? t.hide : t.show}</button>
           <button type="button" className="sbtn" onClick={() => file.current?.click()}>{t.photo}</button>
           <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={e => photo(e.target.files?.[0])} />
-          {!p.image_url && (p.cover_search === "none"
-            ? <span className="muted small coverf">{t.noneOnline} <button type="button" className="linkbtn small" onClick={() => run(t.busyCover, async () => (await onlineCover(p.id)) ? t.okCover : t.noCover)}>{t.again}</button></span>
-            : <button type="button" className="sbtn" onClick={() => run(t.busyCover, async () => (await onlineCover(p.id)) ? t.okCover : t.noCover)}>{t.cover}</button>)}
-          <button type="button" className="sbtn" onClick={() => run(t.busyAi, async () => (await onlineDescribe(p.id)) ? t.okAi : t.noAi)}>{t.ai}</button>
+          {missing.length > 0 && <button type="button" className="sbtn dark" onClick={() => run(t.busyFill, async () => {
+            const r = await onlineFill(p.id);
+            const names = (ks: string[]) => ks.map(k => t[`f_${k}`] || k).join(", ");
+            return [r.filled.length ? `✓ ${t.filled} ${names(r.filled)}` : "", r.missing.length ? `${t.notFound} ${names(r.missing)}` : ""].filter(Boolean).join(" · ") || t.nothing;
+          })}>{t.fill}</button>}
+          {!p.image_url && p.cover_search === "none" && <span className="muted small coverf">{t.noneOnline}</span>}
           {inReview
             ? <button type="button" className="sbtn approve" onClick={() => run(t.busyApprove, async () => { setLeaving(true); await onlineApprove(p.id, true); })}>{t.approve}</button>
             : p.reviewed ? null : <button type="button" className="sbtn approve" onClick={() => run(t.busyApprove, async () => { await onlineApprove(p.id, true); return t.okApprove; })}>{t.approve}</button>}
