@@ -3,13 +3,14 @@ import { euro } from "@/lib/format";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { arriveBox, deleteBox, payBox, reviewBox, uploadInvoice } from "../actions";
 import { vatPct } from "@/lib/finance";
-import { similarity } from "@/lib/match";
+import { similarity, cleanInvoiceTitle } from "@/lib/match";
+import { BoxEnrich } from "@/components/BoxEnrich";
 
 export const dynamic = "force-dynamic";
 
 type Line = { isbn: string; title: string; qty: number; sp_cents: number; disc_pct: number; net_cents: number; unit_cost: number; got?: number; product_id?: number; match_id?: number; match_how?: string };
 type Box = { id: number; supplier: string; doc_no: string; inv: string | null; due: string | null; total_cents: number; transport_cents: number; lines: Line[]; status: string; arrived: string | null; paid: string | null; ai_note: string };
-type P = { id: number; title: string; author: string; isbn: string; price_cents: number };
+type P = { id: number; title: string; author: string; isbn: string; price_cents: number; price_tbc: boolean };
 const STOP = new Set(["edition", "international", "omnibus", "complete", "volume", "collection", "deluxe", "with", "from", "the", "and"]);
 const keyWords = (x: string) => x.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length >= 4 && !STOP.has(w)).slice(0, 2);
 
@@ -18,7 +19,7 @@ const T = {
     title: "Paketi", lead: "Naloži račun (PDF) dobavitelja. Ko paket pride, klikni »Prišel je« in stripi gredo na zalogo štacune (na spletu ostanejo skriti, dokler jih ne objaviš).",
     upload: "Naloži račun (PDF)", go: "Preberi račun", coming: "Na poti", arrived: "Prišlo", none: "Ni paketov na poti.",
     copies: "izvodov", cost: "stane", transport: "prevoz", retail: "prodajna vrednost", margin: "zaslužek, če prodamo vse",
-    th: ["", "Naslov", "Kos", "Prod. cena", "Nas stane / kos"], here: "Prišel je ✓ (na zalogo)", hint: "Odkljukaj, kar manjka. Količino lahko popraviš.",
+    th: ["", "Naslov", "Kos", "Cena (račun)", "Nas stane / kos", "Naša cena"], here: "Prišel je ✓ (na zalogo)", hint: "Odkljukaj, kar manjka. Količino lahko popraviš.",
     del: "Izbriši (napačen račun)", due: "rok plačila", toPay: "Za plačati", paid: "Plačano", markPaid: "Označi kot plačano", undoPaid: "Ni plačano",
     err: { nofile: "Izberi PDF.", unread: "Računa ne znam prebrati. Če ni od Pinceela, mora biti v Vercelu nastavljen OPENAI_API_KEY.", dup: "Ta račun je že naložen." } as Record<string, string>,
     warnT: "Samodejno preverjanje",
@@ -26,13 +27,15 @@ const T = {
     aiAgain: "✨ Ponovno preveri",
     isNew: "nov naslov (skrit na spletu)",
     same: "isti kot",
-    okNew: "Račun prebran. Preveri vrstice spodaj.", okArr: "Stripi so na zalogi. Za nove naslove UI zdaj sama išče naslovnico in piše opis (glej »Na spletu«).", warn: "Pozor, preveri:", missing: "manjka",
+    okNew: "Račun prebran. Preveri vrstice spodaj.", okArr: "Stripi so na zalogi. Novi naslovi se zdaj dopolnjujejo spodaj.", warn: "Pozor, preveri:", missing: "manjka",
+    priceH: "Naša cena", keep: "ostane", tbcQ: "Cena ni potrjena. Katera velja?", ours: "naša", inv: "z računa", tbcOk: "potrjena ob prihodu", willBe: "nov naslov:",
+    fill: { title: "Novi naslovi: iščem podatke", lead: "Enega za drugim: naslovnica, strani, opis, avtor. Pusti stran odprto (če jo zapreš, nadaljuje, ko se vrneš).", wait: "čaka", busy: "iščem…", filled: "dopolnjeno:", notFound: "ni v zanesljivih virih:", nothing: "nič ni manjkalo", failed: "ni uspelo, poskusi v »Na spletu«", done: "Končano. Kar ni bilo najdeno, dopolni ročno v »Na spletu«. Nič ni izmišljeno.", online: "Na spletu → Novi", f: { cover: "naslovnica", desc: "opis", pages: "strani", isbn: "ISBN", author: "avtor" } },
   },
   en: {
     title: "Boxes", lead: "Upload the supplier's invoice (PDF). When the box arrives, click “It's here” and the comics go into the shop's stock (hidden on the website until you publish them).",
     upload: "Upload invoice (PDF)", go: "Read invoice", coming: "On the way", arrived: "Arrived", none: "No boxes on the way.",
     copies: "copies", cost: "costs", transport: "transport", retail: "retail value", margin: "profit if all sell",
-    th: ["", "Title", "Qty", "Sell at", "Costs us / copy"], here: "It's here ✓ (add to stock)", hint: "Untick anything missing. You can correct the quantity.",
+    th: ["", "Title", "Qty", "Price (invoice)", "Costs us / copy", "Our price"], here: "It's here ✓ (add to stock)", hint: "Untick anything missing. You can correct the quantity.",
     del: "Delete (wrong invoice)", due: "due", toPay: "To pay", paid: "Paid", markPaid: "Mark as paid", undoPaid: "Not paid",
     err: { nofile: "Choose a PDF.", unread: "I can't read this invoice. If it isn't from Pinceel, OPENAI_API_KEY must be set in Vercel.", dup: "This invoice is already uploaded." } as Record<string, string>,
     warnT: "Automatic check",
@@ -40,7 +43,9 @@ const T = {
     aiAgain: "✨ Review again",
     isNew: "new title (hidden on web)",
     same: "same as",
-    okNew: "Invoice read. Check the lines below.", okArr: "The comics are in stock. For new titles the AI is now finding covers and writing descriptions (see “Online stock”).", warn: "Careful, check:", missing: "missing",
+    okNew: "Invoice read. Check the lines below.", okArr: "The comics are in stock. The new titles are being filled in below.", warn: "Careful, check:", missing: "missing",
+    priceH: "Our price", keep: "stays", tbcQ: "Price not confirmed. Which one?", ours: "ours", inv: "invoice", tbcOk: "confirmed on arrival", willBe: "new title:",
+    fill: { title: "New titles: looking up their details", lead: "One by one: cover, pages, description, author. Keep this page open (if you close it, it carries on when you come back).", wait: "waiting", busy: "searching…", filled: "filled:", notFound: "not in any reliable source:", nothing: "nothing was missing", failed: "didn't work, try again in “Online stock”", done: "Done. Whatever wasn't found, fill in by hand in “Online stock”. Nothing is made up.", online: "Online stock → New", f: { cover: "cover", desc: "description", pages: "pages", isbn: "ISBN", author: "author" } },
   },
 };
 
@@ -55,9 +60,9 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
   const vat = await vatPct();
   // Our titles for every invoice line: same ISBN, or a likely title match for comics that have no ISBN yet.
   const isbns = [...new Set(boxes.filter(b => b.status === "coming").flatMap(b => b.lines.map(l => l.isbn)))];
-  const byIsbn = new Map((isbns.length ? await sql<P[]>`select id, title, author, isbn, price_cents from products where isbn = any(${isbns})` : []).map(p => [p.isbn, p]));
+  const byIsbn = new Map((isbns.length ? await sql<P[]>`select id, title, author, isbn, price_cents, price_tbc from products where isbn = any(${isbns})` : []).map(p => [p.isbn, p]));
   const comingLines = boxes.filter(b => b.status === "coming").flatMap(b => b.lines);
-  const catalogue = comingLines.length ? await sql<P[]>`select id, title, author, isbn, price_cents from products where kind <> 'merch' order by title` : [];
+  const catalogue = comingLines.length ? await sql<P[]>`select id, title, author, isbn, price_cents, price_tbc from products where kind <> 'merch' order by title` : [];
   const byId = new Map(catalogue.map(p => [p.id, p]));
   /** The suggested match first, then other likely titles, so it's easy to pick the right one. */
   const options = (l: Line) => {
@@ -75,7 +80,7 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
       if (prev && prev.sp_cents !== l.sp_cents) out.push(lang === "sl" ? `${l.title} je na računu dvakrat z različno ceno (${e(prev.sp_cents)} in ${e(l.sp_cents)}). Prodajali ga bomo po ${e(l.sp_cents)}.` : `${l.title} appears twice at different prices (${e(prev.sp_cents)} and ${e(l.sp_cents)}). We'll sell it at ${e(l.sp_cents)}.`);
       seen.set(l.isbn, l);
       const ours = byIsbn.get(l.isbn);
-      if (ours && ours.price_cents !== l.sp_cents) out.push(lang === "sl" ? `${l.title}: na spletu ${e(ours.price_cents)}, na računu ${e(l.sp_cents)}. Ob prihodu se cena posodobi.` : `${l.title}: ${e(ours.price_cents)} on the website, ${e(l.sp_cents)} on the invoice. The price updates on arrival.`);
+      if (ours && ours.price_tbc && ours.price_cents !== l.sp_cents) out.push(lang === "sl" ? `${l.title}: naša cena ${e(ours.price_cents)} ni potrjena, na računu ${e(l.sp_cents)} → izberi v vrstici.` : `${l.title}: our price ${e(ours.price_cents)} isn't confirmed, the invoice says ${e(l.sp_cents)} → choose in its row.`);
       if (l.disc_pct && b.supplier === "Pinceel" && l.disc_pct !== 35) out.push(lang === "sl" ? `${l.title}: rabat ${l.disc_pct} % namesto 35 %.` : `${l.title}: ${l.disc_pct} % discount instead of 35 %.`);
       const netPrice = l.sp_cents / (1 + vat / 100);
       if (netPrice && (netPrice - l.unit_cost) / netPrice < 0.25) out.push(lang === "sl" ? `${l.title}: nizka marža (${Math.round((netPrice - l.unit_cost) / netPrice * 100)} %).` : `${l.title}: low margin (${Math.round((netPrice - l.unit_cost) / netPrice * 100)} %).`);
@@ -85,6 +90,8 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
     return out;
   };
   const coming = boxes.filter(b => b.status === "coming"), done = boxes.filter(b => b.status !== "coming");
+  // New titles from a box that still need their details looked up (picked up again if the page was closed midway).
+  const pending = await sql<{ id: number; title: string }[]>`select id, title from products where cover_search = 'pending' order by id`;
   const Summary = ({ b }: { b: Box }) => {
     const copies = b.lines.reduce((a, l) => a + l.qty, 0), retail = b.lines.reduce((a, l) => a + l.qty * l.sp_cents, 0);
     return <p className="small" style={{ margin: "4px 0 10px" }}>{copies} {t.copies} · {t.cost} <b>{e(b.total_cents)}</b> ({t.transport} {e(b.transport_cents)}) · {t.retail} {e(retail)} · {t.margin} <b>{e(retail - b.total_cents)}</b></p>;
@@ -109,6 +116,8 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
       {sp.new && <p className="box" role="status">✓ {t.okNew}</p>}
       {sp.warn && <p className="box" role="alert">{t.warn} {sp.warn}</p>}
       {sp.arrived && <p className="box" role="status">✓ {t.okArr}</p>}
+
+      <BoxEnrich key={pending.map(p => p.id).join(",")} items={pending} t={t.fill} />
 
       <form action={uploadInvoice} className="box upload">
         <label><b>{t.upload}</b><input type="file" name="pdf" accept="application/pdf" required /></label>
@@ -141,6 +150,18 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
                 <td className="num"><input className="ainput qty" name={`q_${i}`} type="number" min="0" defaultValue={l.qty} aria-label={`${t.th[2]}: ${l.title}`} /></td>
                 <td className="num">{e(l.sp_cents)}</td>
                 <td className="num">{e(l.unit_cost)}</td>
+                <td className="num small">{(() => {
+                  const ours = (l.match_id ? byId.get(l.match_id) : undefined) ?? byIsbn.get(l.isbn);
+                  if (!ours) return <span className="muted">{t.willBe} «{cleanInvoiceTitle(l.title).title}»</span>;
+                  if (!ours.price_tbc) return <>{e(ours.price_cents)} <span className="muted">({t.keep})</span></>;
+                  if (ours.price_cents === l.sp_cents) return <>{e(ours.price_cents)} <span className="muted">({t.tbcOk})</span></>;
+                  // Our price was "to confirm" and the invoice says something else: the team decides (required before "It's here").
+                  return <fieldset className="pricepick" style={{ border: 0, padding: 0, margin: 0, textAlign: "left" }}>
+                    <legend className="small" style={{ color: "#8a5600" }}>{t.tbcQ}</legend>
+                    <label style={{ display: "block" }}><input type="radio" name={`p_${i}`} value="ours" required /> {e(ours.price_cents)} ({t.ours})</label>
+                    <label style={{ display: "block" }}><input type="radio" name={`p_${i}`} value="invoice" /> {e(l.sp_cents)} ({t.inv})</label>
+                  </fieldset>;
+                })()}</td>
               </tr>
             ))}</tbody>
           </table></div>

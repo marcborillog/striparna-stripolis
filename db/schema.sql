@@ -207,6 +207,7 @@ alter table products add column if not exists pages int;
 alter table products add column if not exists weight_g int;
 alter table products add column if not exists weight_src text not null default '';   -- '' | estimate | openlibrary | manual
 alter table products add column if not exists weight_checked boolean not null default false;
+alter table products add column if not exists lookup_at timestamptz;                -- last "✨ fill in" search (sources): it is not repeated blindly
 alter table orders add column if not exists shipping_cents int not null default 0;
 alter table orders add column if not exists parcel_g int;
 -- Has this order taken its copies off the shelf? Makes taking / putting back stock happen exactly once (double clicks, webhooks).

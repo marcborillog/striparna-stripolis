@@ -1,13 +1,13 @@
 "use server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { COOKIE, isAdmin, makeSession, verifySession } from "@/lib/auth";
 import { checkPassword, setPassword } from "@/lib/passwords";
 import { euro, nowInLjubljana } from "@/lib/format";
 import { estimateGrams } from "@/lib/shipping";
+import { cleanInvoiceTitle } from "@/lib/match";
 import { teaser } from "@/components/ProductCard";
 import { sendMail } from "@/lib/mail";
 import type { Line } from "@/lib/order-mail";
@@ -583,13 +583,21 @@ export async function arriveBox(f: FormData) {
         : l.isbn ? await sql<{ id: number }[]>`select id from products where isbn = ${l.isbn} order by stock desc limit 1` : [];
       if (p) {
         pid = p.id;
-        await sql`update products set stock = stock + ${got}, cost_cents = ${l.unit_cost}, price_cents = ${l.sp_cents}, price_tbc = false, isbn = case when isbn = '' then ${l.isbn} else isbn end,
+        // Our selling price stays ours. Only a price still "to confirm" can change, and only as chosen on the box page:
+        // "invoice" = take the invoice's price, "ours" = keep ours (both confirm it). An equal price is confirmed too.
+        const pick = s(f, `p_${i}`);
+        await sql`update products set stock = stock + ${got}, cost_cents = ${l.unit_cost},
+                  price_cents = case when price_tbc and ${pick} = 'invoice' then ${l.sp_cents} else price_cents end,
+                  price_tbc = case when price_tbc and (${pick} in ('invoice', 'ours') or price_cents = ${l.sp_cents}) then false else price_tbc end,
+                  isbn = case when coalesce(isbn, '') = '' then ${l.isbn} else isbn end,
                   supplier_id = coalesce(supplier_id, ${sup?.id ?? null}), on_order = greatest(0, on_order - ${got}), updated_at = now() where id = ${p.id}`;
       } else {
-        const base = slugify(l.title) || `knjiga-${l.isbn}`;
+        // New title: the invoice's title without trade labels (HC, TP…), and the format / volume it states.
+        const c = cleanInvoiceTitle(l.title);
+        const base = slugify(c.title) || `knjiga-${l.isbn}`;
         const [{ taken }] = await sql<{ taken: boolean }[]>`select exists(select 1 from products where slug = ${base}) as taken`;
-        const [np] = await sql<{ id: number }[]>`insert into products (slug, title, price_cents, cost_cents, isbn, stock, online, supplier_id, lang, kind)
-          values (${taken ? `${base}-${l.isbn.slice(-4)}` : base}, ${l.title}, ${l.sp_cents}, ${l.unit_cost}, ${l.isbn}, ${got}, false, ${sup?.id ?? null}, 'en', 'comic') returning id`;
+        const [np] = await sql<{ id: number }[]>`insert into products (slug, title, price_cents, cost_cents, isbn, stock, online, supplier_id, lang, kind, format, volume, cover_search)
+          values (${taken ? `${base}-${l.isbn.slice(-4) || Date.now() % 10000}` : base}, ${c.title}, ${l.sp_cents}, ${l.unit_cost}, ${l.isbn}, ${got}, false, ${sup?.id ?? null}, 'en', 'comic', ${c.format}, ${c.volume}, 'pending') returning id`;
         pid = np.id;
         created.push(np.id);
       }
@@ -600,11 +608,7 @@ export async function arriveBox(f: FormData) {
   return true;
   });
   if (!arrived) return;
-  // New titles: look for a cover and let the AI write the description, after the page has answered (keeps "It's here" fast).
-  if (created.length) {
-    await sql`update products set cover_search = 'pending' where id = any(${created})`;
-    after(() => enrich(created));
-  }
+  // New titles are marked 'pending': the box page then fills them in one by one, in view (cover, pages, descriptions, author).
   done("/admin/boxes", "/admin", "/admin/inventory", "/admin/till");
   redirect(`/admin/boxes?arrived=${id}`);
 }
@@ -635,10 +639,6 @@ async function coverFor(p: { id: number; isbn: string; title: string; author: st
   await sql`insert into product_images (product_id, mime, data) values (${p.id}, ${mime}, ${buf})
             on conflict (product_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
   return `/img/p/${p.id}?v=${Date.now()}`;
-}
-async function enrich(ids: number[]) {
-  for (const id of ids) { const p = await getProd(id); if (p) await enrichOne(p).catch(e => console.error("enrich", id, (e as Error).message)); }
-  done("/admin/online", "/admin/inventory");
 }
 export async function payBox(f: FormData) {
   await guard();
@@ -750,9 +750,10 @@ export async function onlineToggle(id: number) {
   await sql`update products set online = not online, updated_at = now() where id = ${id} and (online or price_cents > 0)`;
   refreshOnline();
 }
-export async function onlineApprove(id: number, ok: boolean) {
+/** Approve a new title; with publish, it also goes on the website (never at 0 €). */
+export async function onlineApprove(id: number, ok: boolean, publish = false) {
   await guard();
-  await sql`update products set reviewed = ${ok}, updated_at = now() where id = ${id}`;
+  await sql`update products set reviewed = ${ok}, online = case when ${publish} and price_cents > 0 then true else online end, updated_at = now() where id = ${id}`;
   refreshOnline();
 }
 type Prod = { id: number; isbn: string; title: string; author: string; lang: string; format: string; volume: number | null; description_en: string; description_sl?: string; image_url: string; pages: number | null; kind: string };
@@ -790,14 +791,8 @@ export async function onlinePhoto(id: number, dataUrl: string) {
   await sql`update products set image_url = ${`/img/p/${id}?v=${Date.now()}`}, updated_at = now() where id = ${id}`;
   refreshOnline();
 }
-/** Everything a comic is missing, for "for all" in Online stock. */
-export async function onlineEnrich(id: number) {
-  await guard();
-  const p = await getProd(id);
-  if (p) await enrichOne(p);
-  refreshOnline();
-}
-/** "✨ Fill in what's missing" on one Online stock card: same lookup as "+ Add title". Says what it filled and what it couldn't find. */
+/** "✨ Fill in what's missing" on one comic (Online stock card, and each new title after a box arrives): same lookup as "+ Add title".
+ *  Says what it filled and what no reliable source has. */
 export async function onlineFill(id: number): Promise<{ filled: string[]; missing: string[] }> {
   await guard();
   const p = await getProd(id);
@@ -805,34 +800,52 @@ export async function onlineFill(id: number): Promise<{ filled: string[]; missin
   refreshOnline();
   return out;
 }
-/** Fill only the empty fields of one product (cover, both descriptions, page count, ISBN, author) from sources, never overwriting what is there. */
+/** Fill only the empty fields of one product (cover, both descriptions, page count, ISBN, author) from sources; never overwrites,
+ *  never guesses: a value no reliable source gives stays empty (and the card says so). */
 async function enrichOne(p: Prod): Promise<{ filled: string[]; missing: string[] }> {
-  const needCover = !p.image_url, needDesc = !p.description_en || !p.description_sl, needPages = !p.pages && p.kind !== "merch", needIsbn = !p.isbn && p.kind !== "merch", needAuthor = !p.author;
+  const book = p.kind !== "merch";
+  const needCover = !p.image_url, needDesc = !p.description_en || !p.description_sl, needPages = book && !p.pages, needIsbn = book && !p.isbn, needAuthor = book && !p.author;
   const filled: string[] = [], missing: string[] = [];
-  if (!needCover && !needDesc && !needPages && !needIsbn && !needAuthor) return { filled, missing };
+  if (!needCover && !needDesc && !needPages && !needIsbn && !needAuthor) {
+    await sql`update products set cover_search = '', lookup_at = now() where id = ${p.id}`;
+    return { filled, missing };
+  }
   const quick = needCover ? await coverFor(p) : null;
   const r = needDesc || needPages || needIsbn || needAuthor || (needCover && !quick) ? await lookupProd(p) : null;
-  const note = (need: boolean, got: unknown, k: string) => { if (need) (got ? filled : missing).push(k); };
   // Page count from a source (catalogue / web page): needed for the postage weight; without it the comic stays off the website.
   const pages = needPages && r?.pages && r.pages >= 24 ? r.pages : null;
-  if (pages) await sql`update products set pages = ${pages}, weight_g = ${estimateGrams({ pages })}, weight_src = 'estimate' where id = ${p.id}`;
   const url = quick || (needCover && r?.image_url ? await storeCover(p.id, r.image_url) : null);
   const sl = needDesc && r?.description_sl && r.description_en ? r.description_sl : null, en = sl ? r!.description_en! : null;
-  const isbn = needIsbn && r?.isbn && /^97[89]\d{10}$/.test(r.isbn) ? r.isbn : null; // from the edition the lookup matched (catalogue or cited page)
+  // ISBN only when we are sure of it (two sources agree), otherwise it stays empty for a person to fill.
+  const isbn = needIsbn && r?.isbn && r.isbn_sure && /^97[89]\d{10}$/.test(r.isbn) ? r.isbn : null;
   const author = needAuthor && r?.author ? r.author.slice(0, 300) : null;
   await sql`update products set image_url = coalesce(${url}, image_url),
       cover_search = case when ${!!url} or image_url <> '' then '' else 'none' end,
-      description_sl = case when description_sl = '' then coalesce(${sl}, description_sl) else description_sl end,
-      description_en = case when description_en = '' then coalesce(${en}, description_en) else description_en end,
+      pages = case when coalesce(pages, 0) = 0 then coalesce(${pages}, pages) else pages end,
+      weight_g = case when coalesce(pages, 0) = 0 and ${pages}::int is not null then ${pages ? estimateGrams({ pages }) : null} else weight_g end,
+      weight_src = case when coalesce(pages, 0) = 0 and ${pages}::int is not null then 'estimate' else weight_src end,
+      description_sl = case when coalesce(description_sl, '') = '' then coalesce(${sl}, description_sl) else description_sl end,
+      description_en = case when coalesce(description_en, '') = '' then coalesce(${en}, description_en) else description_en end,
       isbn = case when coalesce(isbn, '') = '' then coalesce(${isbn}, isbn) else isbn end,
-      author = case when author = '' then coalesce(${author}, author) else author end,
-      updated_at = now() where id = ${p.id}`;
+      author = case when coalesce(author, '') = '' then coalesce(${author}, author) else author end,
+      lookup_at = now(), updated_at = now() where id = ${p.id}`;
+  const note = (need: boolean, got: unknown, k: string) => { if (need) (got ? filled : missing).push(k); };
   note(needCover, url, "cover"); note(needDesc, sl, "desc"); note(needPages, pages, "pages"); note(needIsbn, isbn, "isbn"); note(needAuthor, author, "author");
+  console.log("enrich", p.id, JSON.stringify({ filled, missing, ai: r?.ai || "" }));
   return { filled, missing };
+}
+/** Confirm (or correct) the selling price of a comic whose price was "to confirm". */
+export async function onlinePrice(id: number, raw: string): Promise<boolean> {
+  await guard();
+  const c = euroCents(raw);
+  if (c === null) return false;
+  await sql`update products set price_cents = ${c}, price_tbc = false, updated_at = now() where id = ${id}`;
+  refreshOnline();
+  return true;
 }
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
-export type AiFillResult = { isbn_src?: "check"; ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "web"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty" | "nofacts"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
+export type AiFillResult = { isbn_src?: "check"; isbn_sure?: boolean; ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "web"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty" | "nofacts"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
 const FORMAT_TEXT: Record<string, string> = { volume: "single volume of a series", complete: "complete / collected / omnibus edition (the whole story in one book)", boxset: "box set / slipcase", issue: "single issue (floppy comic)" };
 export async function aiFill(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string }): Promise<AiFillResult> {
   await guard();
@@ -840,7 +853,7 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
 }
 /** Everything about a book from sources: used by "+ Add title" and by the Online stock / box buttons (same rules everywhere). */
 async function lookupBook(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string; noPrice?: boolean }): Promise<AiFillResult> {
-  const { googleBook, olBook, olEdition, findCover, aiDescribe, aiKeyProblem, pagesForIsbn, aiPrice, webBook, checkImage } = await import("@/lib/invoice");
+  const { googleBook, olBook, olEdition, findCover, aiDescribe, aiKeyProblem, pagesForIsbn, aiPrice, webBook, checkImage, uniqAuthors } = await import("@/lib/invoice");
   // RULE: every value comes from a source (our invoices, Open Library, Google Books, or web pages the search cites). Nothing is invented:
   // when no source has it, the field stays empty.
   const typed = input.isbn.replace(/[^0-9X]/gi, "");
@@ -863,10 +876,12 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
   const w = gFacts && isbn ? null : await webBook({ title: input.title.trim() || v?.title || "", author: input.author, isbn, edition: edText, lang: input.lang });
   const title = input.title.trim() || v?.title || ol?.title || w?.title || "";
   if (!title) return { error: "not-found" };
-  const author = input.author.trim() || (v?.authors || ol?.authors || w?.authors || []).join(", ");
+  const author = input.author.trim() || uniqAuthors(v?.authors || ol?.authors || w?.authors || []).join(", ");
   let isbn_src: AiFillResult["isbn_src"] = typed ? undefined : "check";
   if (!isbn && w?.isbn) isbn = w.isbn;
   if (!isbn) isbn_src = undefined;
+  // Sure of the ISBN only if it was typed (or is on our invoice), or two independent sources give the same one.
+  const isbn_sure = !!typed || (!!isbn && [oe?.isbn, gIsbn && gIsbn.length === 13 ? gIsbn : "", w?.isbn, ol?.isbn].filter(x => x === isbn).length >= 2);
   // 3. Description: written only from the sourced facts. No facts → no description.
   let aiErr = "";
   const facts = gFacts || (w?.synopsis ? { title: w.title, authors: w.authors, publisher: w.publisher, year: w.year, pages: w.pages, synopsis: w.synopsis, sources: w.sources } : null);
@@ -891,7 +906,7 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
   const res: AiFillResult = {
     ai: d ? "" : !facts ? "nofacts" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "nofacts",
     ai_detail: aiErr.replace(/^openai:/, "OpenAI ").replace(/:/g, " ").slice(0, 200),
-    price, price_src, isbn_src,
+    price, price_src, isbn_src, isbn_sure,
     title, author, isbn: isbn || undefined, pages: pages || undefined,
     image_url: cover || undefined, description_sl: d?.sl, description_en: d?.en,
   };

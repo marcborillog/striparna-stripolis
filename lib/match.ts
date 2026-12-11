@@ -51,3 +51,22 @@ export async function aiMatch(lines: { i: number; title: string; isbn: string }[
   } catch { /* no AI: the deterministic match stands */ }
   return out;
 }
+
+/** A supplier's invoice title as a shop title, plus the format it tells us:
+ *  "BATMAN THE KILLING JOKE HC" → "Batman the Killing Joke"; "Saga of the Swamp Thing 01" → "Saga of the Swamp Thing, Vol. 1" (volume 1);
+ *  "… Box Set" → box set; "… Omnibus / Complete / 3-in-1" → complete. Only removes the trade abbreviations; never adds words. */
+export function cleanInvoiceTitle(raw: string): { title: string; format: "" | "volume" | "complete" | "boxset"; volume: number | null } {
+  let t = raw.replace(/\s+/g, " ").trim();
+  t = t.replace(/\((?:MR|C:[^)]*|res|new ptg|o\/a)\)/gi, " ");                       // distributor codes
+  t = t.replace(/\b(?:HC|TP|TPB|PB|SC|GN|HCV|DLX ED|INTL ED|International Edition)\b\.?/gi, " "); // binding / market labels
+  t = t.replace(/\s+/g, " ").replace(/[\s,:–-]+$/, "").trim();
+  let volume: number | null = null;
+  const v = t.match(/\b(?:vol\.?|volume|book|bk|tome)\s*0*(\d{1,3})\b/i);
+  if (v) volume = Number(v[1]);
+  else {
+    const z = t.match(/(?:^|\s)0(\d)(?=\s|$)|(?:^|\s)(\d{1,2})$/); // "Omnibus 01 Seed of …" / "Swamp Thing 3"
+    if (z) { volume = Number(z[1] || z[2]); t = t.replace(z[0], z[0].startsWith(" ") ? ` Vol. ${volume}` : `Vol. ${volume}`).replace(/\s+/g, " ").trim(); }
+  }
+  const format = /box ?set|slipcase/i.test(t) ? "boxset" : volume ? "volume" : /omnibus|complete|compendium|library edition|absolute|3-in-1/i.test(t) ? "complete" : "";
+  return { title: t || raw.trim(), format, volume: volume && volume > 0 && volume < 500 ? volume : null };
+}

@@ -231,6 +231,15 @@ export async function bookFacts(p: { isbn: string; title: string; author: string
 }
 
 export type WebBook = { title: string; authors: string[]; publisher: string; year: string; isbn: string; pages: number; price: number; currency: string; cover_url: string; synopsis: string; sources: string[] };
+/** Our own shops (this site, the old Ecwid store): never a source about a book, that would be circular. */
+export const OWN_SITE = /striparna|company\.site|ecwid/i;
+/** Same book? At least half of the title's words appear in what the source calls it (or the ISBN is the one we asked for). */
+const titleFits = (want: string, got: string) => {
+  const a = words(want.replace(/\(.*?\)/g, "")), b = new Set(words(got));
+  return !a.length || !got || a.filter(w => b.has(w)).length >= Math.ceil(a.length / 2);
+};
+/** "Mike Mignola, Mike Mignola" → "Mike Mignola". */
+export const uniqAuthors = (list: string[]) => [...new Map(list.map(a => a.trim()).filter(Boolean).map(a => [a.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), a])).values()];
 const isbnOk = (i: string) => {
   if (/^97[89]\d{10}$/.test(i)) return [...i].reduce((t, d, k) => t + Number(d) * (k % 2 ? 3 : 1), 0) % 10 === 0;
   if (/^\d{9}[\dX]$/i.test(i)) return [...i.toUpperCase()].reduce((t, d, k) => t + (d === "X" ? 10 : Number(d)) * (10 - k), 0) % 11 === 0;
@@ -264,15 +273,18 @@ export async function webBook(p: { title: string; author: string; isbn: string; 
       const cited = parts.flatMap(c => (c.annotations || []).filter(a => a.url).map(a => String(a.url)));
       const m = txt.match(/\{[\s\S]*\}/);
       const b = m ? JSON.parse(m[0]) : {};
-      const sources = [...new Set([...(Array.isArray(b.sources) ? b.sources.map(String) : []), ...cited].filter(u => /^https?:\/\//.test(u)))].slice(0, 8);
+      const sources = [...new Set([...(Array.isArray(b.sources) ? b.sources.map(String) : []), ...cited].filter(u => /^https?:\/\//.test(u) && !OWN_SITE.test(u)))].slice(0, 8);
       if (!b.found || !sources.length) { console.log("webBook: not found", p.title, model); continue; }
       const isbn = String(b.isbn || "").replace(/[^0-9X]/gi, "");
+      // A different book (same words, other title) or another edition's ISBN: not this book, don't use it.
+      const typed = p.isbn.replace(/[^0-9X]/gi, "");
+      if (!(typed && isbn === typed) && !titleFits(p.title, String(b.title || ""))) { console.log("webBook: other book", p.title, "≠", b.title, model); continue; }
       const price = Number(String(b.price ?? "").replace(",", ".").replace(/[^0-9.]/g, ""));
       const out: WebBook = {
         title: String(b.title || ""), authors: Array.isArray(b.authors) ? b.authors.map(String).filter(Boolean) : [], publisher: String(b.publisher || ""),
         year: String(b.year || "").match(/\d{4}/)?.[0] || "", isbn: isbnOk(isbn) ? isbn : "", pages: Number(b.pages) > 0 && Number(b.pages) < 5000 ? Number(b.pages) : 0,
         price: price > 0 && price < 500 ? Math.round(price * 100) / 100 : 0, currency: String(b.currency || ""),
-        cover_url: /^https?:\/\//.test(String(b.cover_url || "")) ? String(b.cover_url) : "", synopsis: String(b.synopsis || "").slice(0, 1200), sources,
+        cover_url: /^https?:\/\//.test(String(b.cover_url || "")) && !OWN_SITE.test(String(b.cover_url)) ? String(b.cover_url) : "", synopsis: String(b.synopsis || "").slice(0, 1200), sources,
       };
       // The model's cover URL must really be a picture; otherwise take the cover the source page itself shows (og:image).
       if (out.cover_url && !(await getImage(out.cover_url, 4000))) out.cover_url = "";
@@ -307,8 +319,8 @@ async function webCoverUrl(p: { title: string; author: string; isbn: string }, k
     type Part = { text?: string; annotations?: { url?: string }[] };
     const parts: Part[] = (j.output || []).flatMap((o: { content?: Part[] }) => o.content || []);
     const urls = [...new Set([...parts.map(c => c.text || "").join(" ").matchAll(/https?:\/\/[^\s"'\]<>]+/g)].map(m => m[0].replace(/[).,]+$/, "")).concat(parts.flatMap(c => (c.annotations || []).map(a => String(a.url || "")))).filter(Boolean))];
-    for (const u of urls.filter(u => /\.(jpe?g|png|webp)(\?|$)/i.test(u))) if (await getImage(u, 4000)) return u;
-    for (const u of urls.filter(u => !/\.(jpe?g|png|webp)(\?|$)/i.test(u) && !/facebook|instagram|youtube|twitter|x\.com/i.test(u)).slice(0, 6)) {
+    for (const u of urls.filter(u => /\.(jpe?g|png|webp)(\?|$)/i.test(u) && !OWN_SITE.test(u))) if (await getImage(u, 4000)) return u;
+    for (const u of urls.filter(u => !/\.(jpe?g|png|webp)(\?|$)/i.test(u) && !/facebook|instagram|youtube|twitter|x\.com/i.test(u) && !OWN_SITE.test(u)).slice(0, 6)) {
       const pg = await pageMeta(u);
       if (pg?.image && (await getImage(pg.image, 4000))) return pg.image;
     }

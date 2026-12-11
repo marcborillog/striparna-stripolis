@@ -1,29 +1,33 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { Cover } from "@/components/Cover";
-import { onlineApprove, onlineFill, onlinePhoto, onlineSave, onlineToggle } from "@/app/admin/actions";
+import { onlineApprove, onlineFill, onlinePhoto, onlinePrice, onlineSave, onlineToggle } from "@/app/admin/actions";
 
-type P = { id: number; title: string; author: string; price: string; stock: number; online: boolean; reviewed: boolean; image_url: string; description_sl: string; description_en: string; cover_search: string; pages: number; price_tbc: boolean; isbn: string; merch: boolean };
+type P = { id: number; title: string; author: string; price: string; price_raw: string; stock: number; online: boolean; reviewed: boolean; image_url: string; description_sl: string; description_en: string; cover_search: string; pages: number; price_tbc: boolean; price_zero: boolean; lookup_at: string | null; isbn: string; merch: boolean };
 type L = Record<string, string>;
 
 /** One comic in Online stock. Its buttons work in place: the card shows what it is doing and never jumps. */
-export function OnlineItem({ p, t, inReview, lang, back }: { p: P; t: L; inReview: boolean; lang: "sl" | "en"; back: string }) {
+export function OnlineItem({ p, t, list, lang, back }: { p: P; t: L; list: string; lang: "sl" | "en"; back: string }) {
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const [leaving, setLeaving] = useState(false);
   const [, start] = useTransition();
   const file = useRef<HTMLInputElement>(null);
+  const price = useRef<HTMLInputElement>(null);
   const run = (label: string, fn: () => Promise<string | void>) => {
     setBusy(label); setNote("");
     start(async () => { try { setNote((await fn()) || ""); } catch { setNote(t.failed); } finally { setBusy(""); } });
   };
   const sl = lang === "sl";
   const noSl = !p.description_sl, noEn = !p.description_en;
-  const missing = [!p.pages && !p.merch && t.noPages, !p.image_url && t.noImg,
+  // Red: keeps it off the website. Orange: online but bare. Grey: nice to have.
+  const red = [!p.pages && !p.merch && t.noPages, p.price_zero && t.noPrice].filter(Boolean) as string[];
+  const orange = [!p.image_url && t.noImg,
     noSl && noEn ? t.noDesc : noSl ? (sl ? "brez opisa v slovenščini" : "no Slovenian description") : noEn ? (sl ? "brez opisa v angleščini" : "no English description") : "",
-    !p.author && t.noAuthor, !p.isbn && !p.merch && t.noIsbn].filter(Boolean) as string[];
-  // Fixed in the full edit form (Stock), not here.
-  const elsewhere = [p.price_tbc && (sl ? "cena ni potrjena" : "price to confirm")].filter(Boolean) as string[];
+    !p.author && !p.merch && t.noAuthor].filter(Boolean) as string[];
+  const grey = [!p.isbn && !p.merch && t.noIsbn].filter(Boolean) as string[];
+  // Something the sources could still give us (✨). After a search, the button says "search again" and the card says what wasn't found.
+  const fillable = (!p.pages && !p.merch) || !p.image_url || noSl || noEn || (!p.author && !p.merch) || (!p.isbn && !p.merch);
 
   const photo = async (f?: File) => {
     if (!f) return;
@@ -41,7 +45,6 @@ export function OnlineItem({ p, t, inReview, lang, back }: { p: P; t: L; inRevie
   return (
     <div className={`box oitem ${busy ? "is-busy" : ""} ${leaving ? "leaving" : ""}`} id={`p${p.id}`}>
       {busy && <div className="obusy" role="status"><span className="spin" />{busy}</div>}
-      {!busy && p.cover_search === "pending" && <div className="obusy soft" role="status"><span className="spin" />{t.busyAuto}</div>}
       <div className="othumb"><Cover key={p.image_url} src={p.image_url} title={p.title} author={p.author} /></div>
       <div className="obody">
         <div className="ohead">
@@ -49,9 +52,10 @@ export function OnlineItem({ p, t, inReview, lang, back }: { p: P; t: L; inRevie
           <span className="muted small">{p.author || "—"} · {p.price} · {p.stock} {t.stock}</span>
           <span className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             <span className={`tag ${p.online ? "ok" : ""}`}>{p.online ? t.on : t.off}</span>
-            {missing.map(m => <span key={m} className="tag hot">{m}</span>)}
-            {elsewhere.map(m => <span key={m} className="tag warn">{m}</span>)}
-            {elsewhere.length > 0 && <a className="small" href={`/admin/inventory/${p.id}?back=${encodeURIComponent(back)}`}>{sl ? "Uredi v Zalogi →" : "Fix in Stock →"}</a>}
+            {red.map(m => <span key={m} className="tag hot">{m}</span>)}
+            {orange.map(m => <span key={m} className="tag warn">{m}</span>)}
+            {grey.map(m => <span key={m} className="tag">{m}</span>)}
+            {p.lookup_at && fillable && <span className="tag">{t.searched} {p.lookup_at}: {t.notAnywhere}</span>}
             {note && <span className="tag">{note}</span>}
           </span>
         </div>
@@ -59,15 +63,17 @@ export function OnlineItem({ p, t, inReview, lang, back }: { p: P; t: L; inRevie
           <button type="button" className={`sbtn ${p.online ? "" : "dark"}`} onClick={() => run(p.online ? t.busyHide : t.busyShow, async () => { await onlineToggle(p.id); })}>{p.online ? t.hide : t.show}</button>
           <button type="button" className="sbtn" onClick={() => file.current?.click()}>{t.photo}</button>
           <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={e => photo(e.target.files?.[0])} />
-          {missing.length > 0 && <button type="button" className="sbtn dark" onClick={() => run(t.busyFill, async () => {
+          {fillable && <button type="button" className={`sbtn ${p.lookup_at ? "" : "dark"}`} onClick={() => run(t.busyFill, async () => {
             const r = await onlineFill(p.id);
             const names = (ks: string[]) => ks.map(k => t[`f_${k}`] || k).join(", ");
-            return [r.filled.length ? `✓ ${t.filled} ${names(r.filled)}` : "", r.missing.length ? `${t.notFound} ${names(r.missing)}` : ""].filter(Boolean).join(" · ") || t.nothing;
-          })}>{t.fill}</button>}
+            return [r.filled.length ? `✓ ${t.filled} ${names(r.filled)}` : "", r.missing.length ? `${t.notFound} ${names(r.missing)} (${t.notAnywhere})` : ""].filter(Boolean).join(" · ") || t.nothing;
+          })}>{p.lookup_at ? t.fillAgain : t.fill}</button>}
           {!p.image_url && p.cover_search === "none" && <span className="muted small coverf">{t.noneOnline}</span>}
-          {inReview
-            ? <button type="button" className="sbtn approve" onClick={() => run(t.busyApprove, async () => { setLeaving(true); await onlineApprove(p.id, true); })}>{t.approve}</button>
-            : p.reviewed ? null : <button type="button" className="sbtn approve" onClick={() => run(t.busyApprove, async () => { await onlineApprove(p.id, true); return t.okApprove; })}>{t.approve}</button>}
+          {(p.price_tbc || p.price_zero) && <span className="pricebox" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+            <input ref={price} className="ainput" style={{ width: 90 }} inputMode="decimal" defaultValue={p.price_zero ? "" : p.price_raw} aria-label={t.confirm} />
+            <button type="button" className="sbtn" onClick={() => run(t.busySave, async () => (await onlinePrice(p.id, price.current?.value || "")) ? t.okPrice : t.badPrice)}>{t.confirm}</button>
+          </span>}
+          {!p.reviewed && <button type="button" className="sbtn approve" onClick={() => run(t.busyApprove, async () => { if (list === "new") setLeaving(true); await onlineApprove(p.id, true, true); return t.okApprove; })}>{p.price_zero ? t.approve : t.approvePub}</button>}
         </fieldset>
         <details open={!p.pages || undefined}>
           <summary className="small">{t.edit}</summary>
