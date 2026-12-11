@@ -790,3 +790,115 @@ export const INFO_F = [
   "isbn": "9789616340113"
  }
 ];
+export const INFO_G = [
+ {
+  "m": [
+   "peter-kuper-kafka-preobrazba"
+  ],
+  "pub": "LUD Literatura",
+  "eurIfTbc": 15,
+  "sl": "Stripovska priredba Kafkove novele Preobrazba (1915), ene njegovih največjih mojstrovin, z Gregorjem Samso, enim najbolj znanih literarnih likov. Franz Kafka, rojen leta 1883 v Pragi, je pisal v nemščini; za življenja skoraj neznan, je postal eden najvplivnejših pisateljev 20. stoletja. Peter Kuper je striper in ilustrator, ki objavlja tudi v The New Yorkerju. Prevod Primož Čučnik. Zbirka Littera Picta (LUD Literatura, 2021).",
+  "en": "Slovenian edition of Peter Kuper's comics adaptation of Kafka's The Metamorphosis (1915), one of his greatest works, with Gregor Samsa among the best-known characters in literature. Kafka, born in Prague in 1883 and writing in German, was little known in his lifetime and became one of the most influential writers of the 20th century. Kuper is a cartoonist and illustrator whose work appears in The New Yorker among others. Translated by Primož Čučnik. Littera Picta series (LUD Literatura, 2021)."
+ },
+ {
+  "m": [
+   "jose-munoz-bar-joe"
+  ],
+  "isbn": "9789616553940",
+  "pages": 124,
+  "pub": "Forum Ljubljana (Stripburger)",
+  "sl": "Skupina likov, ki jim sreča ni naklonjena, v temačnem newyorškem baru. Arhitekt Pepe pomiva posodo, ker ne dobi delovnega dovoljenja; nekdanji boksar zapija dneve, medtem ko v njem raste jeza; najeti morilec se spoprijatelji s svojo tarčo in z njo kramlja o znamkah; Mike razmišlja o očetu in tolažbo išče v hrani, Ella pa skozi fotoaparat opazuje življenja drugih. Temačno, a poetično delo o krhki in kruti plati družbe, kjer so še vedno najpomembnejši ljudje. Prevod Mateja Seliškar Kenda. Zbirka Ambasada Strip. Mehka vezava, 31 × 24 cm, 124 strani (Forum Ljubljana, 2018).",
+  "en": "Slovenian edition of Muñoz and Sampayo's Joe's Bar. Down-on-their-luck characters in a dark New York bar: Pepe, an architect washing dishes because he can't get a work permit; a former boxer drinking his days away as his anger builds; a hitman who befriends his target and talks stamps with him; Mike, thinking about his father and finding comfort in food; and Ella, watching other people's lives through a camera. A dark but poetic book about the fragile, harsh side of society. Ambasada Strip series. Paperback, 31 × 24 cm, 124 pages (Forum Ljubljana, 2018)."
+ },
+ {
+  "m": [
+   "olivier-schrauwen-fant-moj"
+  ],
+  "isbn": "9789616553988",
+  "pages": 79,
+  "pub": "Forum Ljubljana (Stripburger)",
+  "fmt": "Hardcover",
+  "sl": "Nadrealističen, absurden strip s črnim humorjem. Starejši premožni belec posvoji dečka, čigar mati je umrla ob porodu, in ga uvede v prefinjeno življenje višjega sloja; lutkasti otrok postane orodje moževe samozadovoljnosti. Kratke zgodbe spominjajo na zgodnje časopisne stripe ali epizode sitcoma, risba posnema ameriške stripe z začetka 20. stoletja, pod uglajeno površino pa se skriva ostra kritika patriarhata in kolonializma. Prevod Bojan Albahari. Zbirka Ambasada Strip. Trda vezava, 25,5 × 21,5 cm, 79 strani (Forum Ljubljana, 2019).",
+  "en": "Slovenian edition of Olivier Schrauwen's My Boy (2006). A surreal, absurd comic with dark humour: an older, well-off white man adopts a boy whose mother died in childbirth and introduces him to refined upper-class life, the doll-like child becoming a vehicle for the man's self-satisfaction. Short episodes in the manner of early newspaper strips, drawn in the style of early 20th-century American comics, with sharp criticism of patriarchy and colonialism beneath the polish. Ambasada Strip series. Hardcover, 25.5 × 21.5 cm, 79 pages (Forum Ljubljana, 2019)."
+ },
+ {
+  "m": [
+   "gasper-rus-stirje-godci-ta-ljudske-v-stripu"
+  ],
+  "pages": 36,
+  "eurIfTbc": 7,
+  "sl": "Gašper Rus v strip prelije znano ljudsko pravljico o tem, da moramo biti hvaležni tudi za najmanjše darilo, kot je orehova vejica, ki je morda vredna več, kot se zdi. Ta ljudske v stripu: slovenske ljudske pravljice v stripu, vsaka knjižica v svojem slogu, z velikimi tiskanimi črkami za otroke, ki se šele učijo brati. Trda vezava, 15 × 15 cm, 36 barvnih strani. Zbirka Minimundus #21 (Stripburger, 2020); serija je dobila zlato hruško 2021.",
+  "en": "Gašper Rus retells a well-known folk tale about being grateful for even the smallest gift, like a walnut twig that may be worth more than it seems. Ta ljudske v stripu: Slovenian folk tales as comics, each booklet in its own style, with large capital letters for children just learning to read. In Slovenian. Hardcover, 15 × 15 cm, 36 colour pages. Minimundus #21 (Stripburger, 2020); the series won the Golden Pear award in 2021."
+ },
+ {
+  "m": [
+   "jure-engelsberger-smrt-in-cevljar-ta-ljudske-v-stripu"
+  ],
+  "eurIfTbc": 9,
+  "sl": "Gorenjska ljudska pravljica kot živahna in smešna pustolovščina: bister čevljar pretenta Smrt in naredi zmedo v peklu in nebesih. Ta ljudske v stripu: slovenske ljudske pravljice v stripu, vsaka knjižica v svojem slogu, z velikimi tiskanimi črkami za otroke, ki se šele učijo brati. Trda vezava, 15 × 15 cm, 36 barvnih strani. Zbirka Minimundus #24 (Stripburger, 2023).",
+  "en": "A folk tale from Gorenjska turned into a lively, funny adventure: a clever cobbler outwits Death and stirs up trouble in both hell and heaven. Ta ljudske v stripu: Slovenian folk tales as comics, each booklet in its own style, with large capital letters for children just learning to read. In Slovenian. Hardcover, 15 × 15 cm, 36 colour pages. Minimundus #24 (Stripburger, 2023)."
+ },
+ {
+  "m": [
+   "marjan-mancek-o-srajci-srecnega-cloveka-ta-ljudske-v-stripu"
+  ],
+  "eurIfTbc": 9,
+  "sl": "Umirajoči kralj pošlje sle po svetu, da bi našli popolnoma srečnega človeka: dvorni zdravnik pravi, da bi njegova srajca pozdravila kraljevih devetindevetdeset bolezni. A ali tak človek sploh obstaja? Priredba in risba Marjan Manček, barve David Krančan. Ta ljudske v stripu: slovenske ljudske pravljice v stripu, vsaka knjižica v svojem slogu, z velikimi tiskanimi črkami za otroke, ki se šele učijo brati. Trda vezava, 15 × 15 cm, 32 barvnih strani. Zbirka Minimundus #25 (Stripburger, 2023).",
+  "en": "A dying king sends messengers around the world to find a perfectly happy man, because the court doctor says his shirt could cure the king's ninety-nine ailments. But does such a man exist? Adapted and drawn by Marjan Manček, coloured by David Krančan. Ta ljudske v stripu: Slovenian folk tales as comics, each booklet in its own style, with large capital letters for children just learning to read. In Slovenian. Hardcover, 15 × 15 cm, 32 colour pages. Minimundus #25 (Stripburger, 2023)."
+ },
+ {
+  "m": [
+   "anka-kocevar-zaspani-anzili"
+  ],
+  "eurIfTbc": 9,
+  "sl": "Po slovenski ljudski pravljici: Ánzili je zaspanec, ki bi raje dremal, spal in smrčal, kot vstal iz postelje, a na koncu le vstane za nekaj drugega kot spanje. Ta ljudske v stripu: slovenske ljudske pravljice v stripu, vsaka knjižica v svojem slogu, z velikimi tiskanimi črkami za otroke, ki se šele učijo brati. Trda vezava, 15 × 15 cm, 24 barvnih strani. Zbirka Minimundus #23 (Stripburger, 2023).",
+  "en": "Based on a Slovenian folk tale: Ánzili is a sleepyhead who would rather doze, sleep and snore than get out of bed, until at last he gets up for something other than sleep. Ta ljudske v stripu: Slovenian folk tales as comics, each booklet in its own style, with large capital letters for children just learning to read. In Slovenian. Hardcover, 15 × 15 cm, 24 colour pages. Minimundus #23 (Stripburger, 2023)."
+ },
+ {
+  "m": [
+   "matej-lavrencic-prevzetna-opica-ta-ljudske-v-stripu"
+  ],
+  "pages": 36,
+  "sl": "Gospodična Opica je nečimrna junakinja, ki ji ogledalo pokaže le del njene lepote, tistega, ki ga ujame profilna slika na družbenih omrežjih. Njena zaverovanost vase jo na koncu stane življenja, zgodba pa se konča z naukom proti samovšečnosti. Ta ljudske v stripu: slovenske ljudske pravljice v stripu, vsaka knjižica v svojem slogu, z velikimi tiskanimi črkami za otroke, ki se šele učijo brati. Trda vezava, 15 × 15 cm, 36 barvnih strani. Zbirka Minimundus #16 (Stripburger).",
+  "en": "Miss Monkey is a vain heroine whose mirror shows only part of her beauty, the part her social-media profile picture captures. Her self-obsession finally costs her her life, and the tale ends with a moral against vanity. Ta ljudske v stripu: Slovenian folk tales as comics, each booklet in its own style, with large capital letters for children just learning to read. In Slovenian. Hardcover, 15 × 15 cm, 36 colour pages. Minimundus #16 (Stripburger)."
+ },
+ {
+  "m": [
+   "miha-ha-vsem-ljudem-nikoli-ne-ustrezes-ta-ljudske-v-stripu"
+  ],
+  "sl": "Oče in sin peljeta osla v bližnjo vas, da bi ga prodala. Mimoidoči ju kritizirajo, zato poskusita jahati osla na vse mogoče načine in na koncu spet hodita peš. Klasična slovenska ljudska pravljica z naukom, da vsem ljudem nikoli ne ustrežeš; slike povedo večino, prizori kmetije in podeželja pa so tudi poučni. Ta ljudske v stripu: slovenske ljudske pravljice v stripu, vsaka knjižica v svojem slogu, z velikimi tiskanimi črkami za otroke, ki se šele učijo brati. Trda vezava, 15 × 15 cm, 24 barvnih strani. Zbirka Minimundus #17 (Stripburger).",
+  "en": "A father and son take their donkey to a nearby village to sell it. Passers-by criticise them, so they try riding the donkey every possible way and end up walking again. A classic Slovenian folk tale with the moral that you can't please everyone; the pictures carry most of the story. Ta ljudske v stripu: Slovenian folk tales as comics, each booklet in its own style, with large capital letters for children just learning to read. In Slovenian. Hardcover, 15 × 15 cm, 24 colour pages. Minimundus #17 (Stripburger)."
+ },
+ {
+  "m": [
+   "jakob-klemencic-trojno-gorje"
+  ],
+  "pub": "Forum Ljubljana (Stripburger)",
+  "author": "Jakob Klemenčič (po zgodbi Januša Golca)",
+  "sl": "Zgodovinski strip Jakoba Klemenčiča po zgodbi Januša Golca o burnem 16. stoletju na Kozjanskem: hrvaško-slovenski kmečki upori, turški vpadi in kuga. Med junaki je tudi Pištelakova Ema, slovenska Ivana Orleanska (Stripburger, 2022).",
+  "en": "Jakob Klemenčič's historical comic, based on a story by Januš Golec, about the turbulent 16th century in the Kozjansko region of Slovenia: Croatian-Slovene peasant revolts, Turkish raids and plague, with Pištelak's Ema, a Slovene Joan of Arc. In Slovenian (Stripburger, 2022)."
+ },
+ {
+  "m": [
+   "eoin-colfer-ilegalec"
+  ],
+  "isbn": "9789617034196",
+  "pages": 122,
+  "pub": "Morfem",
+  "fmt": "Hardcover",
+  "sl": "Grafični roman: Ebo, deček iz Gane, se poda na dolgo pot čez Saharo, po nevarnih ulicah Tripolija in nazadnje na nevarno morje. Na vsaki stopnji poti ga žene upanje na boljše življenje. Avtorja zgodbo pripovedujeta s humorjem in sočutjem, realistična risba v bogatih barvah pa jo naredi skoraj dokumentarno. Risba Giovanni Rigano, prevod Neža Vilhelm. Trda vezava, 22 × 16 cm, 122 strani (Morfem, 2018).",
+  "en": "Slovenian edition of Illegal. A graphic novel following Ebo, a boy from Ghana, on a long journey across the Sahara, through the dangerous streets of Tripoli and finally onto the perilous sea, carried at every stage by hope for a better life. Told with humour and compassion, in realistic art and rich colour. By Eoin Colfer and Andrew Donkin, art by Giovanni Rigano. Hardcover, 22 × 16 cm, 122 pages (Morfem, 2018)."
+ },
+ {
+  "m": [
+   "nick-hayes-pesem-sodobnega-mornarja"
+  ],
+  "isbn": "9789617083057",
+  "pages": 336,
+  "pub": "VBZ",
+  "fmt": "Hardcover",
+  "eurIfTbc": 27.9,
+  "sl": "Stripovska priredba Coleridgeeve klasične romantične pesnitve o starem mornarju, posodobljena za čas okoljske krize. Stari mornar pripoveduje svojo nenavadno zgodbo svatu; Hayes jo uokviri z ločitvijo, prispodobo razkola med človekom in naravo. Mornar, ki gre na morje po hiter zaslužek, ustreli albatrosa in nad posadko pade prekletstvo. Hayesov prvenec (2011) v kompleksnih, ikoničnih podobah, podobnih starim lesorezom, svari pred izkoriščanjem narave. Prevod Jedrt Lapuh Maležič. Trda vezava, 15 × 24 cm, 336 strani (VBZ, 2021).",
+  "en": "Slovenian edition of The Rime of the Modern Mariner. Nick Hayes's comics adaptation of Coleridge's Romantic classic, updated for the age of environmental crisis: an old sailor tells his strange tale to a wedding guest, framed by a divorce that stands for the rift between humans and nature. A sailor out to sea for quick money shoots an albatross, and a curse falls on the crew. Hayes's 2011 debut, in intricate, iconic images like old woodcuts. Hardcover, 15 × 24 cm, 336 pages (VBZ, 2021)."
+ }
+];
