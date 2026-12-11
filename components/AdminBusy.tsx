@@ -18,6 +18,7 @@ export function AdminBusy() {
 
     const clear = () => {
       html.classList.remove("adm-loading");
+      busyForm = null;
       busyBtn?.removeAttribute("data-busy");
       busyBtn = null;
       clearTimeout(timer);
@@ -30,9 +31,17 @@ export function AdminBusy() {
       timer = setTimeout(clear, 20000); // never spin for ever
     };
 
+    let busyForm: HTMLFormElement | null = null;
     const onSubmit = (e: Event) => {
       const ev = e as SubmitEvent;
       const form = ev.target as HTMLFormElement;
+      const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+      // Buttons that delete or undo something ask first (data-confirm="…").
+      const ask = (ev.submitter as HTMLElement | null)?.dataset.confirm ?? form.dataset.confirm;
+      if (ask && !window.confirm(ask)) return stop();
+      // A second click while the first is still working is ignored (no double stock, no double sale).
+      if (busyForm === form && html.classList.contains("adm-loading")) return stop();
+      busyForm = form;
       start((ev.submitter as HTMLElement) ?? form.querySelector("button:not([type=button])"));
     };
     const onClick = (e: MouseEvent) => {

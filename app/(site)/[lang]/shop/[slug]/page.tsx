@@ -11,7 +11,8 @@ import { Cover } from "@/components/Cover";
 import { ProductCard } from "@/components/ProductCard";
 import { AddToCart } from "@/components/cart";
 import { RequestForm } from "@/components/forms";
-import { SITE_URL } from "@/lib/site";
+import { ONLINE_PAYMENTS, SITE_URL } from "@/lib/site";
+import { parcelGrams, postage, productGrams } from "@/lib/shipping";
 import { pageMeta } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   const { lang, state, hours, announcement } = await pageBase(params);
   const t = dict(lang);
   const p = await getProduct(slug);
-  if (!p || !p.online || (p.kind !== "merch" && !p.pages)) notFound();
+  if (!p || !p.online || !p.price_cents || (p.kind !== "merch" && !p.pages)) notFound();
   const text = lang === "en" ? p.description_en : p.description_sl;
   const all = await getProducts({ onlineOnly: true });
   const authorSlug = [...authorPages(all)].find(([, a]) => a.items.some(x => x.id === p.id))?.[0];
@@ -66,6 +67,17 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
                 <span className="price">{euro(p.price_cents, lang)}</span>
                 {p.stock > 0 && <AddToCart label={t.add} added={t.added} product={{ id: p.id, slug: p.slug, title: p.title, author: p.author, price_cents: p.price_cents, image_url: p.image_url, max: p.stock }} />}
               </div>
+              {p.stock > 0 && (() => {
+                const si = postage("SI", parcelGrams([{ grams: productGrams(p), qty: 1 }]));
+                const en = lang === "en";
+                return (
+                  <ul className="buynote small">
+                    <li>{en ? "Free pickup in the shop, Poljanska 11, Ljubljana" : "Brezplačen prevzem v štacuni, Poljanska 11, Ljubljana"}</li>
+                    {si !== null && <li>{en ? `By post within Slovenia: ${euro(si, lang)}` : `Po pošti v Sloveniji: ${euro(si, lang)}`} · <Link href={`/${lang}/shipping`}>{en ? "abroad and returns" : "tujina in vračila"}</Link></li>}
+                    {ONLINE_PAYMENTS && <li>{en ? "Secure card payment with Stripe" : "Varno plačilo s kartico prek Stripe"}</li>}
+                  </ul>
+                );
+              })()}
               {p.stock <= 0 && (
                 <div style={{ marginBottom: 24 }}>
                   <p>{t.orderIt}</p>

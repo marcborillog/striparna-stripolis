@@ -72,7 +72,7 @@ export function Footer({ lang, hours }: { lang: Lang; hours: Hours[] }) {
             <p>041 971 641</p>
             <p><a href="mailto:info@striparnastripolis.com">info@striparnastripolis.com</a></p>
             <p><a href={`/${lang}/shipping`}>{lang === "en" ? "Shipping and returns" : "Dostava in vračila"}</a></p>
-            <p><a href="https://www.instagram.com/stripolisstacuna">Instagram</a> · <a href="https://www.facebook.com/striparna/">Facebook</a></p>
+            <p><a href="https://www.instagram.com/striparnastripolis">Instagram</a> · <a href="https://www.facebook.com/striparnastripolis">Facebook</a></p>
           </div>
           <div>
             <h3>{t.newsletterTitle}</h3>

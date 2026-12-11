@@ -89,13 +89,18 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
     const copies = b.lines.reduce((a, l) => a + l.qty, 0), retail = b.lines.reduce((a, l) => a + l.qty * l.sp_cents, 0);
     return <p className="small" style={{ margin: "4px 0 10px" }}>{copies} {t.copies} · {t.cost} <b>{e(b.total_cents)}</b> ({t.transport} {e(b.transport_cents)}) · {t.retail} {e(retail)} · {t.margin} <b>{e(retail - b.total_cents)}</b></p>;
   };
-  const Pay = ({ b }: { b: Box }) => (
-    <form action={payBox} style={{ display: "inline" }}>
-      <input type="hidden" name="id" value={b.id} />
-      {b.paid ? <span className="tag">{t.paid} {b.paid}</span> : <span className="tag hot">{t.toPay}{b.due ? ` · ${t.due} ${b.due}` : ""}</span>}{" "}
-      <button className="sbtn">{b.paid ? t.undoPaid : t.markPaid}</button>
-    </form>
-  );
+  // Inside the "It's here" form a nested <form> is ignored by the browser (its button would add the box to stock),
+  // so there the button posts the same form to payBox instead.
+  const Pay = ({ b, inForm }: { b: Box; inForm?: boolean }) => {
+    const tag = b.paid ? <span className="tag">{t.paid} {b.paid}</span> : <span className="tag hot">{t.toPay}{b.due ? ` · ${t.due} ${b.due}` : ""}</span>;
+    const ask = b.paid ? (lang === "sl" ? "Označim kot neplačano?" : "Mark as not paid?") : undefined;
+    return inForm
+      ? <span>{tag}{" "}<button className="sbtn" formAction={payBox} formNoValidate data-confirm={ask}>{b.paid ? t.undoPaid : t.markPaid}</button></span>
+      : <form action={payBox} style={{ display: "inline" }}>
+          <input type="hidden" name="id" value={b.id} />
+          {tag}{" "}<button className="sbtn" data-confirm={ask}>{b.paid ? t.undoPaid : t.markPaid}</button>
+        </form>;
+  };
   return (
     <AdminShell active="boxes">
       <h1>{t.title}</h1>
@@ -115,7 +120,7 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
       {coming.map(b => (
         <form action={arriveBox} className="box boxcard" key={b.id}>
           <input type="hidden" name="id" value={b.id} />
-          <div className="boxhead"><b>{b.supplier} #{b.doc_no}</b> <span className="muted small">{b.inv}</span> <Pay b={b} /></div>
+          <div className="boxhead"><b>{b.supplier} #{b.doc_no}</b> <span className="muted small">{b.inv}</span> <Pay b={b} inForm /></div>
           <Summary b={b} />
           {(() => { const w = warningsFor(b); return w.length > 0 && (
             <div className="warns"><b className="small">{t.warnT}</b><ul>{w.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
@@ -142,8 +147,8 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
           <p className="muted small">{t.hint}</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button className="btn">{t.here}</button>
-            <button className="sbtn" formAction={reviewBox}>{b.ai_note ? t.aiAgain : t.ai}</button>
-            <button className="sbtn" formAction={deleteBox}>{t.del}</button>
+            <button className="sbtn" formAction={reviewBox} formNoValidate>{b.ai_note ? t.aiAgain : t.ai}</button>
+            <button className="sbtn" formAction={deleteBox} formNoValidate data-confirm={lang === "sl" ? "Izbrišem to škatlo (račun)?" : "Delete this box (invoice)?"}>{t.del}</button>
           </div>
         </form>
       ))}
