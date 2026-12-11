@@ -15,6 +15,7 @@ import { SHOW_HOURS } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
 import { euro } from "@/lib/format";
 import { Intro } from "@/components/Intro";
+import { isAdult } from "@/lib/adult";
 
 export const dynamic = "force-dynamic";
 
@@ -47,8 +48,9 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
     .sort((a, b) => Number(sequel(a)) - Number(sequel(b)) || Number(b.featured) - Number(a.featured)).slice(0, 14);
   const made = products.filter(p => /Graščina/.test(p.title) && p.badge !== "set").slice(0, 3);
   const kids = products.filter(p => p.kind === "kids");
-  // Covers for the opening screen: comics on the shelf, standalones and first volumes only (Marc's rule), 9 at random
-  const introCovers = withCover.filter(p => p.kind !== "merch" && !sequel(p)).map(p => p.image_url)
+  // Covers for the opening screen: comics on the shelf with a cover, standalones and first volumes only,
+  // nothing erotic (Marc's rules), 9 at random
+  const introCovers = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !sequel(p) && !isAdult(p)).map(p => p.image_url)
     .sort(() => Math.random() - 0.5).slice(0, 9);
 
   return (
