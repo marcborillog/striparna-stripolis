@@ -10,7 +10,7 @@ import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 import { RECOUNT } from "../db/recount-2026-12-11.mjs";
 import { PRICES_2026_12_11, PRICE_FIXES_2026_12_11, PRICE_FIXES_2026_12_11B } from "../db/prices-2026-12-11.mjs";
-import { INFO_A, INFO_B, INFO_C } from "../db/info-2026-12-11.mjs";
+import { INFO_A, INFO_B, INFO_C, INFO_D } from "../db/info-2026-12-11.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
 for (const f of [".env", ".env.local"]) {
@@ -601,6 +601,12 @@ if (n > 0) {
   await once("migration:info-2026-12-11a", () => applyInfo(INFO_A));
   await once("migration:info-2026-12-11b", () => applyInfo(INFO_B));
   await once("migration:info-2026-12-11c", () => applyInfo(INFO_C));
+  await once("migration:info-2026-12-11d", () => applyInfo(INFO_D));
+  // Marc 2026-12-11: a rare, out-of-print book costs what it cost when new, not a share of today's collector price.
+  // Machine Sabbath: list price 17.99 USD when new (2013) -> 18 EUR by our rule; Pinceel's 35 % off -> 11.70 EUR.
+  await once("migration:rare-cost-2026-12-11", async () => {
+    await sql`update products set cost_cents = 1170 where slug = 'ashley-wood-the-paintings-of-machine-sabbath' and cost_cents is null`;
+  });
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();

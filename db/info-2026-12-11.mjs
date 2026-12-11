@@ -377,3 +377,89 @@ export const INFO_C = [
   "sl": "Grafični spomin Raine Telgemeier. V šestem razredu Raina pade in si hudo poškoduje sprednja zoba. Sledijo leta zobnega aparata, operacij, obraznega loka in snemne proteze z umetnimi zobmi, pa še močan potres, zmedeni občutki do fantov in prijateljice, ki niso tako prijazne, kot se zdi. Graphix (Scholastic)."
  }
 ];
+export const INFO_D = [
+ {
+  "m": [
+   "matt-danner-sock-monkey-into-the-deep-woods"
+  ],
+  "en": "Uncle Gabby, a precocious sock monkey, his friend Mr. Crow and the tiny doll Inches set out to rescue their human, Ann-Louise, from a monster called the Amarok. Their quest takes them through the Haunted Woods and across sea, land and air, past a forest pixie shaman, a giant sea monster and flying harpies. An all-ages fantasy adventure in the spirit of The Wizard of Oz and Alice in Wonderland, by Matt Danner and Tony Millionaire. Fantagraphics hardcover, 80 pages.",
+  "sl": "Uncle Gabby, prebrisana opica iz nogavice, njegov prijatelj Mr. Crow in drobna punčka Inches se odpravijo rešit svojo človeško prijateljico Ann-Louise pred pošastjo Amarok. Pot jih vodi skozi Začarani gozd ter čez morje, kopno in zrak, mimo gozdnega vilinskega šamana, orjaške morske pošasti in letečih harpij. Fantazijska pustolovščina za vse starosti v duhu Čarovnika iz Oza in Alice v čudežni deželi; avtorja Matt Danner in Tony Millionaire. Trda vezava (Fantagraphics), 80 strani."
+ },
+ {
+  "m": [
+   "walter-scott-wendy-master-of-art"
+  ],
+  "en": "The third book in Walter Scott's satirical Wendy series. Wendy, an aspiring artist, starts an MFA at a fictional small-town university in Ontario, and once she has the quiet to focus, her anxieties about art, school and her own talent come to the surface. She also starts teaching a struggling undergraduate. Art-world pretension, open relationships, activism, precarious creative work, gender identity and sex work, as Wendy grows into a more self-aware adult. Drawn & Quarterly, 276 pages.",
+  "sl": "Tretja knjiga satirične serije Wendy Walterja Scotta. Wendy, umetnica v nastajanju, začne magistrski študij likovne umetnosti na izmišljeni univerzi v majhnem mestu v Ontariu; ko ima končno mir za delo, na plan privrejo njeni strahovi glede umetnosti, šole in lastnega talenta. Začne tudi poučevati študentko, ki se lovi. Pretencioznost umetniškega sveta, odprte zveze, aktivizem, negotovo ustvarjalno delo, spolna identiteta in spolno delo, medtem ko Wendy odrašča v bolj samozavedno osebo. Drawn & Quarterly, 276 strani."
+ },
+ {
+  "m": [
+   "bastien-vives-the-butchery"
+  ],
+  "en": "A poetic graphic novel about a romance that falls apart. A young couple starts out happy, until the breakup forces each of them through its emotional aftermath. Through small everyday moments (dancing, quiet walks, awkward phone calls, tearful talks in bed) Bastien Vivès looks at why we keep chasing love despite the risk. Drawn in coloured pencil with plenty of white space. Full-colour Fantagraphics hardcover, 92 pages.",
+  "sl": "Poetičen grafični roman o ljubezni, ki razpade. Mlad par je sprva srečen, nato pa razhod oba potisne skozi čustvene posledice. Bastien Vivès skozi drobne vsakdanje trenutke (ples, tihe sprehode, nerodne telefonske klice, solzne pogovore v postelji) razmišlja, zakaj kljub tveganju vedno znova lovimo ljubezen. Risano z barvnimi svinčniki in z veliko belega prostora. Barvna trda vezava (Fantagraphics), 92 strani."
+ },
+ {
+  "m": [
+   "tatsuki-fujimoto-chainsaw-man-vol-1"
+  ],
+  "en": "Denji is a poor young man who hunts devils with his pet devil, Pochita, to pay off a crushing debt. When someone he trusted betrays him, he gains a devil's power and becomes Chainsaw Man. Volume 1 of Tatsuki Fujimoto's manga, in English from VIZ Media. 192 pages.",
+  "sl": "Denji je reven mladenič, ki s svojim hišnim hudičkom Pochito lovi hudiče, da bi odplačal ogromen dolg. Ko ga izda nekdo, ki mu je zaupal, dobi moč hudiča in postane Chainsaw Man. Prvi zvezek mange Tatsukija Fujimota v angleški izdaji VIZ Media. 192 strani."
+ },
+ {
+  "m": [
+   "juan-diaz-canales-blacksad-a-silent-hell"
+  ],
+  "en": "Detective John Blacksad returns in a case set in 1950s New Orleans, among jazz, Mardi Gras, drugs and voodoo. Hired to find a celebrated pianist who has gone missing, he uncovers his most dangerous mystery yet. Includes a making-of section with preliminary sketches and watercolour studies. By Juan Díaz Canales and Juanjo Guarnido. Full-colour Dark Horse hardcover, 112 pages.",
+  "sl": "Detektiv John Blacksad se vrača v primeru iz New Orleansa v petdesetih letih, med jazzom, pustom Mardi Gras, drogami in vuduji. Najamejo ga, da poišče pogrešanega slavnega pianista, in pri tem odkrije svojo najnevarnejšo skrivnost doslej. Vključuje razdelek o nastanku knjige s skicami in akvarelnimi študijami. Avtorja Juan Díaz Canales in Juanjo Guarnido. Barvna trda vezava (Dark Horse), 112 strani."
+ },
+ {
+  "m": [
+   "andrew-maclean-head-lopper-vol-4-head-lopper-the-quest-for-mulgrid-s-stair"
+  ],
+  "en": "Norgal and Agatha set off in search of an invisible staircase to the heavens, where Mulgrid the All-Knowing sits. With assassins everywhere, Norgal hopes Mulgrid can help him. On the way they fight gorgons, slip past giant spiders and deal with a kingdom on the edge of collapse, and the group has to work as a team to survive. Collects Head Lopper #13–16 by Andrew MacLean. Image Comics, 216 pages.",
+  "sl": "Norgal in Agatha se odpravita iskat nevidno stopnišče v nebesa, kjer prebiva vsevedni Mulgrid. Povsod prežijo morilci in Norgal upa, da mu bo Mulgrid pomagal. Na poti se spopadeta z gorgonami, se izmuzneta orjaškim pajkom in se znajdeta v kraljestvu na robu propada, zato mora skupina sodelovati, da preživi. Zbira številke Head Lopper #13–16 Andrewa MacLeana. Image Comics, 216 strani."
+ },
+ {
+  "m": [
+   "kieron-gillen-angela-asgard-s-assassin-vol-1-priceless"
+  ],
+  "en": "Angela, raised to hate Asgard, learns that she is Thor's sister and an Asgardian herself. Cast out of her home, she becomes the guardian of a demonic child while both Asgard and Heven hunt it down, with Loki in the mix. She crosses several realms, gets help from the Guardians of the Galaxy and decides to invade her own homeland, Heven. Collects Angela: Asgard's Assassin #1–6. Marvel.",
+  "sl": "Angela, vzgojena v sovraštvu do Asgarda, izve, da je Thorova sestra in tudi sama Asgardka. Izgnana od doma postane varuhinja demonskega otroka, ki ga lovita tako Asgard kot Heven, vmes pa je še Loki. Prečka več svetov, pomagajo ji Varuhi galaksije in odloči se napasti lastno domovino Heven. Zbira številke Angela: Asgard's Assassin #1–6. Marvel."
+ },
+ {
+  "m": [
+   "ryan-north-the-unbeatable-squirrel-girl-vol-1-squirrel-power"
+  ],
+  "en": "Squirrel Girl starts college, where she has to deal with a new roommate, getting to class on time and Kraven the Hunter. With her squirrel friend Tippy-Toe she faces Galactus, who is heading for Earth, with some help from Iron Man. Collects The Unbeatable Squirrel Girl #1–4 and Marvel Super-Heroes #8 (1990), Squirrel Girl's classic first appearance. Marvel, 118 pages.",
+  "sl": "Squirrel Girl začne študirati in se mora spopasti z novo sostanovalko, pravočasnim prihodom na predavanja in Kravenom Lovcem. S prijateljico veverico Tippy-Toe se postavi po robu Galactusu, ki se bliža Zemlji, pomaga pa ji tudi Iron Man. Zbira številke The Unbeatable Squirrel Girl #1–4 in Marvel Super-Heroes #8 (1990), klasični prvi nastop Squirrel Girl. Marvel, 118 strani."
+ },
+ {
+  "m": [
+   "kate-leth-patsy-walker-a-k-a-hellcat-vol-1-hooked-on-a-feline"
+  ],
+  "en": "Patsy Walker has left her past, her enemies and Hell behind her, but job hunting in New York is hard. Between paying the rent and dodging bullets, she also has to deal with the romance comics her mother made out of her past, and what they do to her work and dating life. Friendship, burgers, monsters and a ghost from the past with questionable motives. Collects Patsy Walker, A.K.A. Hellcat! #1–5. Marvel.",
+  "sl": "Patsy Walker je za sabo pustila preteklost, sovražnike in pekel, a iskanje službe v New Yorku je težko. Med plačevanjem najemnine in izmikanjem kroglam se mora spopasti še z ljubezenskimi stripi, ki jih je njena mati naredila iz njene preteklosti, in s tem, kako vplivajo na njeno delo in zmenke. Prijateljstvo, burgerji, pošasti in duh iz preteklosti z vprašljivimi nameni. Zbira številke Patsy Walker, A.K.A. Hellcat! #1–5. Marvel."
+ },
+ {
+  "m": [
+   "kieron-gillen-the-wicked-the-divine-vol-3-commercial-suicide"
+  ],
+  "en": "After Fandemonium, the gods-turned-pop-stars of The Wicked + The Divine try to carry on in its long dark shadow. A run of guest artists each puts one of the gods in the spotlight, and the series gets darker, weirder and faster. By Kieron Gillen and Jamie McKelvie with guest artists. Image Comics, 200 pages.",
+  "sl": "Po dogodkih Fandemonium skušajo bogovi, ki so postali pop zvezde, v seriji The Wicked + The Divine živeti naprej v njihovi dolgi temni senci. Vrsta gostujočih risarjev vsakič postavi v ospredje enega od bogov, serija pa postane temnejša, bolj čudna in hitrejša. Avtorja Kieron Gillen in Jamie McKelvie z gostujočimi risarji. Image Comics, 200 strani."
+ },
+ {
+  "m": [
+   "john-cuneo-john-cuneo-s-good-intentions"
+  ],
+  "en": "Another raucous collection from illustrator John Cuneo: suburban homes full of wild, erotic parties, ram-headed office workers, hand-puppet sex parties and an octopus inspired by Hokusai. Feverish pen work and watercolour, with bulbous heads, dapper cats and gargantuan muses. For adults. Full-colour Fantagraphics hardcover, 104 pages.",
+  "sl": "Nova razposajena zbirka ilustratorja Johna Cuneja: primestne hiše, polne divjih erotičnih zabav, pisarniški delavci z ovnovimi glavami, seksi zabave z lutkami na roki in hobotnica po Hokusaiju. Vročično risanje s peresom in akvarel, napihnjene glave, elegantne mačke in orjaške muze. Za odrasle. Barvna trda vezava (Fantagraphics), 104 strani."
+ },
+ {
+  "m": [
+   "tony-millionaire-the-collected-works-of-tony-millionaire-s-sock-monkey-volumes-3-4"
+  ],
+  "en": "Collects the last four issues of Tony Millionaire's Eisner-winning Sock Monkey comic. Uncle Gabby's arc runs from gentle salamander collector to a destructive force that burns planets in the final issue, with darker moments along the way. Book design by Lia Ribacchi. Black-and-white Dark Horse softcover, 88 pages.",
+  "sl": "Zbirka zadnjih štirih številk stripa Sock Monkey Tonyja Millionaira, nagrajenega z Eisnerjem. Pot Uncle Gabbyja vodi od nežnega zbiralca močeradov do uničevalne sile, ki v zadnji številki požiga planete, vmes pa so tudi temnejši trenutki. Oblikovanje knjige Lia Ribacchi. Črno-bela mehka vezava (Dark Horse), 88 strani."
+ }
+];

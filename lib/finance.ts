@@ -72,7 +72,9 @@ type SaleRow = { order_id: number; day: string; channel: string; payment: string
 export async function moneyIn(from: string | null, to: string | null) {
   return sql<SaleRow[]>`
     select o.id as order_id, to_char((o.created_at at time zone 'Europe/Ljubljana')::date, 'YYYY-MM-DD') as day, o.channel, o.payment, o.total_cents,
-           oi.qty, oi.price_cents, oi.product_id, oi.title, p.kind, p.cost_cents, s.discount_pct
+           oi.qty, oi.price_cents, oi.product_id, oi.title, p.kind, p.cost_cents,
+           -- Marc 2026-12-11: our own editions (Striparna / Stripolis) keep a 50 % margin.
+           case when p.house then 50 else s.discount_pct end as discount_pct
     from order_items oi join orders o on o.id = oi.order_id
     left join products p on p.id = oi.product_id left join suppliers s on s.id = p.supplier_id
     where (o.channel = 'shop' and o.status = 'done'
