@@ -106,3 +106,13 @@ export const PRICE_FIXES_2026_12_11B = [
  { slug: "eric-drooker-naked-city", eur: 30 },
  { slug: "olivier-schrauwen-arsene-schrauwen", eur: 30 },
 ];
+
+// Marc, 2026-12-11 20:51: Studio Risar's own prices are confirmed (no longer "to confirm").
+export const PRICE_FIXES_2026_12_11C = [
+ ...[1, 2, 3, 4, 5].map(n => ({ slug: ["", "paolo-eleuteri-serpieri-druuna-1-morbus-gravis-delta", "paolo-eleuteri-serpieri-druuna-2-kreatura-karnivora",
+   "paolo-eleuteri-serpieri-druuna-3-mandragora-afrodizija", "paolo-eleuteri-serpieri-druuna-4-pozabljen-planet-klon", "paolo-eleuteri-serpieri-druuna-5-anima-poreklo"][n], eur: 29.9 })),
+ { slug: "trillo-spaghetti-brothers-vol-1", eur: 24.99 },
+ { slug: "trillo-spaghetti-brothers-vol-2", eur: 24.99 },
+ { slug: "trillo-spaghetti-brothers-vol-3", eur: 24.99 },
+ { slug: "diaz-canales-blacksad-integral-1", eur: 39.9 },
+];
