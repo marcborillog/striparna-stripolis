@@ -21,9 +21,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
   const m = pageMeta(lang, "", undefined, lang === "en"
-    ? "Striparna Stripolis, Poljanska 11, Ljubljana: comics, graphic novels and manga in Slovenian and English, picked by our team."
-    : "Striparna Stripolis, Poljanska 11, Ljubljana: stripi, grafični romani in manga v slovenščini in angleščini, ki jih izbira naša ekipa.");
-  return { ...m, title: { absolute: lang === "en" ? "Striparna Stripolis · comic shop in Ljubljana" : "Striparna Stripolis · stripi in manga v Ljubljani" } };
+    ? "Striparna Stripolis, Poljanska 11, Ljubljana: comics and graphic novels in Slovenian and English, picked by our team."
+    : "Striparna Stripolis, Poljanska 11, Ljubljana: stripi in grafični romani v slovenščini in angleščini, ki jih izbira naša ekipa.");
+  return { ...m, title: { absolute: lang === "en" ? "Striparna Stripolis · comics and graphic novels in Ljubljana" : "Striparna Stripolis · stripi in grafični romani v Ljubljani" } };
 }
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {

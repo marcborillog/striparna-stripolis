@@ -51,11 +51,17 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
       <Header lang={lang} path={`/shop/${p.slug}`} state={state} announcement={announcement} active="shop" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": ["Book", "Product"], name: p.title, author: p.author.split(/\s*(?:,|&| in | and )\s*/).filter(Boolean).map(name => ({ "@type": "Person", name })), sku: p.slug, ...(p.isbn ? { isbn: p.isbn } : {}),
+        // Google's product listings want a GTIN: for a book that is its ISBN-13.
+        ...(/^97[89]\d{10}$/.test((p.isbn || "").replace(/-/g, "")) ? { gtin13: (p.isbn || "").replace(/-/g, "") } : {}),
         image: p.image_url ? (p.image_url.startsWith("http") ? p.image_url : `${SITE_URL}${p.image_url}`) : undefined, description: text.slice(0, 300) || p.title,
         inLanguage: p.lang === "sl" ? "sl" : p.lang === "en" ? "en" : undefined,
         offers: { "@type": "Offer", price: (p.price_cents / 100).toFixed(2), priceCurrency: "EUR", url: `${SITE_URL}/${lang}/shop/${p.slug}`,
           availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", itemCondition: "https://schema.org/NewCondition",
-          seller: { "@id": `${SITE_URL}/#shop` } },
+          seller: { "@id": `${SITE_URL}/#shop` },
+          // Postage inside Slovenia for this one book (our real Pošta rate by weight). No delivery times: we don't promise any.
+          ...(() => { const c = ONLINE_PAYMENTS ? postage("SI", parcelGrams([{ grams: productGrams(p), qty: 1 }])) : null;
+            return c === null ? {} : { shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: (c / 100).toFixed(2), currency: "EUR" },
+              shippingDestination: { "@type": "DefinedRegion", addressCountry: "SI" } } }; })() },
       }) }} />
       <main className="band">
         <div className="wrap">
