@@ -169,3 +169,111 @@ export const INFO_A = [
   "sl": "Razprodano pri založbi in v Evropi težko dobavljivo: zbirateljski kos. Machine Sabbath (IDW, 2013) je velika umetniška knjiga v trdi vezavi (približno 30 × 30 cm) s prve galerijske razstave Ashleyja Wooda v galeriji Jonathan Levine v New Yorku, z neobjavljenimi slikami, skicami in novim intervjujem. Ohranjeni izvodi danes dosegajo precej višjo ceno od prvotne, zato je cena temu primerna."
  }
 ];
+export const INFO_B = [
+ {
+  "m": [
+   "ashley-wood-the-paintings-of-machine-sabbath"
+  ],
+  "pages": 48,
+  "grams": 700
+ },
+ {
+  "m": [
+   "jarrett-williams-super-pro-k-o-vol-2"
+  ],
+  "pages": 152,
+  "en": "Chaos in the Cage, the second volume of Jarrett Williams' Super Pro K.O.! (Oni Press). As the back cover puts it: find out who has the guts to win it all.",
+  "sl": "Chaos in the Cage, drugi zvezek stripa Super Pro K.O.! Jarretta Williamsa (Oni Press). Kot pravi zadnja platnica: odkrij, kdo ima dovolj poguma, da zmaga vse."
+ },
+ {
+  "m": [
+   "tia-friedel-raticals-welcome-to-the-mischief"
+  ],
+  "pages": 76,
+  "en": "Full-colour comic strips full of humour, everyday chaos and supernatural touches, inspired by the real mischief of the author's four pet rats. Published by Green Rat in Slovenia.",
+  "sl": "Barvni stripi, polni humorja, vsakdanjega kaosa in nadnaravnih utrinkov, ki jih je navdihnila resnična porednost avtoričinih štirih domačih podgan. Izdala založba Green Rat."
+ },
+ {
+  "m": [
+   "haphazard-reruns"
+  ],
+  "pub": "Društvo ŠKUC",
+  "en": "Haphazard Reruns: ten short comics illustrated by Tamara Mihalič, one for each song of Niko Novak's album, published by Društvo ŠKUC. The price includes the printed edition with Tamara Mihalič's illustrations and access to Niko Novak's complete music album.",
+  "sl": "Haphazard Reruns: deset kratkih stripov z ilustracijami Tamare Mihalič, po enega za vsako pesem z albuma Nika Novaka, izdalo Društvo ŠKUC. Cena vključuje tiskano izdajo z ilustracijami Tamare Mihalič in dostop do celotnega glasbenega albuma Nika Novaka.",
+  "pages": 60,
+  "grams": 95,
+  "fmt": "pb",
+  "force": true
+ },
+ {
+  "m": [
+   "megan-kelso-who-will-make-the-pancakes-five-stories"
+  ],
+  "pages": 200,
+  "en": "Five comics stories by Megan Kelso about motherhood, family and love, touching on identity, racism, class and abuse. In the opening story, Watergate Sue, a mother's 1973 obsession with the Watergate hearings feeds her doubts about having more children, and decades later her daughter faces her own family. Fantagraphics hardcover.",
+  "sl": "Pet stripovskih zgodb Megan Kelso o materinstvu, družini in ljubezni, ki se dotikajo identitete, rasizma, razrednih razlik in zlorabe. V prvi zgodbi, Watergate Sue, materina obsedenost z afero Watergate leta 1973 hrani njene dvome o tem, ali bi imela še otroke, desetletja pozneje pa se z lastno družino spoprijema njena hči. Trda vezava (Fantagraphics)."
+ },
+ {
+  "m": [
+   "dash-shaw-blurry"
+  ],
+  "pages": 480,
+  "en": "Dash Shaw's big graphic novel about a group of people whose lives connect in small, mostly unseen ways through everyday decisions. Built as stories within stories, it follows how ordinary choices pull people together or push them apart. 480 pages, New York Review Comics.",
+  "sl": "Obsežen grafični roman Dasha Shawa o skupini ljudi, katerih življenja se prek vsakdanjih odločitev povezujejo na drobne, večinoma nevidne načine. Zgrajen kot zgodbe v zgodbah spremlja, kako nas navadne izbire zbližajo ali razdvojijo. 480 strani, New York Review Comics."
+ },
+ {
+  "m": [
+   "alex-graham-dog-biscuits"
+  ],
+  "pages": 416,
+  "en": "Seattle, July 2020. Gussy is trying to keep his dog biscuit shop open during the pandemic, his employee Rosie, isolated by the lockdown, betrays her own principles, and a love triangle grows amid protests, police violence and Covid. First serialised on Instagram in 2020 and told over just a few days. Fantagraphics hardcover.",
+  "sl": "Seattle, julij 2020. Gussy poskuša med pandemijo obdržati svojo trgovino s pasjimi piškoti, njegova uslužbenka Rosie, osamljena zaradi zaprtja, izda lastna načela, med protesti, policijskim nasiljem in covidom pa se splete ljubezenski trikotnik. Strip je leta 2020 sproti izhajal na Instagramu, dogaja pa se v samo nekaj dneh. Trda vezava (Fantagraphics)."
+ },
+ {
+  "m": [
+   "kevin-huizenga-gloriana"
+  ],
+  "en": "Kevin Huizenga follows his everyman Glenn Ganges through ordinary moments, a talk about dish soap, a visit to the library, and turns them into small existential reflections. Panels are taken apart and rebuilt to show how time and experience feel, mixing familiar Midwestern settings with scientific asides. Drawn & Quarterly.",
+  "sl": "Kevin Huizenga spremlja svojega povprečneža Glenna Gangesa skozi vsakdanje trenutke, pogovor o detergentu za posodo, obisk knjižnice, in jih spremeni v drobna eksistencialna razmišljanja. Okvirje razstavi in na novo sestavi, da pokaže, kako doživljamo čas, vsakdanje prizore pa prepleta z znanstvenimi razlagami. Drawn & Quarterly."
+ },
+ {
+  "m": [
+   "guy-delisle-the-handbook-to-lazy-parenting"
+  ],
+  "pages": 196,
+  "en": "Guy Delisle's last collection of bad-parenting stories: the absurd situations of raising small children, told with his dry, sarcastic humour. As his kids grow up, the joke turns more and more on Delisle himself. Drawn & Quarterly.",
+  "sl": "Zadnja zbirka zgodb Guya Delislea o slabem starševstvu: absurdni prizori iz vzgoje majhnih otrok, povedani z njegovim suhim, sarkastičnim humorjem. Ko otroka odraščata, se šala vse pogosteje obrne proti samemu Delisleu. Drawn & Quarterly."
+ },
+ {
+  "m": [
+   "jaime-hernandez-maggie-the-mechanic-love-and-rockets"
+  ],
+  "pages": 272,
+  "en": "The first volume of The Complete Love and Rockets Library: the earliest, most science-fiction-flavoured Locas stories by Jaime Hernandez (1981 onwards). Teenage mechanic Maggie, her best friend Hopey and their punk friends in Huerta, with Penny Century, Izzy, Rena Titañón and Rand Race. Fantagraphics.",
+  "sl": "Prvi zvezek zbirke The Complete Love and Rockets Library: najzgodnejše, najbolj znanstvenofantastične zgodbe Locas Jaimeja Hernandeza (od leta 1981). Najstniška mehaničarka Maggie, njena najboljša prijateljica Hopey in punkerski prijatelji v Huerti, s Penny Century, Izzy, Reno Titañón in Random Raceom. Fantagraphics."
+ },
+ {
+  "m": [
+   "seth-clyde-fans-book-one"
+  ],
+  "pages": 156,
+  "en": "Book One of Seth's Clyde Fans trilogy, about two brothers who run an electric fan company. After yet another failed sale, Simon comes back to the office discouraged and unsure what to do next, while his brother Abraham regards him as a failure. A quiet, beautifully drawn study of a difficult relationship between brothers. Drawn & Quarterly paperback.",
+  "sl": "Prva knjiga trilogije Clyde Fans Setha o dveh bratih, ki vodita podjetje za električne ventilatorje. Simon se po še eni neuspeli prodaji potrt vrne v pisarno in ne ve, kaj naprej, brat Abraham pa ga ima za poraženca. Tiha, čudovito narisana študija zapletenega odnosa med bratoma. Mehka vezava (Drawn & Quarterly)."
+ },
+ {
+  "m": [
+   "rich-tommaso-the-cavalier-mr-thompson"
+  ],
+  "pages": 144,
+  "en": "A historical crime graphic novel by Rich Tommaso set in 1920s Big Spring, Texas. Would-be detective Sam Hill and his family deal with oil barons, crooked lawmen and con men. Loosely inspired by Jim Thompson's crime novels, with a family story drawn from Tommaso's relationship with his own father. Fantagraphics.",
+  "sl": "Zgodovinski kriminalni grafični roman Richa Tommasa, postavljen v Big Spring v Teksasu v dvajsetih letih 20. stoletja. Detektiv začetnik Sam Hill in njegova družina se spopadajo z naftnimi baroni, podkupljivimi šerifi in prevaranti. Ohlapno navdihnjeno s kriminalkami Jima Thompsona, družinska zgodba pa izhaja iz Tommasovega odnosa z očetom. Fantagraphics."
+ },
+ {
+  "m": [
+   "nicolas-mahler-angelman-fallen-angel"
+  ],
+  "pages": 96,
+  "en": "Austrian cartoonist Nicolas Mahler's full-colour satire of superhero comics, their fans, corporate publishers and the movie craze. Angelman, a hero owned by the fictional Korporate Comics, has powers like empathy that are no use against villains such as Gender Bender, or against a bad film adaptation. With a checklist, gallery and the author's footnotes. Fantagraphics hardcover.",
+  "sl": "Barvna satira avstrijskega striparja Nicolasa Mahlerja o superjunaških stripih, njihovih oboževalcih, korporacijskih založnikih in filmski mrzlici. Angelman, junak izmišljene založbe Korporate Comics, ima moči, kot je empatija, ki ne pomagajo ne proti zlikovcem, kot je Gender Bender, ne proti slabi filmski priredbi. S seznamom, galerijo in avtorjevimi opombami. Trda vezava (Fantagraphics)."
+ }
+];

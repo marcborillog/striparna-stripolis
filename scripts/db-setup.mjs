@@ -10,7 +10,7 @@ import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 import { RECOUNT } from "../db/recount-2026-12-11.mjs";
 import { PRICES_2026_12_11, PRICE_FIXES_2026_12_11 } from "../db/prices-2026-12-11.mjs";
-import { INFO_A } from "../db/info-2026-12-11.mjs";
+import { INFO_A, INFO_B } from "../db/info-2026-12-11.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
 for (const f of [".env", ".env.local"]) {
@@ -418,6 +418,7 @@ async function applyInfo(list) {
     if (!p) { console.log(`Info: no product for ${e.m?.[0] || e.isbn}`); continue; }
     const price = e.eur != null ? Math.round(e.eur * 100) : null, tbcPrice = e.eurIfTbc != null ? Math.round(e.eurIfTbc * 100) : null;
     if (e.title) await sql`update products set title = ${e.title} where id = ${p.id}`;
+    if (e.force && e.en) await sql`update products set description_en = ${e.en}, description_sl = ${e.sl || ""} where id = ${p.id}`;   // our own earlier text
     await sql`update products set
         isbn = case when coalesce(isbn, '') = '' then ${e.isbn || ""} else isbn end,
         pages = coalesce(pages, ${e.pages ?? null}),
@@ -432,6 +433,7 @@ async function applyInfo(list) {
         updated_at = now()
       where id = ${p.id}`;
     await sql`update products set online = true where id = ${p.id} and not online and stock > 0 and price_cents > 0 and kind <> 'merch' and coalesce(pages, 0) > 0`;
+    if (e.grams) await sql`update products set weight_g = ${e.grams}, weight_src = 'estimate' where id = ${p.id}`;
     await sql`update products set weight_g = ${sql`round((pages * 0.17 * 0.26 * 50 + 30) * 1.15)`}, weight_src = 'estimate' where id = ${p.id} and weight_g is null and pages > 3`;
     n++;
   }
@@ -596,6 +598,7 @@ if (n > 0) {
   await once("migration:prices-2026-12-11", applyPrices20261211);
   await once("migration:price-fixes-2026-12-11a", () => applyPriceFixes(PRICE_FIXES_2026_12_11));
   await once("migration:info-2026-12-11a", () => applyInfo(INFO_A));
+  await once("migration:info-2026-12-11b", () => applyInfo(INFO_B));
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();
