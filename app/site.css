@@ -138,6 +138,7 @@ p { margin: 0 0 1em; }
 .sticker { position: absolute; z-index: 2; top: 8px; left: 8px; background: var(--orange); color: var(--ink); font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 5px 7px; }
 .sticker.signed, .sticker.set { background: var(--ink); color: var(--paper); }
 .sticker.award, .sticker.nominee { background: var(--card); }
+.sticker.rare { background: var(--ink); color: var(--orange); }
 
 /* ---------- product grid ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 40px clamp(18px, 2.4vw, 28px); }

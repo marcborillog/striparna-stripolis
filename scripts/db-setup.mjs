@@ -10,6 +10,7 @@ import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 import { RECOUNT } from "../db/recount-2026-12-11.mjs";
 import { PRICES_2026_12_11, PRICE_FIXES_2026_12_11 } from "../db/prices-2026-12-11.mjs";
+import { INFO_A } from "../db/info-2026-12-11.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
 for (const f of [".env", ".env.local"]) {
@@ -405,6 +406,38 @@ async function applyPriceFixes(list) {
   }
 }
 
+// Fills in researched information (db/info-2026-12-11.mjs). Empty fields only, except: eur sets the price (Marc's decision)
+// and ends "to confirm"; eurIfTbc only replaces a price that is still to confirm (or 0). A book that now has pages and a
+// price goes on the website (same rule as the admin).
+async function applyInfo(list) {
+  let n = 0;
+  for (const e of list) {
+    let p = null;
+    if (e.m?.length) [p] = await sql`select id from products where slug in ${sql(e.m)} order by stock desc, id limit 1`;
+    if (!p && e.isbn) [p] = await sql`select id from products where isbn = ${e.isbn} order by stock desc, id limit 1`;
+    if (!p) { console.log(`Info: no product for ${e.m?.[0] || e.isbn}`); continue; }
+    const price = e.eur != null ? Math.round(e.eur * 100) : null, tbcPrice = e.eurIfTbc != null ? Math.round(e.eurIfTbc * 100) : null;
+    if (e.title) await sql`update products set title = ${e.title} where id = ${p.id}`;
+    await sql`update products set
+        isbn = case when coalesce(isbn, '') = '' then ${e.isbn || ""} else isbn end,
+        pages = coalesce(pages, ${e.pages ?? null}),
+        publisher = case when coalesce(publisher, '') = '' then ${e.pub || ""} else publisher end,
+        author = case when coalesce(author, '') = '' then ${e.author || ""} else author end,
+        format = case when coalesce(format, '') = '' then ${e.fmt || ""} else format end,
+        description_en = case when coalesce(description_en, '') = '' then ${e.en || ""} else description_en end,
+        description_sl = case when coalesce(description_sl, '') = '' then ${e.sl || ""} else description_sl end,
+        badge = case when ${e.badge || ""} <> '' then ${e.badge || ""} else badge end,
+        price_tbc = case when ${price}::int is not null then false when ${tbcPrice}::int is not null and (price_tbc or price_cents = 0) then false else price_tbc end,
+        price_cents = case when ${price}::int is not null then ${price}::int when ${tbcPrice}::int is not null and (price_tbc or price_cents = 0) then ${tbcPrice}::int else price_cents end,
+        updated_at = now()
+      where id = ${p.id}`;
+    await sql`update products set online = true where id = ${p.id} and not online and stock > 0 and price_cents > 0 and kind <> 'merch' and coalesce(pages, 0) > 0`;
+    await sql`update products set weight_g = ${sql`round((pages * 0.17 * 0.26 * 50 + 30) * 1.15)`}, weight_src = 'estimate' where id = ${p.id} and weight_g is null and pages > 3`;
+    n++;
+  }
+  console.log(`Info: ${n} of ${list.length} products filled.`);
+}
+
 // Covers for comics that have an ISBN but no picture yet: the publisher's / Open Library's cover for that exact ISBN,
 // kept as our own copy. Each product is tried once (cover_search = 'none' when nothing is found). Never fails the build.
 async function coversByIsbn() {
@@ -562,6 +595,7 @@ if (n > 0) {
   await once("migration:recount-2026-12-11", applyRecount);
   await once("migration:prices-2026-12-11", applyPrices20261211);
   await once("migration:price-fixes-2026-12-11a", () => applyPriceFixes(PRICE_FIXES_2026_12_11));
+  await once("migration:info-2026-12-11a", () => applyInfo(INFO_A));
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();
