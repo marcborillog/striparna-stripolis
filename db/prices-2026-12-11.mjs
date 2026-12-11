@@ -93,3 +93,16 @@ export const PRICE_FIXES_2026_12_11 = [
   { slug: "guy-delisle-jerusalem", eur: 26 },
   { slug: "guy-delisle-factory-summers", eur: 25 },
 ];
+
+// Marc, 2026-12-11 20:19: older confirmed prices that were below the European price.
+export const PRICE_FIXES_2026_12_11B = [
+ { slug: "emil-ferris-my-favorite-thing-is-monsters", eur: 40 },
+ { slug: "lukas-verstraete-a-book-to-make-friends-with", eur: 50 },
+ { slug: "joe-casey-sex-vol-1-the-summer-of-hard", eur: 12 },
+ { slug: "jeff-smith-bone-the-complete-saga", eur: 45 },
+ { slug: "oesterheld-the-eternaut", eur: 60 },
+ { slug: "richard-adams-watership-down-the-graphic-novel", eur: 35 },
+ { slug: "guy-colwell-delights-a-story-of-hieronymus-bosch", eur: 31 },
+ { slug: "eric-drooker-naked-city", eur: 30 },
+ { slug: "olivier-schrauwen-arsene-schrauwen", eur: 30 },
+];
