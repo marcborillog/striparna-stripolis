@@ -463,3 +463,109 @@ export const INFO_D = [
   "sl": "Zbirka zadnjih štirih številk stripa Sock Monkey Tonyja Millionaira, nagrajenega z Eisnerjem. Pot Uncle Gabbyja vodi od nežnega zbiralca močeradov do uničevalne sile, ki v zadnji številki požiga planete, vmes pa so tudi temnejši trenutki. Oblikovanje knjige Lia Ribacchi. Črno-bela mehka vezava (Dark Horse), 88 strani."
  }
 ];
+export const INFO_E = [
+ {
+  "m": [
+   "do-dju-vsi-so-molcali-pa-sem-molcal-tudi-jaz"
+  ],
+  "isbn": "9789610509677",
+  "pages": 162,
+  "pub": "Založba ZRC",
+  "author": "Đorđe Balmazović, Aleksandar Djukičin",
+  "eurIfTbc": 17,
+  "sl": "Zgodba v risbah. Trije prijatelji, daleč od doma, se ozirajo na vojno v devetdesetih: eden se je odzval vpoklicu, drugi se je mobilizaciji izognil. Leta pozneje se soočijo z vojno in z lastnimi odločitvami. Danes je ta vojna jasnejša, kot se je zdela leta 1991, ko je bilo etnične spopade ob razpadu Jugoslavije težko razumeti. Mehka vezava, 16 × 23 cm, 162 strani (Založba ZRC, 2025).",
+  "en": "A story in drawings. Three friends far from home look back on the war of the 1990s: one answered the call-up, another dodged it. Years later they face the war and their own choices. The war seems clearer now than it did in 1991, when the ethnic conflicts of Yugoslavia's breakup were hard to make sense of. Slovenian edition, paperback, 16 × 23 cm, 162 pages (Založba ZRC, 2025)."
+ },
+ {
+  "m": [
+   "joe-sacco-posrednik-zgodba-iz-sarajeva"
+  ],
+  "isbn": "9789612543105",
+  "pages": 112,
+  "pub": "Založba ZRC",
+  "eurIfTbc": 18,
+  "sl": "Joe Sacco se vrne v Bosno, kjer je nastal njegov Varovano območje Goražde. Leta 2001 v Sarajevu spet poišče Nevena, nekdanjega vojaka, ki je tujim novinarjem za plačilo uredil skoraj vse. Sacco v Nevenovem življenju vidi odsev celotnega balkanskega spopada in sledi vojskovodjem in gangsterjem, ki so med vojno vladali državi, a bralcu nikoli ne pusti, da bi bil povsem prepričan, ali Neven govori resnico. Prevod Andrej Tomše – Ceco. Mehka vezava, 112 strani (Založba ZRC).",
+  "en": "Slovenian edition of The Fixer. Joe Sacco returns to Bosnia, the setting of Safe Area Goražde. In 2001 he looks up Neven in Sarajevo, a former soldier who, for a fee, could fix almost anything for visiting journalists. Sacco sees the whole Balkan conflict mirrored in Neven's life and traces the warlords and gangsters who ran the city during the war, without ever letting the reader settle whether Neven is telling the truth. Paperback, 112 pages (Založba ZRC)."
+ },
+ {
+  "m": [
+   "art-spiegelman-maus"
+  ],
+  "isbn": "9789612541958",
+  "pages": 296,
+  "pub": "Založba ZRC",
+  "eurIfTbc": 20,
+  "sl": "Maus: Zgodba o preživetju, obe knjigi v eni. Art Spiegelman zapisuje spomine svojega očeta Vladka, poljskega Juda, ki je preživel holokavst in Auschwitz, ter hkrati njun zapleten odnos v New Yorku. Judje so narisani kot miši, nacisti kot mačke. Prvi strip, ki je prejel Pulitzerjevo nagrado (1992). Prevod Oto Luthar. Mehka vezava, 17 × 24 cm, 296 strani (Založba ZRC).",
+  "en": "Slovenian edition of Maus, both books in one volume. Art Spiegelman records the memories of his father Vladek, a Polish Jew who survived the Holocaust and Auschwitz, alongside their difficult relationship in New York. Jews are drawn as mice, Nazis as cats. The first comic to win a Pulitzer Prize (1992). Translated by Oto Luthar. Paperback, 17 × 24 cm, 296 pages (Založba ZRC)."
+ },
+ {
+  "m": [
+   "jacques-tardi-krik-ljudstva-2"
+  ],
+  "isbn": "9789617087178",
+  "pages": 160,
+  "pub": "Forum Ljubljana, Založba ZRC",
+  "eurIfTbc": 23,
+  "sl": "Drugi del stripovske priredbe romana Jeana Vautrina o Pariški komuni (1871), ki jo je narisal Jacques Tardi. Prevod Suzana Koncut, spremni besedili Lea Kuhar in Tomaž Mastnak. Mehka vezava, 26,5 × 21 cm, 160 strani (Forum Ljubljana in Založba ZRC, 2022).",
+  "en": "Second part of Jacques Tardi's comics adaptation of Jean Vautrin's novel about the Paris Commune of 1871. Slovenian edition translated by Suzana Koncut, with afterwords by Lea Kuhar and Tomaž Mastnak. Paperback, 26.5 × 21 cm, 160 pages (Forum Ljubljana and Založba ZRC, 2022)."
+ },
+ {
+  "m": [
+   "ivan-smiljanic-crni-plamen-pozig-narodnega-doma-v-trstu"
+  ],
+  "isbn": "9789610502791",
+  "pages": 120,
+  "pub": "Založba ZRC",
+  "eurIfTbc": 19,
+  "sl": "Grafični roman Ivana in Zorana Smiljanića o požigu Narodnega doma v Trstu, ki so ga leta 1920 zažgali fašisti. Zgodba o fašizmu, Trstu in življenju takratnih ljudi. Trda vezava, 21 × 29,7 cm, 120 strani (Založba ZRC in Primorski dnevnik, drugi natis 2021).",
+  "en": "Graphic novel by Ivan and Zoran Smiljanić about the burning of the Narodni dom, the Slovenian cultural centre in Trieste, by Fascists in 1920. Fascism, Trieste and the lives of the people of the time. Slovenian edition, hardcover, 21 × 29.7 cm, 120 pages (Založba ZRC and Primorski dnevnik, second printing 2021)."
+ },
+ {
+  "m": [
+   "zoran-smiljanic-fritz-lang-ljutomer-berlin-hollywood"
+  ],
+  "isbn": "9789610508953",
+  "pages": 144,
+  "pub": "Založba ZRC",
+  "eurIfTbc": 25,
+  "sl": "Stripovska biografija režiserja Fritza Langa. Njegovo burno življenje se odvije skozi dramatične epizode, preobrate, ljubezenske afere in predvsem filme. Pripovedovalec je nezanesljiv in rad olepšuje, zato manj laskave plati njegove osebnosti komentirajo znanci, prijatelji, sodelavci, biografi, žene in ljubimke. Pomembno vlogo ima Ljutomer, kjer je mladi Lang preživel pol leta in dobil skrivnost, ki je zaznamovala njegovo pot; razkrije se na koncu zgodbe. Trda vezava, 21 × 29,7 cm, 144 strani (Založba ZRC, 2025).",
+  "en": "A graphic-novel biography of film director Fritz Lang: his turbulent life told through dramatic episodes, reversals, love affairs and above all his films. The narrator is unreliable and likes to embellish, so acquaintances, friends, colleagues, biographers, wives and lovers chip in on the less flattering sides of his character. The Slovenian town of Ljutomer plays a key part: the young Lang spent half a year there and came away with a secret that shaped his path, revealed at the end. In Slovenian. Hardcover, 21 × 29.7 cm, 144 pages (Založba ZRC, 2025)."
+ },
+ {
+  "m": [
+   "jason-lutes-berlin"
+  ],
+  "isbn": "9789610502135",
+  "pages": 618,
+  "pub": "Založba ZRC",
+  "sl": "Celotna trilogija Jasona Lutesa v eni knjigi. Berlin v zadnjih letih weimarske republike, tik pred prevzemom oblasti nacistov leta 1933: kozmopolitsko, dekadentno in politično razklano mesto, prikazano skozi like iz različnih družbenih slojev. V središču sta kritični novinar Severing in mlada študentka Marthe. Prevod Jakob Rotar. Trda vezava, 26 × 19,5 cm, 618 strani (Založba ZRC, 2019).",
+  "en": "Slovenian edition of Jason Lutes's complete Berlin trilogy in one volume. Berlin in the last years of the Weimar Republic, just before the Nazis took power in 1933: a cosmopolitan, decadent and politically divided city, seen through characters from different walks of life, centred on the critical journalist Severing and the young student Marthe. Translated by Jakob Rotar. Hardcover, 26 × 19.5 cm, 618 pages (Založba ZRC, 2019)."
+ },
+ {
+  "m": [
+   "davide-toffolo-italijanska-zima"
+  ],
+  "isbn": "9789619299227",
+  "pages": 152,
+  "pub": "2 koluta, Založba ZRC",
+  "eurIfTbc": 14,
+  "sl": "Grafični roman Davida Toffola o italijanskih koncentracijskih taboriščih med drugo svetovno vojno. Prevod in spremna beseda Kaja Širok. Mehka vezava, 15 × 21 cm, 152 strani (Društvo 2 koluta in Založba ZRC, 2011).",
+  "en": "Davide Toffolo's graphic novel about Italian concentration camps during the Second World War. Slovenian edition translated, with an afterword, by Kaja Širok. Paperback, 15 × 21 cm, 152 pages (2 koluta and Založba ZRC, 2011)."
+ },
+ {
+  "m": [
+   "joann-sfar-grascina-zora"
+  ],
+  "isbn": "9789619575734",
+  "pub": "Graffit, Zavod Stripolis",
+  "house": true
+ },
+ {
+  "m": [
+   "trondheim-grascina-somrak"
+  ],
+  "isbn": "9789619509784",
+  "pub": "Graffit, Zavod Stripolis",
+  "house": true
+ }
+];

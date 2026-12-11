@@ -10,7 +10,7 @@ import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 import { RECOUNT } from "../db/recount-2026-12-11.mjs";
 import { PRICES_2026_12_11, PRICE_FIXES_2026_12_11, PRICE_FIXES_2026_12_11B } from "../db/prices-2026-12-11.mjs";
-import { INFO_A, INFO_B, INFO_C, INFO_D } from "../db/info-2026-12-11.mjs";
+import { INFO_A, INFO_B, INFO_C, INFO_D, INFO_E } from "../db/info-2026-12-11.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
 for (const f of [".env", ".env.local"]) {
@@ -428,6 +428,8 @@ async function applyInfo(list) {
         description_en = case when coalesce(description_en, '') = '' then ${e.en || ""} else description_en end,
         description_sl = case when coalesce(description_sl, '') = '' then ${e.sl || ""} else description_sl end,
         badge = case when ${e.badge || ""} <> '' then ${e.badge || ""} else badge end,
+        house = house or ${!!e.house},
+        image_url = case when coalesce(image_url, '') = '' then ${e.cover || ""} else image_url end,
         price_tbc = case when ${price}::int is not null then false when ${tbcPrice}::int is not null and (price_tbc or price_cents = 0) then false else price_tbc end,
         price_cents = case when ${price}::int is not null then ${price}::int when ${tbcPrice}::int is not null and (price_tbc or price_cents = 0) then ${tbcPrice}::int else price_cents end,
         updated_at = now()
@@ -602,6 +604,7 @@ if (n > 0) {
   await once("migration:info-2026-12-11b", () => applyInfo(INFO_B));
   await once("migration:info-2026-12-11c", () => applyInfo(INFO_C));
   await once("migration:info-2026-12-11d", () => applyInfo(INFO_D));
+  await once("migration:info-2026-12-11e", () => applyInfo(INFO_E));
   // Marc 2026-12-11: a rare, out-of-print book costs what it cost when new, not a share of today's collector price.
   // Machine Sabbath: list price 17.99 USD when new (2013) -> 18 EUR by our rule; Pinceel's 35 % off -> 11.70 EUR.
   await once("migration:rare-cost-2026-12-11", async () => {
