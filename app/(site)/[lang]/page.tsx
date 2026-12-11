@@ -14,6 +14,7 @@ import { SurpriseGift } from "@/components/SurpriseGift";
 import { SHOW_HOURS } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
 import { euro } from "@/lib/format";
+import { Intro } from "@/components/Intro";
 
 export const dynamic = "force-dynamic";
 
@@ -46,9 +47,13 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
     .sort((a, b) => Number(sequel(a)) - Number(sequel(b)) || Number(b.featured) - Number(a.featured)).slice(0, 14);
   const made = products.filter(p => /Graščina/.test(p.title) && p.badge !== "set").slice(0, 3);
   const kids = products.filter(p => p.kind === "kids");
+  // Covers for the opening screen: comics on the shelf, standalones and first volumes only (Marc's rule), 9 at random
+  const introCovers = withCover.filter(p => p.kind !== "merch" && !sequel(p)).map(p => p.image_url)
+    .sort(() => Math.random() - 0.5).slice(0, 9);
 
   return (
     <>
+      <Intro covers={introCovers} />
       <Header lang={lang} path="" state={state} announcement={announcement} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": "BookStore", name: SHOP.name, url: `${SITE_URL}/${lang}`, "@id": `${SITE_URL}/#shop`, image: `${SITE_URL}/img/tienda-espacio.jpg`, priceRange: "€€", logo: `${SITE_URL}/icon-512.png`,

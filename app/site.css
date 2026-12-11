@@ -399,3 +399,16 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .sgift-price { font-size: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .sgift { height: auto; } .sgift-pin { position: static; height: auto; padding-block: 80px; } }
+
+/* ---------- Opening screen (components/Intro.tsx) ---------- */
+#loader { position: fixed; inset: 0; z-index: 200; background: var(--pink); color: var(--paper); overflow: hidden; transition: transform 1.2s cubic-bezier(.87, 0, .13, 1); animation: ld-failsafe 0s 9s forwards; }
+#loader.out { transform: translateY(-100%); }
+.no-intro #loader { display: none; }
+@keyframes ld-failsafe { to { visibility: hidden; } }
+.ld-word { position: absolute; left: 50%; top: 50%; width: min(86vw, 1100px); transform: translate(-50%, -50%); line-height: 0; clip-path: inset(0 100% 0 0); }
+.ld-word svg { width: 100%; height: auto; display: block; }
+.ld-stack { position: absolute; left: 50%; top: 50%; width: clamp(110px, 13vw, 190px); aspect-ratio: 2 / 3; transform: translate(-50%, -50%); }
+.ld-stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; border: 1.5px solid var(--ink); box-shadow: 0 30px 60px -20px rgba(0,0,0,.5); }
+.ld-stack img.on { opacity: 1; }
+.ld-stack.gone img { opacity: 0; transform: scale(.9) !important; transition: opacity .4s, transform .4s; }
+.ld-count { position: absolute; right: 24px; bottom: 18px; font: 500 clamp(48px, 8vw, 120px)/1 var(--marker); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }

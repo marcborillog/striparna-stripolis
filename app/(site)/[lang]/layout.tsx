@@ -4,6 +4,7 @@ import { isLang } from "@/lib/i18n";
 import { CartProvider } from "@/components/cart";
 import type { Metadata } from "next";
 import { ALLOW_INDEXING, SITE_URL } from "@/lib/site";
+import { introGate } from "@/components/Intro";
 import "../../site.css";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
@@ -26,9 +27,11 @@ export default async function SiteLayout({ children, params }: { children: React
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   return (
-    <html lang={lang}>
+    <html lang={lang} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script dangerouslySetInnerHTML={{ __html: introGate }} />
+        <noscript><style>{"#loader{display:none}"}</style></noscript>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter+Tight:wght@500;700;900&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
