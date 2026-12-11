@@ -277,3 +277,103 @@ export const INFO_B = [
   "sl": "Barvna satira avstrijskega striparja Nicolasa Mahlerja o superjunaških stripih, njihovih oboževalcih, korporacijskih založnikih in filmski mrzlici. Angelman, junak izmišljene založbe Korporate Comics, ima moči, kot je empatija, ki ne pomagajo ne proti zlikovcem, kot je Gender Bender, ne proti slabi filmski priredbi. S seznamom, galerijo in avtorjevimi opombami. Trda vezava (Fantagraphics)."
  }
 ];
+export const INFO_C = [
+ {
+  "m": [
+   "frank-santoro-pittsburgh"
+  ],
+  "pages": 224,
+  "en": "Frank Santoro's graphic memoir about his parents, high-school sweethearts who no longer speak to each other even though they work in the same building, and about the city around them. Built from their courtship and marriage, his own childhood and his father's Vietnam trauma, drawn in loose mixed media. New York Review Comics.",
+  "sl": "Grafični memoar Franka Santora o njegovih starših, simpatijah iz srednje šole, ki se ne pogovarjata več, čeprav delata v isti stavbi, in o mestu okrog njiju. Sestavljen iz njunega dvorjenja in zakona, avtorjevega otroštva in očetove travme iz Vietnama, narisan v sproščeni mešani tehniki. New York Review Comics."
+ },
+ {
+  "m": [
+   "michel-fiffe-zegas"
+  ],
+  "pages": 96,
+  "en": "Michel Fiffe's graphic novel about two recently orphaned siblings, ambitious Emily and moody Boston, getting used to each other after a family tragedy nobody talks about. Set in a surreal, hyper-stylised city but carried by very down-to-earth characters, it is about survival, sex and mortality. Fantagraphics.",
+  "sl": "Grafični roman Michela Fiffa o nedavno osirotelih sorojencih, ambiciozni Emily in muhastem Bostonu, ki se privajata drug na drugega po družinski tragediji, o kateri nihče ne govori. Dogaja se v nadrealnem, izrazito stiliziranem mestu, nosijo pa ga zelo prizemljeni liki: o preživetju, seksu in minljivosti. Fantagraphics."
+ },
+ {
+  "m": [
+   "charles-burns-final-cut"
+  ],
+  "pages": 224,
+  "en": "The new graphic novel by Charles Burns (Black Hole). Brian, an aspiring artist and filmmaker, takes his friends and Laurie, his reluctant muse, to a remote cabin to shoot a sci-fi horror film. When his feelings for Laurie are not returned, he slips into a fantasy where dreams and reality blur. Pantheon hardcover.",
+  "sl": "Novi grafični roman Charlesa Burnsa (Black Hole). Brian, nadebudni risar in filmar, odpelje prijatelje in Laurie, svojo neodločno muzo, v odročno kočo snemat znanstvenofantastično grozljivko. Ko mu Laurie ne vrača čustev, se umakne v fantazijo, v kateri se sanje in resničnost zlijejo. Trda vezava (Pantheon)."
+ },
+ {
+  "m": [
+   "william-goldsmith-the-bind"
+  ],
+  "pages": 120,
+  "pub": "Jonathan Cape",
+  "en": "The rise and fall of Egret Bindings, once London's most prestigious bookbinders. In 1910 the brothers Guy and Victor Egret take on a deluxe jewelled binding of the poems A Moonless Land, a commission that brings about their ruin, watched by the disapproving spirit of their father. A darkly funny story of sibling rivalry. Jonathan Cape hardcover.",
+  "sl": "Vzpon in padec Egret Bindings, nekoč najuglednejše knjigoveznice v Londonu. Leta 1910 se brata Guy in Victor Egret lotita razkošne, z dragulji okrašene vezave pesniške zbirke A Moonless Land, naročila, ki ju pahne v propad, vse pa nejevoljno opazuje duh njunega očeta. Temačno smešna zgodba o rivalstvu med bratoma. Trda vezava (Jonathan Cape)."
+ },
+ {
+  "m": [
+   "emil-ferris-my-favorite-thing-is-monsters-book-two"
+  ],
+  "pages": 412,
+  "en": "The conclusion of Emil Ferris's award-winning graphic novel. In violent 1968 Chicago, ten-year-old Karen Reyes keeps investigating the death of her neighbour Anka Silverberg, a Holocaust survivor, while facing a police crackdown at a protest, a last cassette tape revealing Anka's past in Nazi Germany, her own sexual identity and her brother's secrets. Drawn in ballpoint pen on lined notebook paper. Fantagraphics.",
+  "sl": "Zaključek nagrajenega grafičnega romana Emil Ferris. V nasilnem Chicagu leta 1968 desetletna Karen Reyes še naprej razkriva smrt sosede Anke Silverberg, preživele holokavst, medtem pa jo čakajo policijski obračun na protestu, zadnja kaseta z Ankino preteklostjo v nacistični Nemčiji, lastna spolna identiteta in bratove skrivnosti. Narisano s kemičnim svinčnikom na črtast papir. Fantagraphics."
+ },
+ {
+  "m": [
+   "donya-todd-the-witch-s-egg"
+  ],
+  "pub": "Avery Hill Publishing",
+  "en": "Urfi, a cat-witch, conjures an angel to love her and give her children. When the angel turns out to be incapable of love, she escapes with the egg of her unborn children to a safe home in a faery forest. Years later her daughters Isobel, Batzel and Mazel must face the horrors their mother fled, with magic, friendship and sisterhood. An intergenerational family story from Avery Hill.",
+  "sl": "Urfi, mačja čarovnica, prikliče angela, da bi jo ljubil in z njo imel otroke. Ko se izkaže, da angel ne zna ljubiti, z jajcem nerojenih otrok pobegne v varen dom v vilinskem gozdu. Leta pozneje se morajo njene hčere Isobel, Batzel in Mazel z magijo, prijateljstvom in sestrstvom soočiti z grozotami, pred katerimi je bežala mati. Družinska zgodba čez generacije (Avery Hill)."
+ },
+ {
+  "m": [
+   "magali-le-huche-nowhere-girl"
+  ],
+  "en": "Paris, the 1990s. A middle-schooler caught between childhood and adulthood develops crippling fears: of failing, of school, of other people and of her changing body. Then she becomes obsessed with the Beatles, and their music may be what helps her find her way back to feeling okay. A graphic memoir by Magali Le Huche. Nobrow paperback.",
+  "sl": "Pariz, devetdeseta leta. Osnovnošolka, ujeta med otroštvom in odraslostjo, razvije hude strahove: pred neuspehom, pred šolo, pred drugimi ljudmi in pred svojim spreminjajočim se telesom. Nato jo obsedejo Beatli in prav njihova glasba ji morda pomaga, da spet najde pot do dobrega počutja. Grafični spomin Magali Le Huche. Mehka vezava (Nobrow)."
+ },
+ {
+  "m": [
+   "tillie-walden-clementine-book-one"
+  ],
+  "en": "Set in Robert Kirkman's The Walking Dead universe. Clementine is back on the road, trying to leave her traumatic past behind. She meets Amos, an Amish teenager, and the two travel north to an abandoned ski resort in Vermont, where a small group of teens is trying to build a settlement free of walkers. As friendships, rivalries and romances grow over a hard winter, the biggest threat may be each other. By Tillie Walden. Image Comics / Skybound.",
+  "sl": "Zgodba iz sveta The Walking Dead Roberta Kirkmana. Clementine je spet na poti in skuša pustiti za sabo travmatično preteklost. Spozna Amosa, amiškega najstnika, in skupaj odpotujeta proti severu do zapuščenega smučišča v Vermontu, kjer skupina najstnikov poskuša zgraditi naselbino brez zombijev. Med ostro zimo se spletajo prijateljstva, rivalstva in ljubezni, največja nevarnost pa so morda oni sami. Avtorica Tillie Walden. Image Comics / Skybound."
+ },
+ {
+  "m": [
+   "lucy-knisley-something-new-tales-from-a-makeshift-bride"
+  ],
+  "en": "Lucy Knisley's graphic memoir of her wedding to John, after the two got back together. She plans a do-it-yourself outdoor wedding, helps build a barn and invents a new kind of photo booth; on the day, the rain turns everything muddy but joyful. First Second.",
+  "sl": "Grafični spomin Lucy Knisley o poroki z Johnom, potem ko sta spet skupaj. Načrtuje poroko na prostem po načelu »naredi sam«, pomaga graditi skedenj in izumi nov fotokotiček; na sam dan dež vse spremeni v blato, a tudi v veselje. First Second."
+ },
+ {
+  "m": [
+   "simon-hanselmann-megg-mogg-in-amsterdam-and-other-stories"
+  ],
+  "en": "Megg the witch and Mogg the cat, two depressed stoners, travel to Amsterdam to try to fix their relationship, but forget their antidepressants on the way. Their friend Owl comes along to help, while Werewolf Jones wrecks their flat back home as house-sitter. Collects Simon Hanselmann's Vice.com strips, the story \"St. Owl's Bay\" and more. Full-colour Fantagraphics hardcover, 164 pages.",
+  "sl": "Čarovnica Megg in mačak Mogg, depresivna kadilca trave, odpotujeta v Amsterdam, da bi popravila svoj odnos, a na poti pozabita antidepresive. Na pomoč pride prijatelj Owl, medtem ko Werewolf Jones kot varuh stanovanja doma vse razdeja. Zbirka stripov Simona Hanselmanna za Vice.com, zgodbe »St. Owl's Bay« in drugega. Barvna trda vezava (Fantagraphics), 164 strani."
+ },
+ {
+  "m": [
+   "sophie-goldstein-house-of-women"
+  ],
+  "en": "Four women are sent by the Empire to \"civilize\" the people of a remote planet. The natives resist, and the only other human there, a genetically altered man, adds to the tension. Something dark is growing in the settlement of Mopu, and the women must work out whether the threat comes from outside or from within. Sophie Goldstein's second solo graphic novel, after The Oven. Black-and-white Fantagraphics hardcover, 200 pages.",
+  "sl": "Imperij pošlje štiri ženske, da bi »civilizirale« prebivalce oddaljenega planeta. Domačini se upirajo, napetost pa stopnjuje še edini drugi človek tam, gensko spremenjen moški. V naselbini Mopu raste nekaj temnega in ženske morajo ugotoviti, ali grožnja prihaja od zunaj ali iz njihovih lastnih vrst. Drugi samostojni grafični roman Sophie Goldstein (po The Oven). Črno-bela trda vezava (Fantagraphics), 200 strani."
+ },
+ {
+  "m": [
+   "simon-hanselmann-crisis-zone"
+  ],
+  "en": "In March 2020, as the world locked down, Simon Hanselmann started posting Crisis Zone as a free daily webcomic on Instagram. This edition collects it unabridged and uncensored, with extra pages, deleted scenes and a director's commentary by Hanselmann. Megg, Mogg, Owl and Werewolf Jones face the pandemic with escapism, conspiracy paranoia and shifting relationships, mixing comedy, horror and action. Full-colour Fantagraphics paperback, 292 pages.",
+  "sl": "Marca 2020, ko se je svet zaprl, je Simon Hanselmann začel na Instagramu objavljati Crisis Zone kot brezplačen dnevni spletni strip. Ta izdaja ga prinaša v celoti in necenzuriranega, z dodatnimi stranmi, izbrisanimi prizori in avtorjevim komentarjem. Megg, Mogg, Owl in Werewolf Jones se s pandemijo spopadajo z begom od resničnosti, teorijami zarote in spreminjajočimi se odnosi, v mešanici komedije, grozljivke in akcije. Barvna mehka vezava (Fantagraphics), 292 strani."
+ },
+ {
+  "m": [
+   "raina-telgemeier-smile"
+  ],
+  "en": "Raina Telgemeier's graphic memoir. In sixth grade, Raina trips and badly injures her two front teeth. What follows are years of braces, surgery, headgear and a retainer with fake teeth, plus a major earthquake, confusing feelings about boys and friends who turn out not to be so friendly. Graphix (Scholastic).",
+  "sl": "Grafični spomin Raine Telgemeier. V šestem razredu Raina pade in si hudo poškoduje sprednja zoba. Sledijo leta zobnega aparata, operacij, obraznega loka in snemne proteze z umetnimi zobmi, pa še močan potres, zmedeni občutki do fantov in prijateljice, ki niso tako prijazne, kot se zdi. Graphix (Scholastic)."
+ }
+];

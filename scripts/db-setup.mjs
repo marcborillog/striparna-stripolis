@@ -10,7 +10,7 @@ import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 import { RECOUNT } from "../db/recount-2026-12-11.mjs";
 import { PRICES_2026_12_11, PRICE_FIXES_2026_12_11 } from "../db/prices-2026-12-11.mjs";
-import { INFO_A, INFO_B } from "../db/info-2026-12-11.mjs";
+import { INFO_A, INFO_B, INFO_C } from "../db/info-2026-12-11.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
 for (const f of [".env", ".env.local"]) {
@@ -599,6 +599,7 @@ if (n > 0) {
   await once("migration:price-fixes-2026-12-11a", () => applyPriceFixes(PRICE_FIXES_2026_12_11));
   await once("migration:info-2026-12-11a", () => applyInfo(INFO_A));
   await once("migration:info-2026-12-11b", () => applyInfo(INFO_B));
+  await once("migration:info-2026-12-11c", () => applyInfo(INFO_C));
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();
