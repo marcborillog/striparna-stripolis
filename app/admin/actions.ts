@@ -760,7 +760,8 @@ type Prod = { id: number; isbn: string; title: string; author: string; lang: str
 const getProd = async (id: number) => (await sql<Prod[]>`select id, coalesce(isbn, '') as isbn, title, author, lang, coalesce(format, '') as format, volume, description_en, description_sl, image_url, pages, kind from products where id = ${id}`)[0];
 /** Same lookup as "+ Add title" (catalogues, then the web with sources), for a product already in stock. */
 // The product already has its price, so no paid price search here.
-const lookupProd = (p: Prod) => lookupBook({ title: p.title, author: p.author, isbn: p.isbn, lang: p.lang === "sl" ? "sl" : "en", format: p.format, volume: p.volume ? String(p.volume) : "", noPrice: true });
+// noDesc: the comic already has both descriptions, so don't pay for writing new ones.
+const lookupProd = (p: Prod, noDesc = false) => lookupBook({ title: p.title, author: p.author, isbn: p.isbn, lang: p.lang === "sl" ? "sl" : "en", format: p.format, volume: p.volume ? String(p.volume) : "", noPrice: true, noDesc });
 /** Keep our own copy of a cover found at a URL; returns our /img/p/<id> address. */
 async function storeCover(id: number, url: string): Promise<string | null> {
   try {
@@ -811,9 +812,12 @@ async function enrichOne(p: Prod): Promise<{ filled: string[]; missing: string[]
     return { filled, missing };
   }
   const quick = needCover ? await coverFor(p) : null;
-  const r = needDesc || needPages || needIsbn || needAuthor || (needCover && !quick) ? await lookupProd(p) : null;
+  const r = needDesc || needPages || needIsbn || needAuthor || (needCover && !quick) ? await lookupProd(p, !needDesc) : null;
   // Page count from a source (catalogue / web page): needed for the postage weight; without it the comic stays off the website.
-  const pages = needPages && r?.pages && r.pages >= 24 ? r.pages : null;
+  // Pages belong to one edition: take them only if we know which edition this is (our ISBN, or one two sources agree on),
+  // or if a web page about exactly this book states them. A catalogue's guess of the edition is not enough (From Hell: 28 vs 576 pages).
+  const pagesSure = !!p.isbn || !!r?.isbn_sure || r?.pages_src === "web";
+  const pages = needPages && r?.pages && r.pages >= 24 && pagesSure ? r.pages : null;
   const url = quick || (needCover && r?.image_url ? await storeCover(p.id, r.image_url) : null);
   const sl = needDesc && r?.description_sl && r.description_en ? r.description_sl : null, en = sl ? r!.description_en! : null;
   // ISBN only when we are sure of it (two sources agree), otherwise it stays empty for a person to fill.
@@ -845,14 +849,14 @@ export async function onlinePrice(id: number, raw: string): Promise<boolean> {
 }
 
 /* ---------- "Add title": fill in what's missing with AI ---------- */
-export type AiFillResult = { isbn_src?: "check"; isbn_sure?: boolean; ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "web"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty" | "nofacts"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
+export type AiFillResult = { isbn_src?: "check"; isbn_sure?: boolean; pages_src?: "isbn" | "edition" | "catalogue" | "web"; ai_detail?: string; price?: string; price_src?: "invoice" | "list" | "web"; ai?: "" | "missing" | "invalid" | "quota" | "model" | "busy" | "empty" | "nofacts"; title?: string; author?: string; isbn?: string; pages?: number; image_url?: string; description_sl?: string; description_en?: string; error?: string };
 const FORMAT_TEXT: Record<string, string> = { volume: "single volume of a series", complete: "complete / collected / omnibus edition (the whole story in one book)", boxset: "box set / slipcase", issue: "single issue (floppy comic)" };
 export async function aiFill(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string }): Promise<AiFillResult> {
   await guard();
   return lookupBook(input);
 }
 /** Everything about a book from sources: used by "+ Add title" and by the Online stock / box buttons (same rules everywhere). */
-async function lookupBook(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string; noPrice?: boolean }): Promise<AiFillResult> {
+async function lookupBook(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string; noPrice?: boolean; noDesc?: boolean }): Promise<AiFillResult> {
   const { googleBook, olBook, olEdition, olIsbnBook, findCover, aiDescribe, aiKeyProblem, aiPrice, webBook, checkImage, uniqAuthors } = await import("@/lib/invoice");
   // RULE: every value comes from a source (our invoices, Open Library, Google Books, or web pages the search cites). Nothing is invented:
   // when no source has it, the field stays empty.
@@ -891,14 +895,17 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
   // 3. Description: written only from the sourced facts. No facts → no description.
   let aiErr = "";
   const facts = gFacts || (w?.synopsis ? { title: w.title, authors: w.authors, publisher: w.publisher, year: w.year, pages: w.pages, synopsis: w.synopsis, sources: w.sources } : null);
-  const d = facts ? await aiDescribe({ title, author, isbn, lang: input.lang, facts }).catch((e: Error) => { aiErr = e.message; return null; }) : null;
+  const d = facts && !input.noDesc ? await aiDescribe({ title, author, isbn, lang: input.lang, facts }).catch((e: Error) => { aiErr = e.message; return null; }) : null;
   // 4. Cover and pages of that exact edition.
   const p = { title, author, isbn };
   const [found, edPages] = await Promise.all([findCover(p).catch(() => null),
     oe?.isbn === isbn && oe.pages ? Promise.resolve(oe.pages) : typed && isbn === typed ? Promise.resolve(oib?.pages || 0) : isbn ? olIsbnBook(isbn).then(x => x?.pages || 0) : Promise.resolve(0)]);
   const cover = found || (w?.cover_url && (await checkImage(w.cover_url)) ? w.cover_url : null);
-  let pages = edPages || (!typed || gExact ? v?.pageCount : 0) || (w && (!isbn || w.isbn === isbn) ? w.pages : 0) || 0;
-  if (pages && pages < 40 && fmt !== "issue") pages = 0; // under 40 pages is a single issue: wrong edition
+  const catPages = !typed || gExact ? v?.pageCount || 0 : 0, webPages = w && (!isbn || w.isbn === isbn) ? w.pages : 0;
+  let pages = edPages || catPages || webPages || 0;
+  // Where the page count came from: the record for our ISBN, the edition a catalogue picked, a title search, or a cited web page.
+  let pages_src: AiFillResult["pages_src"] = edPages ? (typed && isbn === typed ? "isbn" : "edition") : catPages ? (gExact ? "isbn" : "catalogue") : webPages ? "web" : undefined;
+  if (pages && pages < 40 && fmt !== "issue") { pages = 0; pages_src = undefined; } // under 40 pages is a single issue: wrong edition
   // 5. Price: our Pinceel invoice for this ISBN > Google's list price > a list price a web source gives. Never estimated.
   let price: string | undefined, price_src: AiFillResult["price_src"];
   if (isbn) {
@@ -911,9 +918,9 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
   if (!price && w?.price && (!isbn || !w.isbn || w.isbn === isbn)) { price = w.price.toFixed(2); price_src = "web"; }
   if (!price && isbn && !input.noPrice) { const x = await aiPrice({ title, author, isbn, edition: edText }); if (x) { price = x.toFixed(2); price_src = "web"; } }
   const res: AiFillResult = {
-    ai: d ? "" : !facts ? "nofacts" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "nofacts",
+    ai: d || input.noDesc ? "" : !facts ? "nofacts" : aiErr.startsWith("openai:401") ? "invalid" : /insufficient_quota|credit_balance|billing/.test(aiErr) ? "quota" : aiErr.includes("model_not_found") ? "model" : aiErr.startsWith("openai:") ? "busy" : await aiKeyProblem() || "nofacts",
     ai_detail: aiErr.replace(/^openai:/, "OpenAI ").replace(/:/g, " ").slice(0, 200),
-    price, price_src, isbn_src, isbn_sure,
+    price, price_src, isbn_src, isbn_sure, pages_src,
     title, author, isbn: isbn || undefined, pages: pages || undefined,
     image_url: cover || undefined, description_sl: d?.sl, description_en: d?.en,
   };

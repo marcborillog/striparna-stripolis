@@ -50,6 +50,17 @@ export function AdminBusy() {
       const href = a.getAttribute("href") || "";
       if (href.startsWith("/admin") && href !== location.pathname + location.search) start(null);
     };
+    // Box page: the price question of a line only has to be answered while the line is ticked and matched to one of ours.
+    const onChange = (e: Event) => {
+      const el = e.target as HTMLInputElement | HTMLSelectElement;
+      const m = /^(ok|m)_(\d+)$/.exec(el.name || "");
+      const form = el.form;
+      if (!m || !form) return;
+      const ok = form.querySelector<HTMLInputElement>(`input[name="ok_${m[2]}"]`);
+      const match = form.querySelector<HTMLSelectElement>(`select[name="m_${m[2]}"]`);
+      const need = !!ok?.checked && match?.value !== "0";
+      form.querySelectorAll<HTMLInputElement>(`input[type=radio][name="p_${m[2]}"]`).forEach((r, i) => { if (i === 0) r.required = need; });
+    };
     // When the page content changes after an action, the work is done.
     const obs = new MutationObserver(muts => {
       if (!html.classList.contains("adm-loading")) return;
@@ -58,7 +69,8 @@ export function AdminBusy() {
     obs.observe(main, { childList: true, subtree: true, characterData: true });
     document.addEventListener("submit", onSubmit, true);
     document.addEventListener("click", onClick, true);
-    return () => { document.removeEventListener("submit", onSubmit, true); document.removeEventListener("click", onClick, true); obs.disconnect(); clear(); };
+    document.addEventListener("change", onChange, true);
+    return () => { document.removeEventListener("submit", onSubmit, true); document.removeEventListener("click", onClick, true); document.removeEventListener("change", onChange, true); obs.disconnect(); clear(); };
   }, []);
 
   // A new page or query: loading is over.
