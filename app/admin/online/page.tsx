@@ -14,7 +14,7 @@ const T = {
     help: { new: "Novi naslovi (iz paketov ali dodani ročno). Preglej sliko in opis, nato »Odobri in objavi«.", missing: "Rdeče = zaradi tega ni na spletu (strani, cena). Oranžno = na spletu je, a brez slike/opisa. ✨ poišče samo v zanesljivih virih; kar ne najde, vpiši ročno.", price: "Cena je bila ocenjena. Potrdi jo ali popravi.", all: "Vsi stripi na zalogi ali na spletu." } as Record<string, string>,
     none: "Tu ni ničesar. 🎉",
     card: {
-      on: "Na spletu ✓", off: "Skrito na spletu", show: "Pokaži na spletu", hide: "Skrij s spleta", photo: "📷 Fotografija", cover: "Poišči naslovnico",
+      on: "Na spletu ✓", onBlocked: "vklopljeno, a skrito (glej rdeče)", off: "Skrito na spletu", show: "Pokaži na spletu", hide: "Skrij s spleta", photo: "📷 Fotografija", cover: "Poišči naslovnico",
       noneOnline: "Naslovnice ni na spletu → 📷 fotografiraj.", again: "Poskusi znova", ai: "✨ Opis z UI", approve: "✓ Odobri", approvePub: "✓ Odobri in objavi", confirm: "✓ Potrdi ceno", badPrice: "Te cene ne razumem (npr. 24,99)", okPrice: "✓ Cena potrjena", noPrice: "ni cene → ni na spletu", searched: "iskano", notAnywhere: "ni v zanesljivih virih → vpiši ročno",
       edit: "Uredi besedilo", author: "Avtor", sl: "Opis (slovensko)", en: "Opis (angleško)", img: "Povezava do slike", save: "Shrani", stock: "na zalogi",
       noImg: "ni slike", noDesc: "ni opisa", noAuthor: "ni avtorja", noPages: "ni števila strani → skrito na spletu (za poštnino)", pages: "Strani", noIsbn: "ni ISBN",
@@ -30,7 +30,7 @@ const T = {
     help: { new: "New titles (from boxes or added by hand). Check the picture and text, then “Approve & publish”.", missing: "Red = this keeps it off the website (pages, price). Orange = it's online but bare (no picture/description). ✨ only searches reliable sources; whatever it can't find, type in by hand.", price: "This price was estimated. Confirm it or correct it.", all: "Every comic in stock or on the website." } as Record<string, string>,
     none: "Nothing here. 🎉",
     card: {
-      on: "Online ✓", off: "Hidden from website", show: "Show on website", hide: "Hide from website", photo: "📷 Photo", cover: "Find cover",
+      on: "Online ✓", onBlocked: "switched on, but hidden (see red)", off: "Hidden from website", show: "Show on website", hide: "Hide from website", photo: "📷 Photo", cover: "Find cover",
       noneOnline: "No cover online → 📷 take a photo.", again: "Try again", ai: "✨ Description with AI", approve: "✓ Approve", approvePub: "✓ Approve & publish", confirm: "✓ Confirm price", badPrice: "I can't read that price (e.g. 24.99)", okPrice: "✓ Price confirmed", noPrice: "no price → not on the website", searched: "searched", notAnywhere: "not in any reliable source → type it in",
       edit: "Edit text", author: "Author", sl: "Description (Slovenian)", en: "Description (English)", img: "Image link", save: "Save", stock: "in stock",
       noImg: "no picture", noDesc: "no description", noAuthor: "no author", noPages: "no page count → hidden on the website (needed for postage)", pages: "Pages", noIsbn: "no ISBN",

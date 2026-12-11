@@ -51,11 +51,12 @@ export function OnlineItem({ p, t, list, lang, back }: { p: P; t: L; list: strin
           <b>{p.title}</b>
           <span className="muted small">{p.author || "—"} · {p.price} · {p.stock} {t.stock}</span>
           <span className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <span className={`tag ${p.online ? "ok" : ""}`}>{p.online ? t.on : t.off}</span>
+            {/* Switched on but blocked (no pages / no price) is NOT on the website: say so, don't show a green tick. */}
+            <span className={`tag ${p.online && !red.length ? "ok" : ""}`}>{p.online ? (red.length ? t.onBlocked : t.on) : t.off}</span>
             {red.map(m => <span key={m} className="tag hot">{m}</span>)}
             {orange.map(m => <span key={m} className="tag warn">{m}</span>)}
             {grey.map(m => <span key={m} className="tag">{m}</span>)}
-            {p.lookup_at && fillable && <span className="tag">{t.searched} {p.lookup_at}: {t.notAnywhere}</span>}
+            {p.lookup_at && fillable && !note && <span className="tag">✨ {t.searched} {p.lookup_at}</span>}
             {note && <span className="tag">{note}</span>}
           </span>
         </div>
