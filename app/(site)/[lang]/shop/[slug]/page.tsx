@@ -60,7 +60,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
           seller: { "@id": `${SITE_URL}/#shop` },
           // Our returns policy as written on the shipping page: 14 days, by post, the buyer pays the return postage (unless damaged/wrong).
           hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "SI", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-            merchantReturnDays: 14, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/ReturnShippingFees",
+            merchantReturnDays: 14, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
             merchantReturnLink: `${SITE_URL}/${lang}/shipping` },
           // Postage inside Slovenia for this one book (our real Pošta rate by weight). No delivery times: we don't promise any.
           ...(() => { const c = ONLINE_PAYMENTS ? postage("SI", parcelGrams([{ grams: productGrams(p), qty: 1 }])) : null;
