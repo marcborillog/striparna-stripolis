@@ -10,7 +10,7 @@ import { RequestForm } from "@/components/forms";
 import { TOPICS, isManga } from "@/lib/topics";
 import { ShopFilters } from "@/components/ShopFilters";
 
-export const generateMetadata = staticMeta("/shop", ["Trgovina: stripi, grafični romani in manga", "Vsi stripi na naši polici: slovenski in angleški stripi, grafični romani, manga in otroški stripi. Rezervirajte na spletu in prevzemite na Poljanski 11 v Ljubljani."], ["Shop: comics, graphic novels and manga", "Every comic on our shelf: Slovenian and English comics, graphic novels, manga and comics for kids. Reserve online and pick up at Poljanska 11, Ljubljana."]);
+export const generateMetadata = staticMeta("/shop", ["Trgovina: stripi in grafični romani", "Vsi stripi na naši polici: slovenski in angleški stripi, grafični romani, manga in otroški stripi. Rezervirajte na spletu in prevzemite na Poljanski 11 v Ljubljani."], ["Shop: comics and graphic novels", "Every comic on our shelf: Slovenian and English comics, graphic novels, manga and comics for kids. Reserve online and pick up at Poljanska 11, Ljubljana."]);
 
 export const dynamic = "force-dynamic";
 
