@@ -58,10 +58,19 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
         offers: { "@type": "Offer", price: (p.price_cents / 100).toFixed(2), priceCurrency: "EUR", url: `${SITE_URL}/${lang}/shop/${p.slug}`,
           availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", itemCondition: "https://schema.org/NewCondition",
           seller: { "@id": `${SITE_URL}/#shop` },
+          // Our returns policy as written on the shipping page: 14 days, by post, the buyer pays the return postage (unless damaged/wrong).
+          hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "SI", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+            merchantReturnDays: 14, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+            merchantReturnLink: `${SITE_URL}/${lang}/shipping` },
           // Postage inside Slovenia for this one book (our real Pošta rate by weight). No delivery times: we don't promise any.
           ...(() => { const c = ONLINE_PAYMENTS ? postage("SI", parcelGrams([{ grams: productGrams(p), qty: 1 }])) : null;
             return c === null ? {} : { shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: (c / 100).toFixed(2), currency: "EUR" },
-              shippingDestination: { "@type": "DefinedRegion", addressCountry: "SI" } } }; })() },
+              shippingDestination: { "@type": "DefinedRegion", addressCountry: "SI" } } }; })(),
+          // The legal 14-day right to withdraw from an online purchase (ZVPot-1): the buyer pays the return postage, or brings it to the shop.
+          ...(ONLINE_PAYMENTS ? { hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "SI", returnPolicyCountry: "SI",
+            returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: 14,
+            returnMethod: ["https://schema.org/ReturnByMail", "https://schema.org/ReturnInStore"], returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+            merchantReturnLink: `${SITE_URL}/${lang}/shipping#returns` } } : {}) },
       }) }} />
       <main className="band">
         <div className="wrap">
