@@ -117,7 +117,7 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
       {sp.warn && <p className="box" role="alert">{t.warn} {sp.warn}</p>}
       {sp.arrived && <p className="box" role="status">✓ {t.okArr}</p>}
 
-      <BoxEnrich key={pending.map(p => p.id).join(",")} items={pending} t={t.fill} />
+      <BoxEnrich items={pending} t={t.fill} />
 
       <form action={uploadInvoice} className="box upload">
         <label><b>{t.upload}</b><input type="file" name="pdf" accept="application/pdf" required /></label>
