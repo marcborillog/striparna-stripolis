@@ -86,3 +86,10 @@ export const PRICES_2026_12_11 = [
   { isbn: "9781421561325", m: ["junji-ito-uzumaki-3-in-1-deluxe-edition"], t: "Uzumaki (3-in-1 Deluxe Edition)", rule: 35, eu: 39.49, eur: 40 },
   { isbn: "9781974709939", m: [], t: "Chainsaw Man, Vol. 1", rule: 12, eu: 14.49, eur: 15 },
 ];
+
+// Older titles whose confirmed price was below the European price: new price chosen by Marc (11 Dec 2026).
+export const PRICE_FIXES_2026_12_11 = [
+  { slug: "alberto-breccia-perramus-the-city-and-oblivion", eur: 50 },
+  { slug: "guy-delisle-jerusalem", eur: 26 },
+  { slug: "guy-delisle-factory-summers", eur: 25 },
+];
