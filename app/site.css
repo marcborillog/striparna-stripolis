@@ -421,3 +421,8 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .buynote li { padding: 2px 0 2px 18px; position: relative; }
 .buynote li::before { content: "✓"; position: absolute; left: 0; color: var(--ink); }
 .card .ttl .fmt { display: inline-block; margin-left: 6px; padding: 1px 6px; font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; background: var(--paper2); vertical-align: 2px; }
+/* Shop filters: price, in stock, new in, sort (next to the result count) */
+.shopf { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: center; }
+.shopf .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-height: 40px; }
+.shopf .check input { width: 18px; height: 18px; accent-color: var(--ink); }
+@media (max-width: 560px) { .shopf { width: 100%; } .shopf .sortsel { flex: 1 1 100%; justify-content: space-between; } .shopf .sortsel .input { flex: 1; max-width: 70%; } }
