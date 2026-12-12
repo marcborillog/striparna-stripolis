@@ -61,10 +61,14 @@ html:has(.ab) { scroll-behavior: smooth; }
 
 /* 4 · team: comic-panel card */
 .ab-team { padding-block: clamp(64px, 8vw, 120px); background: var(--paper2, #e6dfd3); }
-.ab-person { margin-top: clamp(32px, 4vw, 52px); max-width: 880px; background: var(--card); border: 2px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); padding: clamp(24px, 4vw, 44px); }
+.ab-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 3vw, 40px); align-items: start; margin-top: clamp(32px, 4vw, 52px); }
+.ab-person { background: var(--card); border: 2px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); padding: clamp(24px, 4vw, 44px); }
 .ab-person header { display: flex; align-items: center; gap: 20px; margin-bottom: 22px; }
 .ab-initial { flex: none; width: 84px; height: 84px; border-radius: 50%; background: var(--pink); color: #fff; display: grid; place-items: center; font: 400 40px/1 var(--display); border: 2px solid var(--ink); }
 .ab-face { flex: none; width: 132px; height: 132px; object-fit: cover; object-position: 50% 30%; border-radius: 50%; border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--pink); }
+.ab-initial.ab-face { font-size: 52px; box-shadow: 5px 5px 0 var(--ink); }
+.ab-web { margin: 10px 0 0; font: 700 15px/1 var(--marker); }
+.ab-web a { color: var(--pink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .ab-person h3 { font-size: clamp(36px, 4vw, 52px); }
 .ab-role { margin: 6px 0 0; font: 500 13px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
 .ab-person > p { font-size: 17px; line-height: 1.65; margin: 0 0 14px; }
@@ -74,6 +78,7 @@ html:has(.ab) { scroll-behavior: smooth; }
 .ab-person-books a:hover { transform: translateY(-4px) rotate(-2deg); }
 
 @media (max-width: 900px) {
+  .ab-people { grid-template-columns: minmax(0, 1fr); }
   .ab-intro-grid, .ab-pub .wrap { grid-template-columns: minmax(0, 1fr); }
   .ab-panels { grid-template-columns: minmax(0, 1fr); }
   .ab-covers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -85,5 +90,6 @@ html:has(.ab) { scroll-behavior: smooth; }
   .ab-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ab-person header { align-items: flex-start; }
   .ab-face { width: 88px; height: 88px; }
+  .ab-initial.ab-face { font-size: 36px; }
   .ab-person-books a { width: 76px; }
 }

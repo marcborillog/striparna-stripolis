@@ -50,6 +50,13 @@ const C = {
       "He started the comic nights that grew into Stripolisfest and Tinta, and he is also behind Poljanska fest.",
     ],
     izarBooks: "His books in the shop",
+    // Marc's own text (12 Dec)
+    marcRole: "The second room & events",
+    marc: [
+      "Born in Barcelona and raised on comics, Marc trained as a journalist in Newcastle and landed in Ljubljana to volunteer for a Youth Center. One lucky day he went to Striparna Stripolis to buy a comic at the end of 2026 and, a few conversations later, he ended up deciding to help Izar relaunch the shop.",
+      "Since then he has built this website and the system that keeps the shop running behind the scenes. He has also taken charge of our second room, which is about to become a home for weekly events, concerts, workshops and anyone who wants to make things together.",
+      "When he isn't at the shop (Saturdays and weekday afternoons), he writes, reads or makes music. His Slovenian is still a work in progress, so be patient, or teach him a couple of new words.",
+    ],
   },
   sl: {
     kicker: "O nas",
@@ -85,6 +92,12 @@ const C = {
       "Začel je stripovske večere, iz katerih sta zrasla Stripolisfest in Tinta, je pa tudi pobudnik festivala Poljanska fest.",
     ],
     izarBooks: "Njegove knjige v striparni",
+    marcRole: "Drugi prostor in dogodki",
+    marc: [
+      "Marc se je rodil v Barceloni in odraščal ob stripih. Novinarstvo je študiral v Newcastlu, v Ljubljano pa je prišel kot prostovoljec v mladinskem centru. Nekega srečnega dne konec leta 2026 je prišel v Striparno Stripolis kupit strip in po nekaj pogovorih se je odločil, da bo Izarju pomagal striparno zagnati na novo.",
+      "Od takrat je naredil to spletno stran in sistem, ki v ozadju skrbi za delovanje striparne. Prevzel je tudi naš drugi prostor, ki bo kmalu postal dom tedenskih dogodkov, koncertov, delavnic in vseh, ki želijo skupaj kaj ustvariti.",
+      "Ko ni v striparni (tam je ob sobotah in med tednom popoldne), piše, bere ali ustvarja glasbo. Njegova slovenščina je še v nastajanju, zato bodite potrpežljivi ali pa ga naučite kakšno novo besedo.",
+    ],
   },
 };
 
@@ -167,6 +180,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
           <div className="wrap">
             <p className="ab-kicker">{x.teamKicker}</p>
             <h2>{x.teamTitle}</h2>
+            <div className="ab-people">
             <article className="ab-person">
               <header>
                 <img className="ab-face" src="/img/izar.webp" alt="Izar Lunaček" width={660} height={440} />
@@ -187,6 +201,18 @@ export default async function About({ params }: { params: Promise<{ lang: string
                 </div>
               )}
             </article>
+            <article className="ab-person">
+              <header>
+                <span className="ab-initial ab-face" aria-hidden="true">MB</span>
+                <div>
+                  <h3>Marc Borillo</h3>
+                  <p className="ab-role">{x.marcRole}</p>
+                  <p className="ab-web"><a href="https://marcborillo.com" target="_blank" rel="noopener">marcborillo.com ↗</a></p>
+                </div>
+              </header>
+              {x.marc.map(p => <p key={p}>{p}</p>)}
+            </article>
+            </div>
           </div>
         </section>
       </main>
