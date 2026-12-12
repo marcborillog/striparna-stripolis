@@ -657,3 +657,74 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 
 /* Phones: no digital shelf, go straight to the next section (Marc, 12 Dec) */
 @media (max-width: 760px) { .hb-shelf { display: none; } }
+
+/* Walk into the shop (components/ShopWalk.tsx, Marc 12 Dec): door opens, then the room, then a shelf.
+   Hotspots are in % of the frame; the frame keeps each photo's crop fixed (16:9 here, 3:4 on phones). */
+.sw { position: relative; background: #0f0d0b; }
+.sw-frame { position: relative; overflow: hidden; aspect-ratio: 1672 / 941; --door-x: 56.2%; --door-w: 9%; --door-o: 60.7% 53%; --shelf-x: 70%; --shelf-y: 20%; --shelf-w: 11%; --shelf-h: 26%; --shelf-o: 78% 29%; --shelf-dx: -28%; --shelf-dy: 21%; }
+.sw .sw-layer { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .6s ease, transform 1.1s ease; }
+.sw .sw-layer img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sw .sw-out img { object-position: 50% 50%; }
+.sw .sw-in img { object-position: 50% 50%; }
+.sw .sw-shelf img { object-position: 50% 55%; }
+.sw.stage-0 .sw-out, .sw.stage-1 .sw-in, .sw.stage-2 .sw-shelf { opacity: 1; pointer-events: auto; }
+.sw .sw-out { transform-origin: var(--door-o); }
+.sw .sw-in { transform: scale(1.08); transform-origin: var(--shelf-o); }
+.sw.stage-1 .sw-in { transform: none; }
+.sw.stage-2 .sw-shelf { transform: none; }
+
+/* the door: the real room is already behind the doorway (the room layer, clipped to the door);
+   the leaf, a copy of the door from the photo hinged on its left, swings inwards; then the doorway grows
+   to the whole frame while the street goes dark, so we step into the room. */
+.sw-frame { --door-t: 26.5%; --door-b: 20%; }
+.sw-door { position: absolute; z-index: 3; left: var(--door-x); width: var(--door-w); top: var(--door-t); bottom: var(--door-b); perspective: 650px; opacity: 0; pointer-events: none;
+  box-shadow: inset 0 0 26px 8px rgba(18,9,3,.8), inset 14px 0 18px rgba(0,0,0,.55); }
+.sw-door-panel { position: absolute; inset: 0; transform-origin: 0 50%; backface-visibility: hidden;
+  background: url(/img/shop-front.jpg) 61.76% 57% / 1111% 186.9% no-repeat; }
+.sw.go-door .sw-door { opacity: 1; animation: sw-door-shade .5s ease .95s forwards; }
+.sw.go-door .sw-door-panel { transform: rotateY(84deg); filter: brightness(.5); transition: transform .9s cubic-bezier(.45,0,.25,1), filter .9s ease; }
+@keyframes sw-door-shade { to { opacity: 0; } }
+.sw.go-door .sw-in { opacity: 1; transform: none; transform-origin: var(--door-o);
+  clip-path: inset(var(--door-t) calc(100% - var(--door-x) - var(--door-w)) var(--door-b) var(--door-x));
+  transition: none; animation: sw-walk-in .95s cubic-bezier(.55,0,.25,1) .85s forwards; }
+@keyframes sw-walk-in { to { clip-path: inset(0 0 0 0); } }
+.sw.go-door .sw-out { transform: scale(1.15); filter: brightness(.35); transition: transform 1s cubic-bezier(.55,0,.25,1) .9s, filter .8s ease .9s; }
+.sw.stage-1 .sw-in { clip-path: none; }
+
+/* up to the shelf: walk right up to it, then the close-up takes over */
+.sw.go-shelf .sw-in { transform: translate(var(--shelf-dx), var(--shelf-dy)) scale(4.5); filter: blur(1.5px); transition: transform .95s cubic-bezier(.45,0,.55,1), filter .35s ease .55s; }
+.sw.go-shelf .sw-shelf { opacity: 1; transform: none; transition: opacity .35s ease .6s, transform .75s cubic-bezier(.2,.6,.3,1) .6s; }
+.sw .sw-shelf { transform: scale(1.25); }
+.sw[class*="go-"] .sw-hot { opacity: 0; pointer-events: none; transition: opacity .2s; }
+/* back outside */
+.sw.go-out .sw-shelf { opacity: 0; transition: opacity .45s ease; }
+.sw.go-out .sw-out { opacity: 1; transform: none; transition: opacity .45s ease .05s; }
+.sw.go-out .sw-out img, .sw.stage-0 .sw-out img { transform: none; }
+
+/* hotspots: the whole door or shelf is the button, with a pulsing label on it */
+.sw-hot { position: absolute; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
+.sw-hot-door { left: var(--door-x); width: var(--door-w); top: 26%; height: 54%; }
+.sw-hot-shelf { left: var(--shelf-x); top: var(--shelf-y); width: var(--shelf-w); height: var(--shelf-h); }
+.sw-hot::before { content: ""; position: absolute; inset: -4px; border: 2px solid rgba(255,255,255,.9); box-shadow: 0 0 26px 6px rgba(255,226,170,.55), inset 0 0 18px rgba(255,226,170,.45); animation: sw-pulse 2s ease-in-out infinite; }
+.sw-hot:hover::before, .sw-hot:focus-visible::before { opacity: 1; animation: none; }
+.sw-hot span { position: relative; white-space: nowrap; background: var(--pink); color: #fff; font: 400 clamp(15px, 1.5vw, 20px)/1 var(--f-post, var(--display)); letter-spacing: .02em; padding: 9px 12px 8px; box-shadow: 3px 3px 0 #0f0d0b; }
+.sw-hot:hover span, .sw-hot:focus-visible span { background: #0f0d0b; }
+@keyframes sw-pulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+
+.sw-cap { position: absolute; left: 0; right: 0; bottom: clamp(16px, 3vw, 36px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
+.sw-cap b { background: var(--paper); color: var(--ink); font: 400 clamp(26px, 3vw, 40px)/1 var(--display); letter-spacing: .03em; text-transform: uppercase; padding: 10px 14px 6px; }
+.sw-acts { display: flex; flex-wrap: wrap; gap: 10px; pointer-events: auto; animation: sw-in .4s ease both; }
+.sw-acts .btn.ghost { background: var(--paper); }
+@keyframes sw-in { from { opacity: 0; transform: translateY(6px); } }
+
+@media (max-width: 700px) {
+  .sw-frame { aspect-ratio: 3 / 4; --door-x: 51%; --door-w: 21.3%; --door-o: 61.7% 53%; --shelf-x: 58%; --shelf-y: 27.5%; --shelf-w: 18%; --shelf-h: 19.5%; --shelf-o: 72.5% 37%; --shelf-dx: -22.5%; --shelf-dy: 13%; }
+  .sw .sw-out img { object-position: 60% 50%; }
+  .sw .sw-in img { object-position: 85% 50%; }
+  .sw-hot span { font-size: 15px; }
+  /* at the shelf, the books need the room: only the two buttons, side by side */
+  .sw.stage-2 .sw-cap .eyebrow, .sw.stage-2 .sw-cap b { display: none; }
+  .sw-acts { flex-wrap: nowrap; gap: 8px; }
+  .sw-acts .btn { padding: 11px 12px; font-size: 13px; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .sw-hot::before { animation: none; } .sw .sw-layer { transition: none; } }

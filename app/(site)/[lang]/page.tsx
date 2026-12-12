@@ -16,6 +16,7 @@ import { SHOW_HOURS } from "@/lib/site";
 import { hoursText, hoursSchema } from "@/lib/hours";
 import { pageMeta } from "@/lib/seo";
 import { euro } from "@/lib/format";
+import { ShopWalk } from "@/components/ShopWalk";
 import { HeroWall } from "@/components/HeroWall";
 import { getBookOfMonth } from "@/lib/events";
 import { Intro } from "@/components/Intro";
@@ -115,12 +116,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </section>
         )}
 
-        <section className="space">
-          <figure>
-            <img src="/img/shelf-ladies.jpg" alt={lang === "sl" ? "Polica s stripi v Striparni Stripolis" : "A shelf of comics at Striparna Stripolis"} loading="lazy" />
-            <figcaption className="wrap"><span className="eyebrow">{t.locLabel}</span><b>Poljanska 11, Ljubljana</b></figcaption>
-          </figure>
-        </section>
+        <ShopWalk lang={lang} />
 
         <SpineShelf lang={lang} books={spines} />
 
