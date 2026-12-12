@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
    English: Marc's text. Slovene: my translation, for Izar to check. */
 const C = {
   en: {
-    kicker: "The space",
+    kicker: "Visit us",
     title: "Come and browse.",
     lead: "Good shelves, comfortable sofas and someone who knows what you'll like.",
     text: [
@@ -36,7 +36,7 @@ const C = {
     google: "Open in Google Maps",
   },
   sl: {
-    kicker: "Prostor",
+    kicker: "Obiščite nas",
     title: "Pridite brskat.",
     lead: "Dobre police, udobni kavči in nekdo, ki ve, kaj vam bo všeč.",
     text: [
