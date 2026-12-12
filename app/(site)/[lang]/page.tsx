@@ -1,4 +1,3 @@
-import { ShopTour } from "@/components/ShopTour";
 import { isSigned } from "@/lib/signed";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -116,7 +115,12 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </section>
         )}
 
-        <ShopTour lang={lang} />
+        <section className="space">
+          <figure>
+            <img src="/img/shelf-ladies.jpg" alt={lang === "sl" ? "Polica s stripi v Striparni Stripolis" : "A shelf of comics at Striparna Stripolis"} loading="lazy" />
+            <figcaption className="wrap"><span className="eyebrow">{t.locLabel}</span><b>Poljanska 11, Ljubljana</b></figcaption>
+          </figure>
+        </section>
 
         <SpineShelf lang={lang} books={spines} />
 
