@@ -4,9 +4,8 @@ import { dict } from "@/lib/i18n";
 import { getArrivals, getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
 import { SHOP, SITE_URL } from "@/lib/site";
-import { Header, Footer, statusText } from "@/components/Chrome";
+import { Footer } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
-import { teaser } from "@/components/ProductCard";
 import { BookCard } from "@/components/BookCard";
 import { IzarCorner, SpineShelf, XmasGifts, type HBook } from "@/components/HomeBooks";
 import { Shelf } from "@/components/Shelf";
@@ -15,6 +14,7 @@ import { SurpriseGift } from "@/components/SurpriseGift";
 import { SHOW_HOURS } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
 import { euro } from "@/lib/format";
+import { HeroWall } from "@/components/HeroWall";
 import { Intro } from "@/components/Intro";
 import { isAdult } from "@/lib/adult";
 
@@ -29,17 +29,14 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 }
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
-  const { lang, state, hours, today, announcement } = await pageBase(params);
+  const { lang, hours, today } = await pageBase(params);
   const t = dict(lang);
   // The home page only shows what is actually on the shelf
   const online = await getProducts({ onlineOnly: true });
   const products = online.filter(p => p.stock > 0);
   const desc = (p: (typeof products)[number]) => (lang === "en" ? p.description_en : p.description_sl);
   const withCover = products.filter(p => p.image_url);
-  const hero = products.filter(p => p.hero_rank).sort((a, b) => (a.hero_rank ?? 9) - (b.hero_rank ?? 9));
-  const fan = [...hero, ...withCover.filter(p => !hero.includes(p) && desc(p).length > 120)].slice(0, 4);
   const gift = products.find(p => p.slug === "skrivnostna-skatla-bozic");
-  const top = fan[0];
   // Fresh on the shelf: what came in the latest Pinceel boxes (newest first), topped up with titles marked "new".
   // Fresh on the shelf: only what came in a box (or was added) in the last 60 days, newest first (Marc, 12 Dec).
   const arrivals = await getArrivals();
@@ -69,13 +66,15 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
     lang: p.lang, kids: p.kind === "kids", text: desc(p).slice(0, 420) });
   const giftable = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !later(p) && !isAdult(p));
   const spines = giftable.slice(0, 40).map(hb);
+  // Wall of covers at the top: standalones and first volumes with a real cover, nothing erotic, shuffled once a day.
+  const day = Math.floor(Date.now() / 864e5);
+  const wallCovers = giftable.map(p => p.image_url).sort((a, b) => ((a.length * 7919 + day) % 97) - ((b.length * 7919 + day) % 97)).slice(0, 48);
   const izar = withCover.filter(p => /Lunaček/i.test(p.author) && p.kind !== "merch")
     .sort((a, b) => Number(/Mrazova vojna/i.test(b.title)) - Number(/Mrazova vojna/i.test(a.title))).map(hb);
 
   return (
     <>
       <Intro covers={introCovers} />
-      <Header lang={lang} path="" state={state} announcement={announcement} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
         "@context": "https://schema.org", "@type": "BookStore", name: SHOP.name, url: `${SITE_URL}/${lang}`, "@id": `${SITE_URL}/#shop`, image: `${SITE_URL}/img/tienda-espacio.jpg`, priceRange: "€€", logo: `${SITE_URL}/icon-512.png`,
         hasMap: "https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana",
@@ -85,34 +84,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][h.dow], opens: h.opens, closes: h.closes })) } : {}),
       }) }} />
       <main>
-        <section className="hero">
-          <div className="floaties" aria-hidden="true"><i>!</i><i>?</i><i>★</i><i>…</i></div>
-          <div className="wrap">
-            <div>
-              <div className="chips">{t.heroTags.map(x => <span key={x} className="chip-tag">{x}</span>)}</div>
-              <h1><span className="marker">{t.heroLead}</span>{t.heroBig}</h1>
-              <p>{t.heroText}</p>
-              <div className="ctas">
-                <Link className="btn" href={`/${lang}/shop`}>{t.shopCta} →</Link>
-                <Link className="btn ghost" href={`/${lang}/visit`}>{t.visitCta} →</Link>
-              </div>
-              {SHOW_HOURS && <p className="status-chip"><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)}</p>}
-            </div>
-            <div className="fan">
-              {fan.map((p, i) => (
-                <Link key={p.id} href={`/${lang}/shop/${p.slug}`} aria-label={p.title}>
-                  <Cover src={p.image_url} title={p.title} author={p.author} eager={i < 2} />
-                </Link>
-              ))}
-              {top && (
-                <div className="bubble">
-                  “{teaser(desc(top), 110)}”
-                  <small>{t.fromIzar} · {top.title}</small>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
+        <HeroWall lang={lang} covers={wallCovers} />
 
         <section className="space">
           <figure>
