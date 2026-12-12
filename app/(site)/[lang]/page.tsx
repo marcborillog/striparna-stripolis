@@ -48,8 +48,14 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
     .sort((a, b) => (arrivals.get(b.id) ?? 0) - (arrivals.get(a.id) ?? 0)).slice(0, 16);
   // People buy series in order: standalones and first volumes first, later volumes last (Marc, 5 Dec).
   const sequel = (p: (typeof products)[number]) => /\b(vol\.?|volume|book|part|tome|knjiga|del)\s*([2-9]|\d{2})\b|\b[2-9]\s*[–-]\s*\d/i.test(p.title);
-  const picks = products.filter(p => desc(p).length > 80 && !fresh.includes(p) && p.kind !== "kids" && !p.hero_rank)
-    .sort((a, b) => Number(sequel(a)) - Number(sequel(b)) || Number(b.featured) - Number(a.featured)).slice(0, 14);
+  // Our picks (Marc, 12 Dec): first the ones the team ticks as "Our pick" in Stock, then, up to 12, standalones and first volumes
+  // in stock with our own review, in an order that changes every week. Never later volumes, erotica or Vivès, merch or what is already above.
+  const later = (p: (typeof products)[number]) => sequel(p) || /\b(book|part|volume)\s+(two|three|four|five|six)\b|\s[2-9]$|\s[2-9]:/i.test(p.title);
+  const pickable = products.filter(p => p.kind !== "merch" && !later(p) && !isAdult(p) && !p.hero_rank && !fresh.includes(p));
+  const week = Math.floor(Date.now() / (7 * 864e5));
+  const spin = (id: number) => ((id * 2654435761 + week * 40503) >>> 0) % 1000;
+  const handPicked = pickable.filter(p => p.featured);
+  const picks = [...handPicked, ...pickable.filter(p => !p.featured && p.kind !== "kids" && desc(p).length > 80).sort((a, b) => spin(a.id) - spin(b.id))].slice(0, Math.max(12, handPicked.length));
   // Made here: every book Zavod Stripolis published (the "Our own edition" tick in Stock), sold-out ones too, those in stock first.
   const made = online.filter(p => p.house).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
   const kids = products.filter(p => p.kind === "kids");
@@ -61,8 +67,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   // Pieces from the design prototype (Marc, 12 Dec): shelf of spines, Christmas gifts, Izar's corner.
   const hb = (p: (typeof products)[number]): HBook => ({ id: p.id, slug: p.slug, title: p.title, author: p.author, price: p.price_cents, img: p.image_url,
     lang: p.lang, kids: p.kind === "kids", text: desc(p).slice(0, 420) });
-  // Later volumes stay out (also "Swamp Thing 2", "Esther's Notebooks 2", "Book Two").
-  const later = (p: (typeof products)[number]) => sequel(p) || /\b(book|part|volume)\s+(two|three|four|five|six)\b|\s[2-9]$|\s[2-9]:/i.test(p.title);
   const giftable = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !later(p) && !isAdult(p));
   const spines = giftable.slice(0, 40).map(hb);
   const izar = withCover.filter(p => /Lunaček/i.test(p.author) && p.kind !== "merch")

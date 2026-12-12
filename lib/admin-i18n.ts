@@ -24,7 +24,7 @@ const sl = {
   },
   inv: {
     title: "Zaloga", search: "Išči", add: "Dodaj naslov", sold: "Prodano −1", stock: "Na polici", min: "Min.", supplier: "Dobavitelj",
-    online: "Na spletu", featured: "Izpostavljeno", edit: "Uredi", save: "Shrani", del: "Izbriši", price: "Cena (€)", title_: "Naslov", author: "Avtor",
+    online: "Na spletu", featured: "Naš izbor (na naslovnici)", edit: "Uredi", save: "Shrani", del: "Izbriši", price: "Cena (€)", title_: "Naslov", author: "Avtor",
     lang: "Jezik izdaje", kind: "Vrsta", badge: "Nalepka", image: "Povezava do naslovnice", descSl: "Opis (slovensko)", descEn: "Opis (angleško)",
     slug: "Spletni naslov (slug)", cost: "Nabavna cena (€, prazno = ocena iz rabata)", isbn: "ISBN", pages: "Strani", weight: "Teža (g) za poštnino", weightHint: "Prazno = ocena iz števila strani. Ocena / Open Library / ročno:", none: "—", onOrder: "naročeno", hint: "Prodaja gre vedno skozi Prodajo v štacuni, prejem skozi Pakete. Za popravek klikni Uredi. Rdeče = pošlo.",
   },
@@ -90,7 +90,7 @@ const en: AD = {
   },
   inv: {
     title: "Inventory", search: "Search", add: "Add title", sold: "Sold −1", stock: "On shelf", min: "Min.", supplier: "Supplier",
-    online: "Online", featured: "Featured", edit: "Edit", save: "Save", del: "Delete", price: "Price (€)", title_: "Title", author: "Author",
+    online: "Online", featured: "Our pick (home page)", edit: "Edit", save: "Save", del: "Delete", price: "Price (€)", title_: "Title", author: "Author",
     lang: "Edition language", kind: "Type", badge: "Sticker", image: "Cover image URL", descSl: "Description (Slovenian)", descEn: "Description (English)",
     slug: "URL slug", cost: "Cost price (€, empty = estimate from discount)", isbn: "ISBN", pages: "Pages", weight: "Weight (g) for postage", weightHint: "Empty = estimated from the page count. Source:", none: "—", onOrder: "on order", hint: "Sales always go through Sell in the shop, deliveries through Boxes. To correct a number, click Edit. Red = running out.",
   },
