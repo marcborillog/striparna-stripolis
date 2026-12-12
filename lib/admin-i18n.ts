@@ -2,7 +2,7 @@ import type { Lang } from "./types";
 
 const sl = {
   title: "Štacuna",
-  nav: { home: "Denar", till: "Prodaj", boxes: "Paketi", expenses: "Stroški", inventory: "Zaloga", online: "Na spletu", supply: "Naroči stripe", orders: "Naročila", accounts: "Nastavitve cen", more: "Več", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", site: "Spletna stran ↗", logout: "Odjava" },
+  nav: { home: "Denar", till: "Prodaj", boxes: "Paketi", expenses: "Stroški", inventory: "Zaloga", online: "Na spletu", supply: "Naroči stripe", orders: "Naročila", accounts: "Nastavitve cen", more: "Več", marketing: "Marketing", hours: "Urnik", tasks: "Naloge", events: "Dogodki", site: "Spletna stran ↗", logout: "Odjava" },
   login: { title: "Prijava v štacuno", password: "Geslo", go: "Vstopi", wrong: "Napačno geslo." },
   hi: (n: string) => (n ? `Živjo, ${n}.` : "Živjo."),
   next: "Naslednji korak",
@@ -59,6 +59,13 @@ const sl = {
     title: "Urnik", hint: "Spremembe so takoj vidne na spletni strani.", open: "Odprto", from: "Od", to: "Do", who: "Kdo odpre", save: "Shrani urnik",
     closures: "Zaprti dnevi (prazniki, dopust)", add: "Dodaj", note: "Opomba",
   },
+  ev: {
+    title: "Dogodki", hint: "Kar vpišete tu, gre v tedensko novico (četrtek ob 9:00). Enkratni dogodki gredo na vrh, tedenski spodaj.",
+    add: "Dodaj dogodek", save: "Shrani", edit: "Uredi", del: "Izbriši", day: "Datum", time: "Ura", titleSl: "Naslov (slovensko)", titleEn: "Naslov (angleško)",
+    bodySl: "Kratko besedilo (slovensko)", bodyEn: "Kratko besedilo (angleško)", weekly: "Ponavlja se vsak teden", until: "Do (neobvezno)", photo: "Fotografija",
+    special: "Posebni dogodki", recurring: "Tedenski dogodki", none: "Ni prihajajočih dogodkov.", past: "Pretekli", every: (d: number) => ["vsak ponedeljek", "vsak torek", "vsako sredo", "vsak četrtek", "vsak petek", "vsako soboto", "vsako nedeljo"][d],
+    need: "Vpišite vsaj en naslov in datum.",
+  },
   tsk: { title: "Naloge", add: "Dodaj", area: "Področje", placeholder: "Kaj je treba narediti?", done: "Opravljeno", del: "Izbriši" },
   days: ["Ponedeljek", "Torek", "Sreda", "Četrtek", "Petek", "Sobota", "Nedelja"],
   daysShort: ["Pon", "Tor", "Sre", "Čet", "Pet", "Sob", "Ned"],
@@ -68,7 +75,7 @@ type AD = typeof sl;
 
 const en: AD = {
   title: "Shop",
-  nav: { home: "Money", till: "Sell", boxes: "Boxes", expenses: "Expenses", inventory: "Stock", online: "Online stock", supply: "Order comics", orders: "Orders", accounts: "Price settings", more: "More", marketing: "Marketing", hours: "Hours", tasks: "Tasks", site: "Website ↗", logout: "Log out" },
+  nav: { home: "Money", till: "Sell", boxes: "Boxes", expenses: "Expenses", inventory: "Stock", online: "Online stock", supply: "Order comics", orders: "Orders", accounts: "Price settings", more: "More", marketing: "Marketing", hours: "Hours", tasks: "Tasks", events: "Events", site: "Website ↗", logout: "Log out" },
   login: { title: "Shop login", password: "Password", go: "Enter", wrong: "Wrong password." },
   hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."),
   next: "Next step",
@@ -124,6 +131,13 @@ const en: AD = {
   hrs: {
     title: "Hours", hint: "Changes show on the website right away.", open: "Open", from: "From", to: "To", who: "Who opens", save: "Save hours",
     closures: "Closed days (holidays, time off)", add: "Add", note: "Note",
+  },
+  ev: {
+    title: "Events", hint: "What you add here goes into the weekly newsletter (Thursday 9:00). One-off events go on top, weekly ones below.",
+    add: "Add event", save: "Save", edit: "Edit", del: "Delete", day: "Date", time: "Time", titleSl: "Title (Slovenian)", titleEn: "Title (English)",
+    bodySl: "Short text (Slovenian)", bodyEn: "Short text (English)", weekly: "Repeats every week", until: "Until (optional)", photo: "Photo",
+    special: "Special events", recurring: "Weekly events", none: "No upcoming events.", past: "Past", every: (d: number) => `every ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][d]}`,
+    need: "Add at least one title and a date.",
   },
   tsk: { title: "Tasks", add: "Add", area: "Area", placeholder: "What needs doing?", done: "Done", del: "Delete" },
   days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
