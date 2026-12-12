@@ -4,7 +4,10 @@ import { pageBase } from "@/lib/page";
 import { staticMeta } from "@/lib/seo";
 import { Header, Footer } from "@/components/Chrome";
 import { ProductCard } from "@/components/ProductCard";
+import { GiftTabs } from "@/components/GiftTabs";
+import { Cover } from "@/components/Cover";
 import type { Product } from "@/lib/types";
+import "./gifts.css";
 
 // Gift guide for people searching "darilo strip", "comic gift Ljubljana". Every list is built from what is online and in stock.
 export const generateMetadata = staticMeta("/darila",
@@ -23,6 +26,9 @@ const T = {
     sl: ["V slovenščini", "Domači avtorji in najboljši prevodi."],
     picks: ["Naša priporočila", "Stripi, ki jih na polici najraje priporočamo."],
     more: "Poglej vse",
+    who: "Za koga je darilo?",
+    n: (k: number) => `${k} ${k === 1 ? "strip" : k === 2 ? "stripa" : k < 5 ? "stripi" : "stripov"}`,
+    pick: "Izberi",
   },
   en: {
     h1: "Comic gift ideas",
@@ -33,6 +39,9 @@ const T = {
     sl: ["In Slovenian", "Slovenian authors and the best translations."],
     picks: ["Our picks", "The comics we most like to recommend."],
     more: "See all",
+    who: "Who is the gift for?",
+    n: (k: number) => `${k} ${k === 1 ? "comic" : "comics"}`,
+    pick: "Choose it",
   },
 };
 
@@ -41,33 +50,50 @@ export default async function Gifts({ params }: { params: Promise<{ lang: string
   const t = lang === "en" ? T.en : T.sl;
   const all = (await getProducts({ onlineOnly: true })).filter(p => p.stock > 0);
   const books = all.filter(p => p.kind !== "merch");
-  const sections: [string, string, Product[], string][] = [
-    [t.surprise[0], t.surprise[1], all.filter(p => p.kind === "merch"), `/${lang}/shop?f=merch`],
-    [t.cheap[0], t.cheap[1], books.filter(p => p.price_cents < 1500).sort((a, b) => b.price_cents - a.price_cents), `/${lang}/shop?p=u15&stock=1`],
-    [t.kids[0], t.kids[1], all.filter(p => p.kind === "kids"), `/${lang}/za-otroke`],
-    [t.sl[0], t.sl[1], books.filter(p => p.lang === "sl" && p.kind !== "kids"), `/${lang}/slovenski-stripi`],
-    [t.picks[0], t.picks[1], books.filter(p => p.featured), `/${lang}/shop`],
+  const surprise = all.find(p => p.kind === "merch" && /surprise|presene/i.test(`${p.slug} ${p.title}`)) ?? all.find(p => p.kind === "merch");
+  const lists: [string, string[], Product[], string][] = [
+    ["kids", t.kids, all.filter(p => p.kind === "kids"), `/${lang}/za-otroke`],
+    ["sl", t.sl, books.filter(p => p.lang === "sl" && p.kind !== "kids"), `/${lang}/slovenski-stripi`],
+    ["cheap", t.cheap, books.filter(p => p.price_cents < 1500).sort((a, b) => b.price_cents - a.price_cents), `/${lang}/shop?p=u15&stock=1`],
+    ["picks", t.picks, books.filter(p => p.featured), `/${lang}/shop`],
   ];
+  const tabs = lists.filter(([, , list]) => list.length).map(([key, [title, lead], list, more]) => ({
+    key, title, lead, count: t.n(list.length),
+    panel: (
+      <>
+        <div className="grid gf-grid">{list.slice(0, 10).map(p => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
+        {list.length > 10 && <p className="gf-more"><Link className="link-arrow" href={more}>{t.more} ({list.length}) →</Link></p>}
+      </>
+    ),
+  }));
   return (
     <>
       <Header lang={lang} path="/darila" state={state} announcement={announcement} active="gifts" />
-      <main>
-        <div className="shop-head">
+      <main className="gf">
+        <div className="shop-head gf-head">
           <div className="wrap">
-            <h1>{t.h1}</h1>
-            <p style={{ maxWidth: 720, marginTop: 14, fontSize: 18 }}>{t.intro}</p>
+            <div>
+              <h1>{t.h1}</h1>
+              <p className="gf-intro">{t.intro}</p>
+            </div>
+            {surprise && (
+              <Link className="gf-surprise" href={`/${lang}/shop/${surprise.slug}`}>
+                <span className="gf-surprise-img"><Cover src={surprise.image_url} title={surprise.title} author={surprise.author} /></span>
+                <span>
+                  <b>{t.surprise[0]}</b>
+                  <span>{t.surprise[1]}</span>
+                  <em>{(surprise.price_cents / 100).toFixed(surprise.price_cents % 100 ? 2 : 0).replace(".", lang === "sl" ? "," : ".")} € · {t.pick} →</em>
+                </span>
+              </Link>
+            )}
           </div>
         </div>
-        {sections.filter(([, , list]) => list.length).map(([h, lead, list, more]) => (
-          <section key={h} className="band" style={{ paddingTop: 32 }}>
-            <div className="wrap">
-              <h2>{h}</h2>
-              <p className="muted" style={{ marginBottom: 16 }}>{lead}</p>
-              <div className="grid">{list.slice(0, 8).map(p => <ProductCard key={p.id} p={p} lang={lang} />)}</div>
-              {list.length > 8 && <p style={{ marginTop: 20 }}><Link className="link-arrow" href={more}>{t.more} ({list.length}) →</Link></p>}
-            </div>
-          </section>
-        ))}
+        <section className="band gf-pick">
+          <div className="wrap">
+            <h2>{t.who}</h2>
+            <GiftTabs tabs={tabs} label={t.who} />
+          </div>
+        </section>
       </main>
       <Footer lang={lang} hours={hours} />
     </>

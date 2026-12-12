@@ -96,7 +96,7 @@ export function XmasGifts({ lang, books }: { lang: string; books: HBook[] }) {
     { k: "classic", label: sl ? "Klasike" : "Classics", f: b => CLASSICS.test(b.title) },
   ];
   const gifts = options.filter(g => g.k === "all" || books.some(g.f));
-  const list = books.filter((gifts.find(g => g.k === gift) ?? gifts[0]).f).slice(0, 12);
+  const list = books.filter((gifts.find(g => g.k === gift) ?? gifts[0]).f).slice(0, 8);
   return (
     <section className="band hb-xmas" id="darila">
       <div className="wrap">

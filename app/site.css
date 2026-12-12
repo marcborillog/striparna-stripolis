@@ -453,7 +453,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .hb-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
 .hb-chips button { min-height: 42px; padding: 0 16px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .hb-chips button.on { background: var(--ink); color: var(--paper); }
-.hb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px; }
+.hb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 22px; max-width: 760px; }
 .hb-card { display: grid; gap: 6px; align-content: start; padding: 0; border: 0; background: none; text-align: left; color: #fff; cursor: pointer; font: inherit; }
 .hb-card img { aspect-ratio: 2 / 3; object-fit: cover; width: 100%; border: 1.5px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transition: transform .2s; background: var(--paper2); }
 .hb-card:hover img, .hb-card:focus-visible img { transform: translate(-3px, -3px) rotate(-1deg); }

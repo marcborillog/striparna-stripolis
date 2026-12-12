@@ -1,0 +1,32 @@
+/* Gift ideas page (Marc, 12 Dec): compact head with the surprise gift, then big tiles to pick who it's for. */
+.gf-head .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: clamp(24px, 4vw, 64px); align-items: center; padding-block: 40px 40px; }
+.gf-intro { max-width: 640px; margin-top: 14px; font-size: 18px; line-height: 1.55; }
+.gf-surprise { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 20px; align-items: center; padding: 20px; background: var(--pink); color: #fff; border: 2px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.gf-surprise:hover { transform: translate(-3px, -3px); box-shadow: 11px 11px 0 var(--ink); }
+.gf-surprise-img { display: block; transform: rotate(-4deg); border: 1.5px solid var(--ink); background: var(--card); }
+.gf-surprise > span:last-child { display: grid; gap: 8px; }
+.gf-surprise b { font: 400 30px/1 var(--f-post), var(--display); }
+.gf-surprise span span { font-size: 15px; line-height: 1.45; }
+.gf-surprise em { font: 500 13px/1 var(--mono); font-style: normal; letter-spacing: .06em; text-transform: uppercase; margin-top: 4px; }
+
+.gf-pick { padding-top: clamp(36px, 5vw, 64px); }
+.gf-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 22px 0 clamp(32px, 4vw, 48px); }
+.gf-tiles button { display: grid; gap: 8px; align-content: start; text-align: left; min-height: 150px; padding: 20px; background: var(--card); color: var(--ink); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); cursor: pointer; font: inherit; transition: transform .15s, box-shadow .15s, background .15s; }
+.gf-tiles button:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--ink); }
+.gf-tiles button.on { background: var(--ink); color: var(--paper); box-shadow: 6px 6px 0 var(--pink); }
+.gf-tiles b { font: 400 clamp(26px, 2.4vw, 34px)/1 var(--f-post), var(--display); }
+.gf-tiles span { font-size: 15px; line-height: 1.4; opacity: .85; }
+.gf-tiles i { font: 500 12px/1 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; margin-top: auto; padding-top: 8px; color: var(--pink); }
+.gf-tiles button.on i { color: #ff8fae; }
+.gf-more { margin-top: 28px; }
+
+@media (max-width: 900px) {
+  .gf-head .wrap { grid-template-columns: minmax(0, 1fr); }
+  .gf-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .gf-tiles button { min-height: 0; padding: 16px; }
+  .gf-tiles span { font-size: 13px; }
+}
+@media (max-width: 480px) {
+  .gf-surprise { grid-template-columns: 88px minmax(0, 1fr); gap: 14px; padding: 16px; }
+  .gf-surprise b { font-size: 24px; }
+}
