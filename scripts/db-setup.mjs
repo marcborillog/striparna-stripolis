@@ -10,6 +10,7 @@ import { shelf1, shelf1b, shelf1Existing } from "../db/shelf-2026-12-05.mjs";
 import { featured as FEATURED } from "../db/featured-2026-12-05.mjs";
 import { RECOUNT } from "../db/recount-2026-12-11.mjs";
 import { PRICES_2026_12_11, PRICE_FIXES_2026_12_11, PRICE_FIXES_2026_12_11B, PRICE_FIXES_2026_12_11C } from "../db/prices-2026-12-11.mjs";
+import { COST_EST_2026_12_12 } from "../db/cost-estimates-2026-12-12.mjs";
 import { INFO_A, INFO_B, INFO_C, INFO_D, INFO_E, INFO_F, INFO_G, INFO_H, INFO_I } from "../db/info-2026-12-11.mjs";
 
 // Load .env / .env.local when present, without extra dependencies
@@ -619,6 +620,13 @@ if (n > 0) {
   // Machine Sabbath: list price 17.99 USD when new (2013) -> 18 EUR by our rule; Pinceel's 35 % off -> 11.70 EUR.
   await once("migration:rare-cost-2026-12-11", async () => {
     await sql`update products set cost_cents = 1170 where slug = 'ashley-wood-the-paintings-of-machine-sabbath' and cost_cents is null`;
+  });
+  // Marc 2026-12-12: titles without an invoice get an estimated cost from Pinceel's European price, not from our own
+  // (often rounded-up) price. Hidden from the admin; once an invoice sets cost_cents the estimate stops counting.
+  await once("migration:cost-est-2026-12-12", async () => {
+    let n = 0;
+    for (const c of COST_EST_2026_12_12) n += (await sql`update products set cost_est_cents = ${c.est} where isbn = ${c.isbn}`).count;
+    console.log(`Estimated cost set on ${n} titles.`);
   });
   await selfHostCovers();
   await coversByIsbn();

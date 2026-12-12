@@ -132,6 +132,7 @@ alter table posts add column if not exists campaign_id int references campaigns(
 -- Dec 2026: supplier terms, order carts, accounts
 alter table suppliers add column if not exists discount_pct int not null default 30;       -- trade discount off the cover price, %
 alter table products add column if not exists cost_cents int;                              -- what we pay; empty = price minus supplier discount
+alter table products add column if not exists cost_est_cents int;                          -- estimated cost (Pinceel price − 36 %), hidden; a real cost_cents wins
 alter table products add column if not exists isbn text not null default '';
 alter table purchase_orders add column if not exists sent_at timestamptz;                  -- status: draft | ordered | received
 alter table purchase_orders add column if not exists received_at timestamptz;
