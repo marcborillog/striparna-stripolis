@@ -11,7 +11,7 @@ export function pageMeta(lang: string, path: string, title: string | undefined, 
     },
     openGraph: {
       url: `/${lang}${path}`, ...(title ? { title } : {}), description, siteName: "Striparna Stripolis",
-      locale: lang === "en" ? "en_GB" : "sl_SI", type: "website", images: [image?.startsWith("/og/") ? { url: image, width: 1200, height: 630 } : image || "/img/tienda-espacio.jpg"],
+      locale: lang === "en" ? "en_GB" : "sl_SI", type: "website", images: [image?.startsWith("/og/") ? { url: image, width: 1200, height: 630 } : image || "/img/shop-room.jpg"],
     },
     twitter: { card: "summary_large_image" },
   };

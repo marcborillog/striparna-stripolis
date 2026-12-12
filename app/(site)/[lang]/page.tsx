@@ -84,7 +84,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
     <>
       <Intro covers={introCovers} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-        "@context": "https://schema.org", "@type": "BookStore", name: SHOP.name, url: `${SITE_URL}/${lang}`, "@id": `${SITE_URL}/#shop`, image: `${SITE_URL}/img/tienda-espacio.jpg`, priceRange: "€€", logo: `${SITE_URL}/icon-512.png`,
+        "@context": "https://schema.org", "@type": "BookStore", name: SHOP.name, url: `${SITE_URL}/${lang}`, "@id": `${SITE_URL}/#shop`, image: `${SITE_URL}/img/shop-room.jpg`, priceRange: "€€", logo: `${SITE_URL}/icon-512.png`,
         hasMap: "https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana",
         telephone: SHOP.phone, email: SHOP.email, sameAs: [SHOP.instagram, SHOP.facebook],
         address: { "@type": "PostalAddress", streetAddress: SHOP.street, addressLocality: SHOP.city, postalCode: SHOP.zip, addressCountry: "SI" },
@@ -116,7 +116,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
         <section className="space">
           <figure>
-            <img src="/img/tienda-espacio.jpg" alt={lang === "sl" ? "Notranjost Striparne Stripolis na Poljanski 11" : "Inside Striparna Stripolis at Poljanska 11"} loading="lazy" />
+            <img src="/img/shelf-ladies.jpg" alt={lang === "sl" ? "Polica s stripi v Striparni Stripolis" : "A shelf of comics at Striparna Stripolis"} loading="lazy" />
             <figcaption className="wrap"><span className="eyebrow">{t.locLabel}</span><b>Poljanska 11, Ljubljana</b></figcaption>
           </figure>
         </section>
@@ -210,7 +210,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               </ul></>}
             </div>
             <figure className="loc-photo">
-              <img src="/img/tienda-sofas.jpg" alt={lang === "sl" ? "Kavča in police v Striparni Stripolis" : "Sofas and shelves at Striparna Stripolis"} loading="lazy" />
+              <img src="/img/shop-room.jpg" alt={lang === "sl" ? "Fotelja in police v Striparni Stripolis" : "Armchairs and shelves at Striparna Stripolis"} loading="lazy" />
               <figcaption><span className="eyebrow">{t.locLabel} · 01</span><b>Poljanska 11</b></figcaption>
             </figure>
           </div>

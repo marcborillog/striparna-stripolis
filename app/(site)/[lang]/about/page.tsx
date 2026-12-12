@@ -117,7 +117,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
                 {x.intro.slice(1).map(p => <p key={p}>{p}</p>)}
               </div>
               <figure className="ab-photo">
-                <img src="/img/tienda-estanterias.jpg" alt={lang === "en" ? "Comic shelves at Stripolis, Poljanska 11" : "Police s stripi v Stripolisu na Poljanski 11"} />
+                <img src="/img/shelf-classics.jpg" alt={lang === "en" ? "Comic shelves at Stripolis, Poljanska 11" : "Police s stripi v Stripolisu na Poljanski 11"} />
               </figure>
             </div>
           </div>
