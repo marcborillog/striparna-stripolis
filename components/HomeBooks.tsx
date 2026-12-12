@@ -4,8 +4,9 @@ import { flushSync } from "react-dom";
 
 /** Three home-page sections from the design prototype (Marc, 12 Dec): the shelf of spines, the Christmas gifts and Izar's corner.
  *  A click on a book opens it in a sheet (the cover morphs across where the browser can), with a link to its page. */
-export type HBook = { id: number; slug: string; title: string; author: string; price: number; img: string; lang: string; kids: boolean; text: string };
+export type HBook = { id: number; slug: string; title: string; author: string; price: number; img: string; lang: string; kids: boolean; signed?: boolean; text: string };
 
+const signedTag = (b: HBook, lang: string) => b.signed ? <span className="sticker signed">{lang === "sl" ? "Podpisano" : "Signed"}</span> : null;
 const eur = (c: number, lang: string) => `${(c / 100).toFixed(c % 100 ? 2 : 0).replace(".", lang === "sl" ? "," : ".")} €`;
 const size = (src: string, w: number) => (src.startsWith("/img/p/") ? `${src}${src.includes("?") ? "&" : "?"}w=${w}` : src);
 // The browser's own page-morph (View Transitions); where it is missing, or motion is reduced, the change just happens.
@@ -115,6 +116,7 @@ export function XmasGifts({ lang, books }: { lang: string; books: HBook[] }) {
             {list.map(b => (
               <button key={b.id} className="hb-card" onClick={e => openFrom(e.currentTarget, b)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
+                {signedTag(b, lang)}
                 <img src={size(b.img, 400)} alt="" loading="lazy" />
                 <span className="t">{b.title}</span>
                 <span className="p">{eur(b.price, lang)}</span>
@@ -140,16 +142,17 @@ export function IzarCorner({ lang, books }: { lang: string; books: HBook[] }) {
       <div className="wrap">
         <button className="hb-lead" onClick={e => openFrom(e.currentTarget, lead)} aria-label={`${lead.title}, ${eur(lead.price, lang)}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
+          {signedTag(lead, lang)}
           <img src={size(lead.img, 800)} alt="" loading="lazy" />
         </button>
         <div>
           <h2>{sl ? "Izarjev kotiček" : "Izar's corner"}</h2>
-          <p>{sl ? "Izar Lunaček riše stripe in vodi Striparno Stripolis. Tukaj so njegove knjige." : "Izar Lunaček draws comics and runs Striparna Stripolis. These are his books."}</p>
+          <p>{sl ? "Izar Lunaček riše stripe in vodi Striparno Stripolis. Tukaj so njegove knjige. Vse so podpisane, če želite, pa vam Izar napiše tudi osebno posvetilo." : "Izar Lunaček draws comics and runs Striparna Stripolis. These are his books. Every copy comes signed, and if you like, Izar will write you a personal dedication."}</p>
           <ul className="hb-izb">
             {[lead, ...rest].map(b => (
               <li key={b.id}><button onClick={e => openFrom(e.currentTarget, b)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={size(b.img, 400)} alt="" loading="lazy" /><span>{b.title.split(":")[0]}</span><i>{eur(b.price, lang)}</i>
+                {signedTag(b, lang)}<img src={size(b.img, 400)} alt="" loading="lazy" /><span>{b.title.split(":")[0]}</span><i>{eur(b.price, lang)}</i>
               </button></li>
             ))}
           </ul>

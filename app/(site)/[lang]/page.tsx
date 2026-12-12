@@ -1,3 +1,4 @@
+import { isSigned } from "@/lib/signed";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { dict } from "@/lib/i18n";
@@ -71,7 +72,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
   // Pieces from the design prototype (Marc, 12 Dec): shelf of spines, Christmas gifts, Izar's corner.
   const hb = (p: (typeof products)[number]): HBook => ({ id: p.id, slug: p.slug, title: p.title, author: p.author, price: p.price_cents, img: p.image_url,
-    lang: p.lang, kids: p.kind === "kids", text: desc(p).slice(0, 420) });
+    lang: p.lang, kids: p.kind === "kids", signed: isSigned(p), text: desc(p).slice(0, 420) });
   const giftable = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !later(p) && !isAdult(p));
   const spines = giftable.slice(0, 40).map(hb);
   // Wall of covers at the top: standalones and first volumes with a real cover, nothing erotic, shuffled once a day.
@@ -98,7 +99,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <section className="motm">
             <div className="wrap">
               <Link href={`/${lang}/shop/${motm.slug}`} className="motm-cover" aria-label={motm.title}>
-                <Cover src={motm.image_url} title={motm.title} author={motm.author} />
+                <Cover src={motm.image_url} title={motm.title} author={motm.author} badge={isSigned(motm) ? "signed" : undefined} badgeLabel={t.badges.signed} />
               </Link>
               <div className="motm-copy">
                 <span className="eyebrow">{lang === "en" ? "Comic of the month" : "Strip meseca"} · {motmMonth}</span>
@@ -165,7 +166,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             </div>
             <div className="covers">
               {made.map(p => (
-                <Link key={p.id} href={`/${lang}/shop/${p.slug}`}><Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} /></Link>
+                <Link key={p.id} href={`/${lang}/shop/${p.slug}`}><Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} signedLabel={isSigned(p) ? t.badges.signed : undefined} /></Link>
               ))}
             </div>
           </div>

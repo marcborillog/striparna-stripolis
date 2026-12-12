@@ -573,3 +573,12 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .sec-head p, .made p, .ask p { font: 400 21px/1.35 var(--f-post), Arial, sans-serif; letter-spacing: .01em; }
 /* A softer red than the logo pink where dark text sits on it: "Can't find it?" band, Comic of the month line and button (Marc, 12 Dec) */
 .ask, .motm-copy .eyebrow, .motm-buy .btn.pink { background: #e0687f; }
+
+/* Signed sticker on Izar's books everywhere (Marc, 12 Dec): a second sticker sits under the first one. */
+.sticker.second { top: 34px; }
+.hb-card, .hb-lead, .hb-izb button { position: relative; }
+.hb-lead .sticker { z-index: 3; }
+/* Comic of the month: back to the logo red, with white text instead of black; See the book in Post (Marc, 12 Dec) */
+.motm-copy .eyebrow, .motm-buy .btn.pink { background: var(--orange); color: #fff; }
+.motm-buy .btn.pink { font: 400 24px/1 var(--f-post), Arial, sans-serif; letter-spacing: .02em; text-transform: none; }
+.hb-izar .sticker.signed { background: var(--orange); color: #fff; }

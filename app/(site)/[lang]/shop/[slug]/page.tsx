@@ -1,3 +1,4 @@
+import { isSigned } from "@/lib/signed";
 import Link from "next/link";
 import { authorPages } from "@/lib/topics";
 import { notFound } from "next/navigation";
@@ -72,7 +73,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
         <div className="wrap">
           <p><Link className="link-arrow" href={`/${lang}/shop`}>← {t.back}</Link></p>
           <div className="prod" style={{ marginTop: 28 }}>
-            <Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} eager />
+            <Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} signedLabel={isSigned(p) ? t.badges.signed : undefined} eager />
             <div>
               <div className="who">{authorSlug ? <Link href={`/${lang}/avtor/${authorSlug}`}>{p.author}</Link> : p.author}</div>
               <h1>{p.title}</h1>

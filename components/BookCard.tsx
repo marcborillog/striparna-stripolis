@@ -1,3 +1,4 @@
+import { isSigned } from "@/lib/signed";
 import Link from "next/link";
 import type { Lang, Product } from "@/lib/types";
 import { dict } from "@/lib/i18n";
@@ -16,6 +17,7 @@ export function BookCard({ p, lang, i }: { p: Product; lang: Lang; i: number }) 
     p.lang === "sl" ? (lang === "sl" ? "Slovensko" : "Slovenian") : p.lang === "en" ? (lang === "sl" ? "Angleško" : "English") : "",
     p.kind === "kids" ? t.filters.kids : "",
     p.badge && p.badge !== "new" ? t.badges[p.badge] : "",
+    p.badge !== "signed" && isSigned(p) ? t.badges.signed : "",
   ].filter(Boolean);
   return (
     <Link href={`/${lang}/shop/${p.slug}`} className={`bcard tone-${TONES[i % TONES.length]}`} style={{ ["--tilt" as string]: `${[-2, 1.5, -1, 2.2, -1.6, 1][i % 6]}deg` }}>

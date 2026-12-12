@@ -3,12 +3,13 @@ import type { Lang, Product } from "@/lib/types";
 import { dict } from "@/lib/i18n";
 import { euro } from "@/lib/format";
 import { Cover } from "./Cover";
+import { isSigned } from "@/lib/signed";
 
 export function ProductCard({ p, lang }: { p: Product; lang: Lang }) {
   const t = dict(lang);
   return (
     <Link href={`/${lang}/shop/${p.slug}`} className="card">
-      <Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} />
+      <Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} signedLabel={isSigned(p) ? t.badges.signed : undefined} />
       <div>
         <div className="who">{p.author}</div>
         <div className="ttl">{p.title}{formatTag(p, lang) && <span className="fmt">{formatTag(p, lang)}</span>}</div>

@@ -1,3 +1,4 @@
+import { isSigned } from "@/lib/signed";
 import { staticMeta } from "@/lib/seo";
 import Link from "next/link";
 import { pageBase } from "@/lib/page";
@@ -167,7 +168,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
               <div className="ab-covers">
                 {published.slice(0, 8).map((b, i) => (
                   <Link key={b.slug} href={`/${lang}/shop/${b.slug}`} style={{ ["--r" as string]: `${[-4, 3, -2, 5, -3, 2, -5, 4][i % 8]}deg` }} aria-label={b.title}>
-                    <Cover src={b.image_url} title={b.title} author={b.author} />
+                    <Cover src={b.image_url} title={b.title} author={b.author} signedLabel={isSigned(b) ? (lang === "sl" ? "Podpisano" : "Signed") : undefined} />
                   </Link>
                 ))}
               </div>
@@ -195,7 +196,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
                   <p className="ab-role">{x.izarBooks}</p>
                   <div>
                     {izarBooks.map(b => (
-                      <Link key={b.slug} href={`/${lang}/shop/${b.slug}`} aria-label={b.title}><Cover src={b.image_url} title={b.title} author={b.author} /></Link>
+                      <Link key={b.slug} href={`/${lang}/shop/${b.slug}`} aria-label={b.title}><Cover src={b.image_url} title={b.title} author={b.author} signedLabel={lang === "sl" ? "Podpisano" : "Signed"} /></Link>
                     ))}
                   </div>
                 </div>
