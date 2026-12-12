@@ -617,3 +617,40 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .cpk-more { font-size: 15px; }
 .cpk-added { margin-top: 16px; font-weight: 700; color: var(--orange); }
 @media (max-width: 700px) { .cpk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Newsletter pop-up (components/NewsletterPopup.tsx, design B, Marc 12 Dec) ---------- */
+.nlp { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(15,13,11,.55); backdrop-filter: blur(2px); animation: nlp-in .35s ease; overflow-y: auto; }
+@keyframes nlp-in { from { opacity: 0; } }
+.nlp-box { position: relative; width: min(780px, 100%); display: grid; grid-template-columns: 42% 1fr; background: #faf8f4; color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.4); outline: none; animation: nlp-up .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes nlp-up { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nlp, .nlp-box { animation: none; } }
+.nlp-x { position: absolute; top: 10px; right: 10px; z-index: 2; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(240,237,232,.92); color: var(--ink); font: 700 18px var(--text); cursor: pointer; display: grid; place-items: center; }
+.nlp-ph { position: relative; background: url(/img/shelf-classics.jpg) center / cover; min-height: 100%; }
+.nlp-stamp { position: absolute; left: 16px; bottom: 18px; width: 118px; height: 118px; border-radius: 50%; background: var(--pink); color: #fff; display: grid; place-items: center; text-align: center; font: 400 22px/1 var(--display); padding: 16px; transform: rotate(-12deg); border: 3px dashed rgba(255,255,255,.75); box-shadow: 0 6px 14px rgba(0,0,0,.3); }
+.nlp-bd { padding: 26px 26px 22px; }
+.nlp-logo { width: 120px; height: auto; display: block; margin-bottom: 12px; color: var(--pink); }
+.nlp-bd h2 { font: 400 46px/.95 var(--display); margin: 0 0 10px; letter-spacing: .01em; }
+.nlp-ld { margin: 0 0 8px; font: 15px/1.5 var(--text); }
+.nlp-hy { margin: 0 0 12px; font: 400 18px/1.3 var(--f-post), Arial, sans-serif; color: var(--pink); }
+.nlp-what { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .05em; margin: 4px 0 6px; }
+.nlp-ck { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; font: 15px var(--text); }
+.nlp-ck input { width: 20px; height: 20px; accent-color: var(--pink); flex: none; margin: 0; }
+.nlp-row { display: flex; gap: 8px; margin-top: 10px; }
+.nlp-em { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 2px solid var(--ink); background: #fff; font: 16px var(--text); color: var(--ink); }
+.nlp-go { height: 48px; padding: 0 18px; border: 2px solid var(--ink); background: var(--pink); color: #fff; font: 400 22px/1 var(--f-post), Arial, sans-serif; cursor: pointer; box-shadow: 4px 4px 0 var(--ink); white-space: nowrap; }
+.nlp-go:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 var(--ink); }
+.nlp-go:disabled { opacity: .5; cursor: default; }
+.nlp-fine { font-size: 12.5px; color: var(--soft); margin: 10px 0 0; }
+.nlp-err { color: var(--red); font-size: 14px; margin: 8px 0 0; }
+.nlp-ok { font: 400 22px/1.3 var(--f-post), Arial, sans-serif; color: var(--pink); margin: 12px 0 4px; }
+@media (max-width: 640px) {
+  .nlp { place-items: start center; padding: 12px; }
+  .nlp-box { grid-template-columns: 1fr; }
+  .nlp-ph { height: 150px; min-height: 0; }
+  .nlp-stamp { width: 92px; height: 92px; font-size: 17px; left: auto; right: 58px; bottom: -26px; }
+  .nlp-bd { padding: 22px 18px 20px; }
+  .nlp-bd h2 { font-size: 40px; }
+  .nlp-row { flex-direction: column; }
+  .nlp-em { flex: none; }
+  .nlp-go { width: 100%; }
+}
