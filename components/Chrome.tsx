@@ -7,6 +7,7 @@ import { NewsletterForm } from "./forms";
 import type { OpenState } from "@/lib/data";
 import type { Hours } from "@/lib/types";
 import { SHOW_HOURS } from "@/lib/site";
+import { hoursGroups } from "@/lib/hours";
 
 export function statusText(lang: Lang, s: OpenState) {
   const t = dict(lang);
@@ -28,18 +29,17 @@ export function Footer({ lang, hours }: { lang: Lang; hours: Hours[] }) {
   return (
     <footer className="footer">
       <div className="wrap">
-        <div className={SHOW_HOURS ? "cols" : "cols no-hours"}>
+        <div className="cols no-hours">
           <div>
             <LogoWord className="foot-logo" />
             <p>Striparna Stripolis · {t.address}</p>
             <p><a href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana">{t.directions} →</a></p>
+            {/* Opening hours under Get directions (Marc, 12 Dec) */}
+            {SHOW_HOURS && hours.length > 0 && <div className="foot-hours">
+              <h3>{t.hoursTitle}</h3>
+              {hoursGroups(hours, t.daysShort, t.closed).map(([d, x]) => <p key={d}><b>{d}</b> {x}</p>)}
+            </div>}
           </div>
-          {SHOW_HOURS && <div>
-            <h3>{t.hoursTitle}</h3>
-            {hours.map(h => (
-              <p key={h.dow}>{t.daysShort[h.dow]} {h.is_open ? `${h.opens}–${h.closes}` : t.closed}</p>
-            ))}
-          </div>}
           <div>
             <h3>{t.contact}</h3>
             <p>041 971 641</p>

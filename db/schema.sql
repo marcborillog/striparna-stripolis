@@ -82,6 +82,9 @@ create table if not exists hours (
   closes text not null default '18:00',
   staff text not null default ''
 );
+-- Lunch break inside a day (Marc, 12 Dec: Saturday 13:00–14:00). Empty = no break.
+alter table hours add column if not exists break_from text not null default '';
+alter table hours add column if not exists break_to text not null default '';
 
 create table if not exists closures (
   day date primary key,

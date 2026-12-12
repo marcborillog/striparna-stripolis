@@ -1,6 +1,6 @@
 /** Search engines stay out until ALLOW_INDEXING=1 is set in Vercel (robots.txt + noindex meta). */
-/** Opening hours are hidden everywhere on the public site until SHOW_HOURS=1 (Marc, 7 Dec 2026). */
-export const SHOW_HOURS = process.env.SHOW_HOURS === "1";
+/** Opening hours are shown on the public site (Marc, 12 Dec 2026). SHOW_HOURS=0 hides them again. */
+export const SHOW_HOURS = process.env.SHOW_HOURS !== "0";
 
 export const ALLOW_INDEXING = process.env.ALLOW_INDEXING === "1";
 

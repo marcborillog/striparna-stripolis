@@ -1,4 +1,5 @@
 import { SHOW_HOURS, SHOP } from "@/lib/site";
+import { hoursText } from "@/lib/hours";
 import { staticMeta } from "@/lib/seo";
 import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
@@ -122,7 +123,7 @@ export default async function Visit({ params }: { params: Promise<{ lang: string
                   {hours.map(h => (
                     <li key={h.dow} className={h.dow === today.dow ? "today" : ""}>
                       <span>{t.days[h.dow]}</span>
-                      <span className="t">{h.is_open ? `${h.opens}–${h.closes}` : t.closed}</span>
+                      <span className="t">{hoursText(h, t.closed)}</span>
                       <span className="who"></span>
                     </li>
                   ))}

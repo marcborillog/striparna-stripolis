@@ -32,7 +32,7 @@ export type Product = {
   hero_rank: number | null;
 };
 
-export type Hours = { dow: number; is_open: boolean; opens: string; closes: string; staff: string };
+export type Hours = { dow: number; is_open: boolean; opens: string; closes: string; staff: string; break_from?: string; break_to?: string };
 export type Supplier = { id: number; name: string; email: string; phone: string; notes: string; lead_days: number; discount_pct: number };
 export type Order = {
   id: number; created_at: Date; name: string; email: string; phone: string; lang: string;

@@ -589,3 +589,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .motm-copy .eyebrow, .motm-buy .btn.pink { background: var(--orange); color: #fff; }
 .motm-buy .btn.pink { font: 400 24px/1 var(--f-post), Arial, sans-serif; letter-spacing: .02em; text-transform: none; }
 .hb-izar .sticker.signed { background: var(--orange); color: #fff; }
+
+/* Footer: opening hours under Get directions (Marc, 12 Dec) */
+.footer .foot-hours { margin-top: 22px; }
+.footer .foot-hours b { display: inline-block; min-width: 5.5em; font-weight: 600; color: #f0ede8; }

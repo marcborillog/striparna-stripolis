@@ -13,6 +13,7 @@ import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
 import { SurpriseGift } from "@/components/SurpriseGift";
 import { SHOW_HOURS } from "@/lib/site";
+import { hoursText, hoursSchema } from "@/lib/hours";
 import { pageMeta } from "@/lib/seo";
 import { euro } from "@/lib/format";
 import { HeroWall } from "@/components/HeroWall";
@@ -89,8 +90,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         hasMap: "https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana",
         telephone: SHOP.phone, email: SHOP.email, sameAs: [SHOP.instagram, SHOP.facebook],
         address: { "@type": "PostalAddress", streetAddress: SHOP.street, addressLocality: SHOP.city, postalCode: SHOP.zip, addressCountry: "SI" },
-        ...(SHOW_HOURS ? { openingHoursSpecification: hours.filter(h => h.is_open).map(h => ({ "@type": "OpeningHoursSpecification",
-          dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][h.dow], opens: h.opens, closes: h.closes })) } : {}),
+        ...(SHOW_HOURS ? { openingHoursSpecification: hoursSchema(hours) } : {}),
       }) }} />
       <main>
         <HeroWall lang={lang} covers={wallCovers} />
@@ -203,8 +203,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               <ul className="hours">
                 {hours.map(h => (
                   <li key={h.dow} className={h.dow === today.dow ? "today" : ""}>
-                    <span>{t.days[h.dow]}{h.dow === 5 && h.is_open && <span className="new">{t.badges.new}</span>}</span>
-                    <span className="t">{h.is_open ? `${h.opens}–${h.closes}` : t.closed}</span>
+                    <span>{t.days[h.dow]}</span>
+                    <span className="t">{hoursText(h, t.closed)}</span>
                     <span className="who"></span>
                   </li>
                 ))}

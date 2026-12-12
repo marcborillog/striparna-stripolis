@@ -60,9 +60,12 @@ export function openState(hours: Hours[], closures: { day: string }[], d = new D
   const closed = new Set(closures.map(c => c.day));
   const today = hours.find(h => h.dow === now.dow);
   const todayClosed = closed.has(now.date) || !today?.is_open;
-  if (today && !todayClosed && now.time >= today.opens && now.time < today.closes) {
-    return { open: true, until: today.closes, todayClosed };
+  const brk = today?.break_from && today?.break_to ? [today.break_from, today.break_to] : null;
+  const onBreak = !!brk && now.time >= brk[0] && now.time < brk[1];
+  if (today && !todayClosed && now.time >= today.opens && now.time < today.closes && !onBreak) {
+    return { open: true, until: brk && now.time < brk[0] ? brk[0] : today.closes, todayClosed };
   }
+  if (today && !todayClosed && onBreak) return { open: false, next: { offset: 0, dow: today.dow, opens: brk![1] }, todayClosed };
   for (let i = 0; i < 14; i++) {
     const iso = addDaysISO(now.date, i);
     const h = hours.find(x => x.dow === dowOfISO(iso));

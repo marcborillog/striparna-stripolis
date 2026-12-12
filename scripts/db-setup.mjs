@@ -621,6 +621,11 @@ if (n > 0) {
   await once("migration:rare-cost-2026-12-11", async () => {
     await sql`update products set cost_cents = 1170 where slug = 'ashley-wood-the-paintings-of-machine-sabbath' and cost_cents is null`;
   });
+  await once("migration:sat-lunch-2026-12-12", async () => {
+    // Marc, 12 Dec: Saturdays 10–13 and 14–18 (lunch break 13–14).
+    await sql`update hours set is_open = true, opens = '10:00', closes = '18:00', break_from = '13:00', break_to = '14:00' where dow = 5`;
+    console.log("Saturday hours: 10:00–13:00, 14:00–18:00.");
+  });
   // Marc 2026-12-12: titles without an invoice get an estimated cost from Pinceel's European price, not from our own
   // (often rounded-up) price. Hidden from the admin; once an invoice sets cost_cents the estimate stops counting.
   await once("migration:cost-est-2026-12-12", async () => {
