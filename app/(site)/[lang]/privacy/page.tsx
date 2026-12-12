@@ -13,7 +13,7 @@ const TEXT = {
   sl: {
     title: "Varstvo osebnih podatkov",
     blocks: [
-      ["Kdo smo", "Upravljavec osebnih podatkov je Zavod Stripolis (Striparna Stripolis), Poljanska cesta 11, 1000 Ljubljana, info@striparnastripolis.com. Za vsa vprašanja o vaših podatkih nam pišite na ta naslov."],
+      ["Kdo smo", "Upravljavec osebnih podatkov je Zavod Stripolis (Striparna Stripolis), sedež Ziherlova ulica 6, 1000 Ljubljana, matična številka 6709842000, davčna številka 12354520. Trgovina je na Poljanski cesti 11, 1000 Ljubljana, e-pošta info@striparnastripolis.com. Za vsa vprašanja o vaših podatkih nam pišite na ta naslov."],
       ["Naročila", "Ko naročite na spletu, potrebujemo ime, e-pošto, po želji telefon, pri pošiljanju še naslov, ter kaj ste naročili. Te podatke uporabimo, da naročilo pripravimo, vam pišemo o njem in ga pošljemo (naslov dobi Pošta Slovenije). Hranimo jih toliko časa, kot to zahteva računovodska in davčna zakonodaja."],
       ["Plačila", "Plačila s kartico obdela Stripe. Številke vaše kartice nikoli ne vidimo in je ne hranimo."],
       ["Iskanje stripa", "Če nas prek obrazca prosite, da poiščemo strip, hranimo vaš kontakt in kaj iščete, dokler zadeve ne zaključimo."],
@@ -26,7 +26,7 @@ const TEXT = {
   en: {
     title: "Privacy policy",
     blocks: [
-      ["Who we are", "The data controller is Zavod Stripolis (Striparna Stripolis), Poljanska cesta 11, 1000 Ljubljana, Slovenia, info@striparnastripolis.com. Email us there with any question about your data."],
+      ["Who we are", "The data controller is Zavod Stripolis (Striparna Stripolis), registered office Ziherlova ulica 6, 1000 Ljubljana, Slovenia, registration no. 6709842000, tax no. 12354520. The shop is at Poljanska cesta 11, 1000 Ljubljana; email info@striparnastripolis.com. Email us there with any question about your data."],
       ["Orders", "When you order online we need your name, email, optionally a phone number, your address if we post it, and what you ordered. We use this to prepare your order, write to you about it and send it (Post Slovenia gets the address). We keep it for as long as accounting and tax law requires."],
       ["Payments", "Card payments are processed by Stripe. We never see or store your card number."],
       ["Comic requests", "If you ask us through the form to find a comic, we keep your contact and what you're looking for until we've dealt with it."],

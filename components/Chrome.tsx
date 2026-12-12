@@ -84,6 +84,10 @@ export function Footer({ lang, hours }: { lang: Lang; hours: Hours[] }) {
           <span>{t.footerNote}</span>
           <span>Poljanska 11 · Ljubljana</span>
         </div>
+        {/* Who sells (the law on e-commerce asks for name, registered office and numbers on the site). */}
+        <p className="small legal">{lang === "en"
+          ? "Zavod Stripolis, registered office Ziherlova ulica 6, 1000 Ljubljana · registration no. 6709842000 · tax no. 12354520"
+          : "Zavod Stripolis, sedež Ziherlova ulica 6, 1000 Ljubljana · matična številka 6709842000 · davčna številka 12354520"}</p>
       </div>
     </footer>
   );
