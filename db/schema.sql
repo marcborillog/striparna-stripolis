@@ -111,6 +111,9 @@ create table if not exists subscribers (
   lang text not null default 'sl',
   created_at timestamptz not null default now()
 );
+-- Newsletter lists (12 Dec): new comics and/or events. Existing and plain signups get both.
+alter table subscribers add column if not exists comics boolean not null default true;
+alter table subscribers add column if not exists events boolean not null default true;
 
 create table if not exists settings (
   key text primary key,

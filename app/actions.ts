@@ -17,6 +17,12 @@ export async function subscribe(_: FormState, form: FormData): Promise<FormState
   const email = String(form.get("email") || "").trim().toLowerCase().slice(0, 200);
   const lang = form.get("lang") === "en" ? "en" : "sl";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "email" };
-  await sql`insert into subscribers (email, lang) values (${email}, ${lang}) on conflict (email) do nothing`;
+  // Optional hidden field "lists": "comics", "events" or "comics,events". Missing = both.
+  // Signing up again only switches lists ON, never off; the first signup's language stays.
+  const asked = String(form.get("lists") || "").split(",").map(s => s.trim()).filter(Boolean);
+  const comics = asked.length === 0 || asked.includes("comics");
+  const events = asked.length === 0 || asked.includes("events");
+  await sql`insert into subscribers (email, lang, comics, events) values (${email}, ${lang}, ${comics}, ${events})
+    on conflict (email) do update set comics = subscribers.comics or excluded.comics, events = subscribers.events or excluded.events`;
   return { ok: true };
 }
