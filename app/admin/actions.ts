@@ -931,12 +931,16 @@ export async function saveEvent(f: FormData) {
   await guard();
   const id = n(f, "id");
   const day = s(f, "day", 10);
-  const titleSl = s(f, "title_sl", 200), titleEn = s(f, "title_en", 200);
+  const club = f.get("club") === "on";
+  // The Book Club picks its comic from a search list: "Title · Author [#123]".
+  const pid = Number(s(f, "product", 300).match(/\[#(\d+)\]$/)?.[1]) || null;
+  const titleSl = s(f, "title_sl", 200) || (club ? "Book Club" : ""), titleEn = s(f, "title_en", 200) || (club ? "Book Club" : "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !(titleSl || titleEn)) return;
   const until = /^\d{4}-\d{2}-\d{2}$/.test(s(f, "until", 10)) ? s(f, "until", 10) : null;
   const v = {
     day, time: s(f, "time", 20), title_sl: titleSl, title_en: titleEn,
-    body_sl: s(f, "body_sl", 1500), body_en: s(f, "body_en", 1500), weekly: f.get("weekly") === "on", until,
+    body_sl: s(f, "body_sl", 1500), body_en: s(f, "body_en", 1500), weekly: club ? false : f.get("weekly") === "on", until,
+    kind: club ? "club" : "", product_id: club ? pid : null,
   };
   const [row] = id
     ? await sql<{ id: number }[]>`update events set ${sql(v)} where id = ${id} returning id`

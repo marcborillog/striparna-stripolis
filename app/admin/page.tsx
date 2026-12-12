@@ -4,6 +4,8 @@ import { euro, nowInLjubljana } from "@/lib/format";
 import { moneyIn, range, sourceOf, stripeFee, summarise, vatPct } from "@/lib/finance";
 import { AdminShell, adminLang, adminUser } from "@/components/AdminShell";
 import { saveFixed } from "./actions";
+import { clubNeeded } from "@/lib/events";
+import { adict } from "@/lib/admin-i18n";
 
 export const dynamic = "force-dynamic";
 const HEADS = 2; // Izar and Marc share what is left after the fixed costs
@@ -81,6 +83,12 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
           <Link href="/admin?p=last" aria-current={period === "last" ? "true" : undefined}>{t.last}</Link>
         </nav>
       </div>
+
+      {(await clubNeeded()) && (
+        <p className="box" style={{ borderColor: "var(--strong)" }}>
+          <b>{adict(lang).ev.remind}</b> <Link href="/admin/events">{adict(lang).ev.remindGo} →</Link>
+        </p>
+      )}
 
       <div className="actions3 two">
         <Link className="act" href="/admin/till"><b>＋</b>{t.sell}</Link>

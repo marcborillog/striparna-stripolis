@@ -237,3 +237,6 @@ create table if not exists events (
   image_v bigint not null default 0,
   created_at timestamptz not null default now()
 );
+-- Book Club: one event a month (first Monday) with its comic; that comic is also the comic of the month.
+alter table events add column if not exists kind text not null default '';   -- '' | club
+alter table events add column if not exists product_id int references products(id) on delete set null;
