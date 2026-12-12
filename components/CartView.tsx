@@ -103,6 +103,7 @@ export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: R
         <div className="field"><label htmlFor="c-note">{t.note}</label><input className="input" id="c-note" name="note" /></div>
         <div className="nl-opt">
           <label className="check"><input type="checkbox" checked={nl} onChange={e => setNl(e.target.checked)} />{t.nlAsk}</label>
+          <p className="muted small nl-sub">{t.nlSub}</p>
           {nl && <div className="nl-more">
             <p className="small" style={{ fontWeight: 700 }}>{t.nlWhat}</p>
             <label className="check"><input type="checkbox" checked={nlComics} onChange={e => setNlComics(e.target.checked)} />{t.nlComics}</label>

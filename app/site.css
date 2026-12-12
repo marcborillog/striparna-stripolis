@@ -573,6 +573,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .nl-opt { margin: 14px 0 4px; padding-top: 12px; border-top: 1px dashed var(--ink); }
 .nl-opt .check { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 36px; font-size: 14px; }
 .nl-opt .check input { width: 18px; height: 18px; accent-color: var(--orange); flex: none; }
+.nl-sub { margin: 0 0 4px 26px; }
 .nl-more { padding: 4px 0 0 26px; }
 .nl-more select { max-width: 220px; }
 
