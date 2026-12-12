@@ -496,7 +496,11 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 @keyframes hw-l { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .hw-shade { position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgba(31,31,31,.85) 0%, rgba(31,31,31,.2) 20%, rgba(31,31,31,.25) 55%, rgba(31,31,31,.96) 88%); }
 .hw-top { --hw-font: var(--marker); display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px var(--gutter); }
-.site-top { position: sticky; top: 0; z-index: 30; background: var(--ink); color: var(--paper); }
+.site-top { position: sticky; top: 0; z-index: 30; background: var(--paper); color: var(--ink); border-bottom: 1.5px solid var(--ink); }
+/* Inner pages (Marc, 12 Dec): same menu and position as the home top, but the old colours: light bar, red logo. */
+.site-top .hw-logo { color: var(--pink); }
+.site-top .hw-langs a[aria-current] { background: var(--ink); color: var(--paper); }
+.site-top .hw-menu summary { border-color: var(--ink); }
 .hw-logo { color: #fff; display: block; }
 .hw-logo svg { height: 46px; width: auto; display: block; }
 .hw-nav { display: flex; align-items: center; gap: 28px; font: 600 17px/1 var(--hw-font); }
