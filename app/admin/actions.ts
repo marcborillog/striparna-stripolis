@@ -925,3 +925,28 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
   console.log("aiFill", JSON.stringify({ title, fmt, vol, edition: oe ? `${oe.publisher} ${oe.year} ${oe.pages}p` : "", google: !!g, ol: !!ol, desc: !!d, cover: !!cover, isbn, pages, price, price_src }));
   return res;
 }
+
+/* ---------- events (for the weekly newsletter) ---------- */
+export async function saveEvent(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const day = s(f, "day", 10);
+  const titleSl = s(f, "title_sl", 200), titleEn = s(f, "title_en", 200);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !(titleSl || titleEn)) return;
+  const until = /^\d{4}-\d{2}-\d{2}$/.test(s(f, "until", 10)) ? s(f, "until", 10) : null;
+  const v = {
+    day, time: s(f, "time", 20), title_sl: titleSl, title_en: titleEn,
+    body_sl: s(f, "body_sl", 1500), body_en: s(f, "body_en", 1500), weekly: f.get("weekly") === "on", until,
+  };
+  const [row] = id
+    ? await sql<{ id: number }[]>`update events set ${sql(v)} where id = ${id} returning id`
+    : await sql<{ id: number }[]>`insert into events ${sql(v)} returning id`;
+  const m = s(f, "photo", 12_000_000).match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (row && m) await sql`update events set image_mime = ${m[1]}, image = ${Buffer.from(m[2], "base64")}, image_v = ${Date.now()} where id = ${row.id}`;
+  done("/admin/events");
+}
+export async function deleteEvent(f: FormData) {
+  await guard();
+  await sql`delete from events where id = ${n(f, "id")}`;
+  done("/admin/events");
+}
