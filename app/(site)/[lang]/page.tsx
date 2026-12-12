@@ -15,6 +15,7 @@ import { SHOW_HOURS } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
 import { euro } from "@/lib/format";
 import { HeroWall } from "@/components/HeroWall";
+import { getBookOfMonth } from "@/lib/events";
 import { Intro } from "@/components/Intro";
 import { isAdult } from "@/lib/adult";
 
@@ -61,6 +62,13 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const introCovers = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !sequel(p) && !isAdult(p)).map(p => p.image_url)
     .sort(() => Math.random() - 0.5).slice(0, 9);
 
+  // Comic of the month (Marc, 12 Dec): the Book of the Month set in /admin → Events, with the team's own "why" text.
+  // No book set yet: Mrazova vojna with its normal description. Never mention the book club on the web.
+  const bom = await getBookOfMonth().catch(() => null);
+  const motm = (bom?.product && online.find(p => p.id === bom.product!.id)) || online.find(p => /Mrazova vojna/i.test(p.title));
+  const motmWhy = ((lang === "en" ? bom?.why_en : bom?.why_sl) || "").trim() || (motm ? desc(motm) : "");
+  const motmMonth = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "sl-SI", { month: "long", year: "numeric", timeZone: "Europe/Ljubljana" }).format(new Date());
+
   // Pieces from the design prototype (Marc, 12 Dec): shelf of spines, Christmas gifts, Izar's corner.
   const hb = (p: (typeof products)[number]): HBook => ({ id: p.id, slug: p.slug, title: p.title, author: p.author, price: p.price_cents, img: p.image_url,
     lang: p.lang, kids: p.kind === "kids", text: desc(p).slice(0, 420) });
@@ -85,6 +93,26 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       }) }} />
       <main>
         <HeroWall lang={lang} covers={wallCovers} />
+
+        {motm && (
+          <section className="motm">
+            <div className="wrap">
+              <Link href={`/${lang}/shop/${motm.slug}`} className="motm-cover" aria-label={motm.title}>
+                <Cover src={motm.image_url} title={motm.title} author={motm.author} />
+              </Link>
+              <div className="motm-copy">
+                <span className="eyebrow">{lang === "en" ? "Comic of the month" : "Strip meseca"} · {motmMonth}</span>
+                <h2>{motm.title}</h2>
+                <p className="motm-author">{motm.author}</p>
+                {motmWhy && <p className="motm-why">{motmWhy}</p>}
+                <div className="motm-buy">
+                  <b>{euro(motm.price_cents, lang)}</b>
+                  <Link className="btn pink" href={`/${lang}/shop/${motm.slug}`}>{lang === "en" ? "See the book" : "Na stran knjige"} →</Link>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className="space">
           <figure>
