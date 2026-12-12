@@ -548,3 +548,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 @font-face { font-family: "Basquiat"; src: url("/fonts/basquiat-guaschetti.otf") format("opentype"); font-display: swap; }
 .hw-tape h1 { font-family: "Basquiat", var(--display); line-height: 1; letter-spacing: 0; max-width: 11em; font-size: clamp(56px, 8.6vw, 136px); }
 @media (max-width: 860px) { .hw-tape h1 { font-size: 54px; } }
+/* Test (Marc, 12 Dec): PRINTVETICA by Javier Guaschetti for the text under the tape; free for commercial use, file served unmodified. No Č/č: those fall back to the site font. */
+@font-face { font-family: "Printvetica"; src: url("/fonts/printvetica-guaschetti.otf") format("opentype"); font-display: swap; }
+.hw-sub, .hw-text, .hw-btn { font-family: "Printvetica", var(--marker); }
+.hw-sub { font-weight: 400; }
