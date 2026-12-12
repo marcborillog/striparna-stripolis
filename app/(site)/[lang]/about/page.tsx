@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 const C = {
   en: {
     kicker: "About us",
-    title: "A space run by artists",
+    title: ["A space run", "by artists"],
     index: [["story", "Our story"], ["publishing", "Stripolis publishing"], ["team", "Meet the team"]],
     intro: [
       "Stripolis is an independent comic book shop, creative studio and cultural initiative run by the Stripolis Institute.",
@@ -53,7 +53,7 @@ const C = {
   },
   sl: {
     kicker: "O nas",
-    title: "Prostor, ki ga vodijo umetniki",
+    title: ["Prostor, ki ga", "vodijo umetniki"],
     index: [["story", "Naša zgodba"], ["publishing", "Založba Stripolis"], ["team", "Spoznajte ekipo"]],
     intro: [
       "Stripolis je neodvisna striparna, ustvarjalni studio in kulturna pobuda, ki jo vodi Zavod Stripolis.",
@@ -107,7 +107,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
         <section className="ab-intro">
           <div className="wrap">
             <p className="ab-kicker">{x.kicker}</p>
-            <h1>{x.title}</h1>
+            <h1 className={`ab-title ${lang === "en" ? "en" : "sl"}`}>{x.title.map(l => <span key={l}>{l}</span>)}</h1>
             <nav className="ab-index" aria-label={x.kicker}>
               {x.index.map(([id, label], i) => <a key={id} href={`#${id}`}><b>0{i + 1}</b>{label} ↓</a>)}
             </nav>
