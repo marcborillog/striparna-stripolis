@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import { euro } from "@/lib/format";
 import { AdminShell, adminLang } from "@/components/AdminShell";
-import { arriveBox, deleteBox, payBox, reviewBox, uploadInvoice } from "../actions";
+import { arriveBox, deleteBox, payBox, uploadInvoice } from "../actions";
 import { vatPct } from "@/lib/finance";
 import { similarity, cleanInvoiceTitle } from "@/lib/match";
 import { BoxEnrich } from "@/components/BoxEnrich";
@@ -21,10 +21,8 @@ const T = {
     copies: "izvodov", cost: "stane", transport: "prevoz", retail: "prodajna vrednost", margin: "zaslužek, če prodamo vse",
     th: ["", "Naslov", "Kos", "Cena (račun)", "Nas stane / kos", "Naša cena"], here: "Prišel je ✓ (na zalogo)", hint: "Odkljukaj, kar manjka. Količino lahko popraviš.",
     del: "Izbriši (napačen račun)", due: "rok plačila", toPay: "Za plačati", paid: "Plačano", markPaid: "Označi kot plačano", undoPaid: "Ni plačano",
-    err: { nofile: "Izberi PDF.", unread: "Računa ne znam prebrati. Če ni od Pinceela, mora biti v Vercelu nastavljen OPENAI_API_KEY.", dup: "Ta račun je že naložen." } as Record<string, string>,
+    err: { nofile: "Izberi PDF.", unread: "Računa ne znam prebrati. Zaenkrat beremo samo račune Pinceela; za drugega dobavitelja ga vnesi ročno ali nam ga pošlji, da naredimo bralnik.", dup: "Ta račun je že naložen." } as Record<string, string>,
     warnT: "Samodejno preverjanje",
-    ai: "✨ Preveri z UI",
-    aiAgain: "✨ Ponovno preveri",
     isNew: "nov naslov (skrit na spletu)",
     same: "isti kot",
     okNew: "Račun prebran. Preveri vrstice spodaj.", okArr: "Stripi so na zalogi. Novi naslovi se zdaj dopolnjujejo spodaj.", warn: "Pozor, preveri:", missing: "manjka",
@@ -37,10 +35,8 @@ const T = {
     copies: "copies", cost: "costs", transport: "transport", retail: "retail value", margin: "profit if all sell",
     th: ["", "Title", "Qty", "Price (invoice)", "Costs us / copy", "Our price"], here: "It's here ✓ (add to stock)", hint: "Untick anything missing. You can correct the quantity.",
     del: "Delete (wrong invoice)", due: "due", toPay: "To pay", paid: "Paid", markPaid: "Mark as paid", undoPaid: "Not paid",
-    err: { nofile: "Choose a PDF.", unread: "I can't read this invoice. If it isn't from Pinceel, OPENAI_API_KEY must be set in Vercel.", dup: "This invoice is already uploaded." } as Record<string, string>,
+    err: { nofile: "Choose a PDF.", unread: "I can't read this invoice. For now only Pinceel invoices are read; for another supplier, add the titles by hand or send us the invoice so we can build a reader for it.", dup: "This invoice is already uploaded." } as Record<string, string>,
     warnT: "Automatic check",
-    ai: "✨ Review with AI",
-    aiAgain: "✨ Review again",
     isNew: "new title (hidden on web)",
     same: "same as",
     okNew: "Invoice read. Check the lines below.", okArr: "The comics are in stock. The new titles are being filled in below.", warn: "Careful, check:", missing: "missing",
@@ -134,7 +130,6 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
           {(() => { const w = warningsFor(b); return w.length > 0 && (
             <div className="warns"><b className="small">{t.warnT}</b><ul>{w.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
           ); })()}
-          {b.ai_note && <div className="ainote"><b className="small">✨ UI</b><div style={{ whiteSpace: "pre-wrap" }}>{b.ai_note}</div></div>}
           <input type="hidden" name="warnings" value={warningsFor(b).join(" | ")} />
           <div className="tblwrap"><table className="tbl lines">
             <thead><tr>{t.th.map((h, i) => <th key={i} className={i > 1 ? "num" : ""}>{h}</th>)}</tr></thead>
@@ -168,7 +163,6 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
           <p className="muted small">{t.hint}</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button className="btn">{t.here}</button>
-            <button className="sbtn" formAction={reviewBox} formNoValidate>{b.ai_note ? t.aiAgain : t.ai}</button>
             <button className="sbtn" formAction={deleteBox} formNoValidate data-confirm={lang === "sl" ? "Izbrišem to škatlo (račun)?" : "Delete this box (invoice)?"}>{t.del}</button>
           </div>
         </form>
