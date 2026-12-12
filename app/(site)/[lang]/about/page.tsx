@@ -53,7 +53,7 @@ const C = {
     // Marc's own text (12 Dec)
     marcRole: "The second room & events",
     marc: [
-      "Born in Barcelona and raised on comics, Marc trained as a journalist in Newcastle and landed in Ljubljana to volunteer for a Youth Center. One lucky day he went to Striparna Stripolis to buy a comic at the end of 2026 and, a few conversations later, he ended up deciding to help Izar relaunch the shop.",
+      "Born in Barcelona and raised on comics, Marc trained as a journalist in Newcastle and landed in Ljubljana to volunteer for a Youth Center. One lucky day at the end of 2026 he went to Striparna Stripolis to buy a comic and, a few conversations later, he ended up deciding to help Izar relaunch the shop.",
       "Since then he has built this website and the system that keeps the shop running behind the scenes. He has also taken charge of our second room, which is about to become a home for weekly events, concerts, workshops and anyone who wants to make things together.",
       "When he isn't at the shop (Saturdays and weekday afternoons), he writes, reads or makes music. His Slovenian is still a work in progress, so be patient, or teach him a couple of new words.",
     ],
