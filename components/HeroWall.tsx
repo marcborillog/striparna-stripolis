@@ -13,13 +13,13 @@ const TEXT = {
     title: "Ljubljanski dom neodvisnega stripa",
     sub: "Neodvisna striparna, ustvarjalni studio in kulturno središče v srcu Ljubljane.",
     text: "Grafični romani, underground stripi, fanzini in vizualno pripovedovanje. Odkrijte nove glasove, spoznajte ustvarjalce in raziščite umetnost stripa.",
-    shop: "V trgovino", gifts: "Ideje za darila", giftsNav: "Darila", menu: "Meni",
+    shop: "V trgovino", about: "O nas", giftsNav: "Darila", menu: "Meni",
   },
   en: {
     title: "Ljubljana's home for independent comics",
     sub: "An independent comic book shop, creative studio and cultural hub in the heart of Ljubljana.",
     text: "Graphic novels, underground comics, fanzines and visual storytelling. Discover new voices, meet creators and explore the art of comics.",
-    shop: "Shop", gifts: "Gift ideas", giftsNav: "Gifts", menu: "Menu",
+    shop: "Shop", about: "About us", giftsNav: "Gifts", menu: "Menu",
   },
 };
 
@@ -76,7 +76,7 @@ export function HeroWall({ lang, covers }: { lang: Lang; covers: string[] }) {
         </div>
         <div className="hw-ctas">
           <Link className="hw-btn pink" href={`/${lang}/shop`}>{x.shop} →</Link>
-          <Link className="hw-btn paper" href={`/${lang}/darila`}>{x.gifts} →</Link>
+          <Link className="hw-btn paper" href={`/${lang}/about`}>{x.about} →</Link>
         </div>
       </div>
     </section>
