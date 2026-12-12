@@ -544,7 +544,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 }
 @media (prefers-reduced-motion: reduce) { .hw-row { animation: none; } }
 
-/* TEST ONLY (Marc, 12 Dec): Basquiat for the headline on the tape. Licence not cleared: do not merge to main. */
-@font-face { font-family: "Basquiat"; src: url("/fonts/basquiat-test.woff2") format("woff2"); font-display: swap; }
-.hw-tape h1 { font-family: "Basquiat", var(--display); line-height: 1; letter-spacing: 0; max-width: 15em; font-size: clamp(40px, 5.6vw, 88px); }
-@media (max-width: 860px) { .hw-tape h1 { font-size: 36px; } }
+/* Headline font on the tape (Marc, 12 Dec): BASQUIAT by Javier Guaschetti, freeware for personal and commercial use; file served unmodified (licence forbids changes). No Č/č. */
+@font-face { font-family: "Basquiat"; src: url("/fonts/basquiat-guaschetti.otf") format("opentype"); font-display: swap; }
+.hw-tape h1 { font-family: "Basquiat", var(--display); line-height: 1; letter-spacing: 0; max-width: 11em; font-size: clamp(56px, 8.6vw, 136px); }
+@media (max-width: 860px) { .hw-tape h1 { font-size: 54px; } }
