@@ -10,13 +10,13 @@ const size = (src: string, w: number) => (src.startsWith("/img/p/") ? `${src}${s
 
 const TEXT = {
   sl: {
-    title: "Ljubljanski dom neodvisnega stripa.",
+    title: "Ljubljanski dom neodvisnega stripa",
     sub: "Neodvisna striparna, ustvarjalni studio in kulturno središče v srcu Ljubljane.",
     text: "Grafični romani, underground stripi, fanzini in vizualno pripovedovanje. Odkrijte nove glasove, spoznajte ustvarjalce in raziščite umetnost stripa.",
     shop: "V trgovino", gifts: "Ideje za darila", giftsNav: "Darila", menu: "Meni",
   },
   en: {
-    title: "Ljubljana's home for independent comics.",
+    title: "Ljubljana's home for independent comics",
     sub: "An independent comic book shop, creative studio and cultural hub in the heart of Ljubljana.",
     text: "Graphic novels, underground comics, fanzines and visual storytelling. Discover new voices, meet creators and explore the art of comics.",
     shop: "Shop", gifts: "Gift ideas", giftsNav: "Gifts", menu: "Menu",
