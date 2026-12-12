@@ -79,6 +79,7 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
               </form>
             </div>
             <p className="small" style={{ marginTop: 12 }}>
+              <Link href={`/${lang}/darila`}><b>{lang === "en" ? "🎁 Gift ideas" : "🎁 Ideje za darila"}</b></Link>{" · "}
               {Object.values(TOPICS).filter(tp => all.some(tp.match)).map((tp, i) => (
                 <span key={tp.path}>{i > 0 && " · "}<Link href={`/${lang}/${tp.path}`}>{lang === "en" ? tp.en[0] : tp.sl[0]}</Link></span>
               ))}
