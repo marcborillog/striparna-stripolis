@@ -568,3 +568,10 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .motm-buy { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 .motm-buy b { font: 400 40px/1 var(--display); }
 @media (max-width: 700px) { .motm .wrap { grid-template-columns: 1fr; } .motm-cover { width: min(70%, 280px); margin-inline: auto; } .motm-why { font-size: 16px; } }
+
+/* Newsletter opt-in in the cart */
+.nl-opt { margin: 14px 0 4px; padding-top: 12px; border-top: 1px dashed var(--ink); }
+.nl-opt .check { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 36px; font-size: 14px; }
+.nl-opt .check input { width: 18px; height: 18px; accent-color: var(--orange); flex: none; }
+.nl-more { padding: 4px 0 0 26px; }
+.nl-more select { max-width: 220px; }
