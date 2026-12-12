@@ -550,5 +550,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 @media (max-width: 860px) { .hw-tape h1 { font-size: 54px; } }
 /* Test (Marc, 12 Dec): PRINTVETICA by Javier Guaschetti for the text under the tape; free for commercial use, file served unmodified. No Č/č: those fall back to the site font. */
 @font-face { font-family: "Printvetica"; src: url("/fonts/printvetica-guaschetti.otf") format("opentype"); font-display: swap; }
-.hw-sub, .hw-text, .hw-btn { font-family: "Printvetica", var(--marker); }
-.hw-sub { font-weight: 400; }
+/* Printvetica has one (bold) weight: menu, subtitle and buttons use it; a missing letter (Č) falls back to bold Helvetica/Arial, its model. Long text in plain Helvetica/Arial. */
+.hw-nav, .hw-menu nav, .hw-sub, .hw-btn { font-family: "Printvetica", "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 700; }
+.hw-text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 400; }
