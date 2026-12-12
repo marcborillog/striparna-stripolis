@@ -240,3 +240,16 @@ create table if not exists events (
 -- Book Club: one event a month (first Monday) with its comic; that comic is also the comic of the month.
 alter table events add column if not exists kind text not null default '';   -- '' | club
 alter table events add column if not exists product_id int references products(id) on delete set null;
+-- Dec 12 2026 (Marc): events repeat weekly, every other week or monthly (same weekday, e.g. 2nd Wednesday).
+alter table events add column if not exists repeat text not null default '';   -- '' | weekly | biweekly | monthly
+update events set repeat = 'weekly' where weekly and repeat = '';
+-- Book of the Month: featured on the website and read at the Book Club (first Monday of the month).
+-- why_sl / why_en are written by the team, never generated.
+create table if not exists book_of_month (
+  month date primary key,                    -- first day of the month
+  product_id int references products(id) on delete set null,
+  why_sl text not null default '',
+  why_en text not null default '',
+  club_time text not null default '19:00',
+  updated_at timestamptz not null default now()
+);

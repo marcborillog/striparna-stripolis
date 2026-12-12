@@ -238,3 +238,9 @@ form.li .grow { flex: 1 1 14em; }
 .missbar { display: flex; flex-wrap: wrap; gap: 4px 0; align-items: baseline; margin: 0 0 14px; }
 .missbar a { text-decoration: none; padding: 2px 4px; border-radius: 6px; }
 .missbar a:hover, .missbar a[aria-current] { background: var(--line); }
+/* Events calendar: always 7 columns (Mon–Sun), compact on phones */
+.cal.evcal { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 4px; }
+.evcal .day { min-height: 92px; padding: 6px; gap: 4px; }
+.evcal .evhead { text-align: center; }
+.evcal .post { font-size: 12px; padding: 4px 5px; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .evcal .day { min-height: 60px; padding: 3px; } .evcal .post { font-size: 10px; padding: 2px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; } .evcal .post b { display: none; } }
