@@ -654,3 +654,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .nlp-em { flex: none; }
   .nlp-go { width: 100%; }
 }
+
+/* Phones: no digital shelf, go straight to the next section (Marc, 12 Dec) */
+@media (max-width: 760px) { .hb-shelf { display: none; } }
