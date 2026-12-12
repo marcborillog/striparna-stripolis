@@ -169,7 +169,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
             <h2>{x.teamTitle}</h2>
             <article className="ab-person">
               <header>
-                <span className="ab-initial" aria-hidden="true">IL</span>
+                <img className="ab-face" src="/img/izar.webp" alt="Izar Lunaček" width={660} height={440} />
                 <div>
                   <h3>Izar Lunaček</h3>
                   <p className="ab-role">{x.izarRole}</p>

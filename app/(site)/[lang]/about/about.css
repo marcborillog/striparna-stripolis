@@ -52,6 +52,7 @@ html:has(.ab) { scroll-behavior: smooth; }
 .ab-person { margin-top: clamp(32px, 4vw, 52px); max-width: 880px; background: var(--card); border: 2px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); padding: clamp(24px, 4vw, 44px); }
 .ab-person header { display: flex; align-items: center; gap: 20px; margin-bottom: 22px; }
 .ab-initial { flex: none; width: 84px; height: 84px; border-radius: 50%; background: var(--pink); color: #fff; display: grid; place-items: center; font: 400 40px/1 var(--display); border: 2px solid var(--ink); }
+.ab-face { flex: none; width: 132px; height: 132px; object-fit: cover; object-position: 50% 30%; border-radius: 50%; border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--pink); }
 .ab-person h3 { font-size: clamp(36px, 4vw, 52px); }
 .ab-role { margin: 6px 0 0; font: 500 13px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--soft); }
 .ab-person > p { font-size: 17px; line-height: 1.65; margin: 0 0 14px; }
@@ -71,6 +72,6 @@ html:has(.ab) { scroll-behavior: smooth; }
   .ab-index a { width: 100%; justify-content: space-between; }
   .ab-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ab-person header { align-items: flex-start; }
-  .ab-initial { width: 64px; height: 64px; font-size: 30px; }
+  .ab-face { width: 88px; height: 88px; }
   .ab-person-books a { width: 76px; }
 }
