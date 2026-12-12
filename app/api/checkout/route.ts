@@ -58,6 +58,14 @@ export async function POST(req: Request) {
   const kg = (grams / 1000).toLocaleString(lang === "sl" ? "sl-SI" : "en-GB", { maximumFractionDigits: 1 });
   const stripeKey = ONLINE_PAYMENTS ? process.env.STRIPE_SECRET_KEY : undefined;
 
+  // Newsletter opt-in from the checkout form (unticked by default). Only switches lists ON; the language picked here wins.
+  const nl = body.newsletter;
+  if (nl && typeof nl === "object" && (nl.comics || nl.events)) {
+    const nlLang = nl.lang === "en" ? "en" : nl.lang === "sl" ? "sl" : lang;
+    await sql`insert into subscribers (email, lang, comics, events) values (${email.toLowerCase()}, ${nlLang}, ${!!nl.comics}, ${!!nl.events})
+      on conflict (email) do update set lang = excluded.lang, comics = subscribers.comics or excluded.comics, events = subscribers.events or excluded.events`.catch(() => {});
+  }
+
   const [order] = await sql<{ id: number }[]>`
     insert into orders (name, email, phone, lang, shipping, address, note, payment, status, total_cents, shipping_cents, parcel_g)
     values (${name}, ${email}, ${phone}, ${lang}, ${shipping}, ${address}, ${String(body.note || "").slice(0, 500)},

@@ -13,6 +13,9 @@ export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: R
   const [country, setCountry] = useState("SI");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [nl, setNl] = useState(false);
+  const [nlComics, setNlComics] = useState(true);
+  const [nlEvents, setNlEvents] = useState(true);
   const fmt = (c: number) => new Intl.NumberFormat(lang === "sl" ? "sl-SI" : "en-IE", { style: "currency", currency: "EUR" }).format(c / 100);
   const sub = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
   const grams = parcelGrams(items.map(i => ({ grams: weights[i.id] || DEFAULT_G, qty: i.qty })));
@@ -31,6 +34,7 @@ export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: R
       body: JSON.stringify({
         lang, shipping: ship, items: items.map(i => ({ id: i.id, qty: i.qty })),
         name: f.get("name"), email: f.get("email"), phone: f.get("phone"), street: f.get("street"), postcode: f.get("postcode"), city: f.get("city"), country: f.get("country"), note: f.get("note"),
+        newsletter: nl && (nlComics || nlEvents) ? { comics: nlComics, events: nlEvents, lang: f.get("nl_lang") } : null,
       }),
     }).then(r => r.json()).catch(() => ({ error: "network" }));
     if (res.url) { window.location.href = res.url; return; }
@@ -94,6 +98,20 @@ export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: R
           </div>
         </>}
         <div className="field"><label htmlFor="c-note">{t.note}</label><input className="input" id="c-note" name="note" /></div>
+        <div className="nl-opt">
+          <label className="check"><input type="checkbox" checked={nl} onChange={e => setNl(e.target.checked)} />{t.nlAsk}</label>
+          {nl && <div className="nl-more">
+            <p className="small" style={{ fontWeight: 700 }}>{t.nlWhat}</p>
+            <label className="check"><input type="checkbox" checked={nlComics} onChange={e => setNlComics(e.target.checked)} />{t.nlComics}</label>
+            <label className="check"><input type="checkbox" checked={nlEvents} onChange={e => setNlEvents(e.target.checked)} />{t.nlEvents}</label>
+            <label className="small" htmlFor="c-nl-lang" style={{ fontWeight: 700, display: "block", marginTop: 8 }}>{t.nlLang}</label>
+            <select className="input" id="c-nl-lang" name="nl_lang" defaultValue={lang}>
+              <option value="sl">Slovenščina</option>
+              <option value="en">English</option>
+            </select>
+            <p className="muted small" style={{ marginTop: 6 }}>{t.nlNote}</p>
+          </div>}
+        </div>
         {ship === "post" && <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 8 }}><span>{t.postage} ({countryName(country, lang)}, ~{kg} kg)</span><span>{postCents === null ? "—" : fmt(postCents)}</span></div>}
         {ship === "post" && postCents === null && <p className="err">{t.tooHeavy}</p>}
         <div className="total"><span>{t.subtotal}</span><span>{fmt(total)}</span></div>
