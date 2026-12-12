@@ -5,12 +5,15 @@ import { CartProvider } from "@/components/cart";
 import type { Metadata } from "next";
 import { ALLOW_INDEXING, SITE_URL } from "@/lib/site";
 import { Bebas_Neue, DM_Mono, DM_Sans, Inter_Tight } from "next/font/google";
+import localFont from "next/font/local";
 import { introGate } from "@/components/Intro";
 import "../../site.css";
 
 // Fonts are downloaded at build time and served from our own domain: faster, and no visitor data goes to Google.
 const display = Bebas_Neue({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--f-display", display: "swap" });
 const marker = Inter_Tight({ weight: ["500", "700", "900"], subsets: ["latin", "latin-ext"], variable: "--f-marker", display: "swap" });
+// Home top buttons (Marc, 12 Dec): "Post" by Guaschetti, Apache 2.0, file in app/fonts. It has no Č: missing letters fall back to Arial.
+const post = localFont({ src: "../../fonts/Post.otf", variable: "--f-post", display: "swap" });
 const mono = DM_Mono({ weight: ["400", "500"], subsets: ["latin", "latin-ext"], variable: "--f-mono", display: "swap" });
 const text = DM_Sans({ subsets: ["latin", "latin-ext"], axes: ["opsz"], variable: "--f-text", display: "swap" });
 
@@ -34,7 +37,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   return (
-    <html lang={lang} className={`${display.variable} ${marker.variable} ${mono.variable} ${text.variable}`} suppressHydrationWarning>
+    <html lang={lang} className={`${display.variable} ${marker.variable} ${mono.variable} ${text.variable} ${post.variable}`} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <script dangerouslySetInnerHTML={{ __html: introGate }} />

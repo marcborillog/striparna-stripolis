@@ -519,7 +519,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .hw-sub { margin: 0 0 10px; font: 700 clamp(20px, 1.9vw, 27px)/1.2 var(--hw-font); letter-spacing: -.01em; color: #fff; text-wrap: balance; }
 .hw-text { margin: 0; font: 400 16px/1.55 var(--hw-font); color: rgba(240,237,232,.85); }
 .hw-ctas { display: flex; gap: 12px; flex: none; }
-.hw-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: 0 30px; font: 700 18px/1 var(--hw-font); text-decoration: none; transition: transform .12s, box-shadow .12s; }
+.hw-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: 0 30px; font: 400 26px/1 var(--f-post), Arial, sans-serif; text-decoration: none; transition: transform .12s, box-shadow .12s; }
 .hw-btn.pink { background: var(--pink); color: #fff; }
 .hw-btn.paper { background: var(--paper); color: var(--ink); }
 .hw-btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 #fff; }
@@ -540,7 +540,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .hw-foot { padding: 20px var(--gutter) 28px; gap: 18px; }
   .hw-sub { font-size: 19px; }
   .hw-text { font-size: 15px; }
-  .hw-btn { min-height: 56px; padding: 0 10px; font-size: 17px; }
+  .hw-btn { min-height: 56px; padding: 0 10px; font-size: 23px; }
 }
 @media (prefers-reduced-motion: reduce) { .hw-row { animation: none; } }
 
