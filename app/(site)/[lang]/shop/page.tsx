@@ -48,6 +48,8 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
     author: (a, b) => (!a.author ? 1 : 0) - (!b.author ? 1 : 0) || surname(a.author).localeCompare(surname(b.author), coll) || a.title.localeCompare(b.title, coll),
   };
   if (by[sort]) list.sort(by[sort]);
+  // Recommended (default): our order, but everything we have a copy of comes first; sold-out titles go to the end (Marc).
+  else list.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
   const sorts: [string, string][] = sl
     ? [["", "Priporočeno"], ["new", "Najnovejše"], ["cheap", "Cena: od najnižje"], ["dear", "Cena: od najvišje"], ["az", "Naslov A–Ž"], ["author", "Avtor A–Ž"]]
     : [["", "Recommended"], ["new", "Newest first"], ["cheap", "Price: low to high"], ["dear", "Price: high to low"], ["az", "Title A–Z"], ["author", "Author A–Z"]];
