@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { dict } from "@/lib/i18n";
-import { getProducts, freshFromBoxes } from "@/lib/data";
+import { getArrivals, getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
 import { SHOP, SITE_URL } from "@/lib/site";
 import { Header, Footer, statusText } from "@/components/Chrome";
@@ -32,7 +32,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const { lang, state, hours, today, announcement } = await pageBase(params);
   const t = dict(lang);
   // The home page only shows what is actually on the shelf
-  const products = (await getProducts({ onlineOnly: true })).filter(p => p.stock > 0);
+  const online = await getProducts({ onlineOnly: true });
+  const products = online.filter(p => p.stock > 0);
   const desc = (p: (typeof products)[number]) => (lang === "en" ? p.description_en : p.description_sl);
   const withCover = products.filter(p => p.image_url);
   const hero = products.filter(p => p.hero_rank).sort((a, b) => (a.hero_rank ?? 9) - (b.hero_rank ?? 9));
@@ -40,14 +41,17 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const gift = products.find(p => p.slug === "skrivnostna-skatla-bozic");
   const top = fan[0];
   // Fresh on the shelf: what came in the latest Pinceel boxes (newest first), topped up with titles marked "new".
-  const boxIds = await freshFromBoxes();
-  const fromBoxes = boxIds.map(id => products.find(p => p.id === id)).filter((p): p is (typeof products)[number] => !!p && p.kind !== "merch");
-  const fresh = [...fromBoxes, ...products.filter(p => p.badge === "new" && !fromBoxes.includes(p))].slice(0, 16);
+  // Fresh on the shelf: only what came in a box (or was added) in the last 60 days, newest first (Marc, 12 Dec).
+  const arrivals = await getArrivals();
+  const since = Date.now() - 60 * 864e5;
+  const fresh = products.filter(p => p.kind !== "merch" && (arrivals.get(p.id) ?? 0) >= since)
+    .sort((a, b) => (arrivals.get(b.id) ?? 0) - (arrivals.get(a.id) ?? 0)).slice(0, 16);
   // People buy series in order: standalones and first volumes first, later volumes last (Marc, 5 Dec).
   const sequel = (p: (typeof products)[number]) => /\b(vol\.?|volume|book|part|tome|knjiga|del)\s*([2-9]|\d{2})\b|\b[2-9]\s*[–-]\s*\d/i.test(p.title);
   const picks = products.filter(p => desc(p).length > 80 && !fresh.includes(p) && p.kind !== "kids" && !p.hero_rank)
     .sort((a, b) => Number(sequel(a)) - Number(sequel(b)) || Number(b.featured) - Number(a.featured)).slice(0, 14);
-  const made = products.filter(p => /Graščina/.test(p.title) && p.badge !== "set").slice(0, 3);
+  // Made here: every book Zavod Stripolis published (the "Our own edition" tick in Stock), sold-out ones too, those in stock first.
+  const made = online.filter(p => p.house).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
   const kids = products.filter(p => p.kind === "kids");
   // Covers for the opening screen: comics on the shelf with a cover, standalones and first volumes only,
   // nothing erotic (Marc's rules), 9 at random
@@ -208,16 +212,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <section className="events band">
-          <div className="wrap">
-            <div className="big">Tinta<span>&amp; fest</span></div>
-            <div>
-              <h2>{t.eventsTitle}</h2>
-              <p style={{ marginTop: 14, fontSize: 19 }}>{t.eventsText}</p>
-              <a className="link-arrow" href="https://www.instagram.com/striparnastripolis">Instagram →</a>
-            </div>
-          </div>
-        </section>
       </main>
       <Footer lang={lang} hours={hours} />
     </>

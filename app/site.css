@@ -194,7 +194,7 @@ p { margin: 0 0 1em; }
 .made p { font: 15px/1.75 var(--mono); color: var(--soft); }
 .made .covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .made .covers .cover { box-shadow: 6px 6px 0 var(--ink); }
-.made .covers a:nth-child(2) { transform: translateY(-22px); }
+.made .covers a:nth-child(3n+2) { transform: translateY(-22px); }
 
 /* visit */
 .visit .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
