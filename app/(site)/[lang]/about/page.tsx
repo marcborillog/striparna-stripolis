@@ -1,38 +1,192 @@
 import { staticMeta } from "@/lib/seo";
 import Link from "next/link";
-import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
+import { sql } from "@/lib/db";
 import { Header, Footer } from "@/components/Chrome";
+import { Cover } from "@/components/Cover";
+import "./about.css";
 
-export const generateMetadata = staticMeta("/about", ["O nas", "Striparna Stripolis je specializirana trgovina s stripi v središču Ljubljane, ki jo vodi Zavod Stripolis, soorganizator festivala Tinta."], ["About us", "Striparna Stripolis is a specialist comic shop in central Ljubljana, run by Zavod Stripolis, co-organiser of the Tinta comics festival."]);
+export const generateMetadata = staticMeta("/about", ["O nas", "Stripolis je neodvisna striparna, ustvarjalni studio in kulturna pobuda, ki jo vodi Zavod Stripolis, soorganizator festivala Tinta."], ["About us", "Stripolis is an independent comic book shop, creative studio and cultural initiative run by the Stripolis Institute, co-organiser of the Tinta comics festival."]);
 
 export const dynamic = "force-dynamic";
 
+/*
+ * About page (Marc, 12 Dec). Intro text: Marc's. History and Izar: only facts from
+ * RTV SLO (19 Dec 2019), STA/Metropolitan (20 Dec 2019), Visit Ljubljana (Oct 2025) and Wikipedia.
+ * Slovene: my translation, for Izar to check. Marc writes his own bio: until then his card is not shown.
+ */
+const C = {
+  en: {
+    kicker: "About us",
+    title: "A space run by artists",
+    index: [["story", "Our story"], ["publishing", "Stripolis publishing"], ["team", "Meet the team"]],
+    intro: [
+      "Stripolis is an independent comic book shop, creative studio and cultural initiative run by the Stripolis Institute.",
+      "We're here because we believe comics are more than entertainment. They're an art form, a way of seeing the world and a meeting point for different ideas, voices and perspectives.",
+      "At our shop on Poljanska 11, you'll find Slovenian and international comics, graphic novels, independent publications, fanzines and illustrated books. From cult classics to unexpected discoveries, everything is selected by people who genuinely love reading comics.",
+      "But Stripolis has always been about more than what's on the shelves. We co-organise the Tinta Comics Festival, host exhibitions, book launches, workshops and encounters with artists, and work to bring the local and international comics community closer together.",
+    ],
+    tagline: ["A place for comics.", "A space for people."],
+    storyKicker: "History",
+    storyTitle: "How Stripolis happened",
+    story: [
+      ["2012", "Comic nights", "It starts with monthly comic evenings at Kino Šiška: readings, talks and artists, organised by Izar Lunaček."],
+      ["2013", "Stripolisfest", "The evenings grow into a festival. Stripolisfest runs in Ljubljana every year until 2016."],
+      ["2014", "The first shop", "Our first comic shelves open at Pritličje, the bar next to Ljubljana's City Hall. Later the shop moves to Vodnikova domačija in Šiška."],
+      ["2017", "Tinta", "Stripolisfest becomes Tinta, a bigger festival co-organised with Kino Šiška. Every year at Tinta we give the Zlatirepec award for the best Slovenian comics."],
+      ["2019", "Poljanska 11", "In December the shop comes back to the centre, to Poljanska cesta 11: a comic shop, open studio and event space in one."],
+      ["Today", "Still drawing", "At least one event a month at the shop, Tinta every October and Poljanska fest every September."],
+    ],
+    pubKicker: "Publishing house",
+    pubTitle: "We make comics too",
+    pubText: "Stripolis is also a publisher. We publish Slovenian authors and bring great international comics into Slovenian, books we would want to find on our own shelves. Here are the ones on our shelves right now.",
+    pubCta: "Explore the shop",
+    teamKicker: "Meet the team",
+    teamTitle: "The people behind the counter",
+    izarRole: "Founder, cartoonist",
+    izar: [
+      "Izar draws comics, illustrates books and runs Stripolis. He studied painting at the Academy of Fine Arts and comparative literature in Ljubljana, and has a PhD in philosophy, which he later turned into a comic, Sveto in smešno.",
+      "His comics have appeared since 1999 in Stripburger, Mladina, Delo and Slovenske novice. Paradise Misplaced was the first Slovenian web comic, and Animal Noir, drawn with Nejc Jurn, was the first Slovenian comic published in the USA (IDW, 2017). Three books he illustrated carry the Zlata hruška mark for quality children's books.",
+      "He started the comic nights that grew into Stripolisfest and Tinta, and he is also behind Poljanska fest.",
+    ],
+    izarBooks: "His books in the shop",
+  },
+  sl: {
+    kicker: "O nas",
+    title: "Prostor, ki ga vodijo umetniki",
+    index: [["story", "Naša zgodba"], ["publishing", "Založba Stripolis"], ["team", "Spoznajte ekipo"]],
+    intro: [
+      "Stripolis je neodvisna striparna, ustvarjalni studio in kulturna pobuda, ki jo vodi Zavod Stripolis.",
+      "Tu smo, ker verjamemo, da so stripi več kot zabava. So umetnost, način gledanja na svet in stičišče različnih idej, glasov in pogledov.",
+      "V naši striparni na Poljanski 11 boste našli slovenske in tuje stripe, grafične romane, neodvisne publikacije, fanzine in ilustrirane knjige. Od kultnih klasik do nepričakovanih odkritij: vse izberejo ljudje, ki stripe res radi berejo.",
+      "A Stripolis je bil vedno več kot to, kar je na policah. Soorganiziramo festival stripa Tinta, pripravljamo razstave, predstavitve knjig, delavnice in srečanja z avtorji ter povezujemo domačo in mednarodno stripovsko skupnost.",
+    ],
+    tagline: ["Prostor za stripe.", "Prostor za ljudi."],
+    storyKicker: "Zgodovina",
+    storyTitle: "Kako je nastal Stripolis",
+    story: [
+      ["2012", "Stripovski večeri", "Začne se z mesečnimi stripovskimi večeri v Kinu Šiška: branja, pogovori in avtorji, ki jih pripravlja Izar Lunaček."],
+      ["2013", "Stripolisfest", "Iz večerov zraste festival. Stripolisfest poteka v Ljubljani vsako leto do leta 2016."],
+      ["2014", "Prva striparna", "Prve police s stripi odpremo v lokalu Pritličje poleg Mestne hiše. Pozneje se striparna preseli na Vodnikovo domačijo v Šiški."],
+      ["2017", "Tinta", "Stripolisfest postane Tinta, večji festival, ki ga soorganiziramo s Kinom Šiška. Na Tinti vsako leto podelimo nagrado zlatirepec za najboljše slovenske stripe."],
+      ["2019", "Poljanska 11", "Decembra se striparna vrne v središče, na Poljansko cesto 11: striparna, odprti atelje in prireditveni prostor hkrati."],
+      ["Danes", "Še vedno rišemo", "Vsaj en dogodek na mesec v striparni, Tinta vsak oktober in Poljanska fest vsak september."],
+    ],
+    pubKicker: "Založba",
+    pubTitle: "Stripe tudi izdajamo",
+    pubText: "Stripolis je tudi založba. Izdajamo slovenske avtorje in v slovenščino prinašamo odlične tuje stripe, knjige, ki bi jih želeli najti na svojih policah. Tukaj so tiste, ki so trenutno na naših policah.",
+    pubCta: "Razišči trgovino",
+    teamKicker: "Spoznajte ekipo",
+    teamTitle: "Ljudje za pultom",
+    izarRole: "Ustanovitelj, stripar",
+    izar: [
+      "Izar riše stripe, ilustrira knjige in vodi Stripolis. Študiral je slikarstvo na Akademiji za likovno umetnost in primerjalno književnost v Ljubljani ter doktoriral iz filozofije, doktorat pa pozneje predelal v strip Sveto in smešno.",
+      "Njegovi stripi od leta 1999 izhajajo v Stripburgerju, Mladini, Delu in Slovenskih novicah. Založeni raj je bil prvi slovenski spletni strip, Animal Noir (Kosmati krimič), ki ga je narisal z Nejcem Jurnom, pa prvi slovenski strip, izdan v ZDA (IDW, 2017). Tri knjige z njegovimi ilustracijami nosijo znak kakovosti zlata hruška.",
+      "Začel je stripovske večere, iz katerih sta zrasla Stripolisfest in Tinta, je pa tudi pobudnik festivala Poljanska fest.",
+    ],
+    izarBooks: "Njegove knjige v striparni",
+  },
+};
+
+type Book = { slug: string; title: string; author: string; image_url: string };
+
 export default async function About({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, state, hours, announcement } = await pageBase(params);
-  const t = dict(lang);
+  const x = C[lang === "en" ? "en" : "sl"];
+  const [published, izarBooks] = await Promise.all([
+    sql<Book[]>`select slug, title, author, image_url from products
+      where online and stock > 0 and publisher ilike '%stripolis%' and coalesce(image_url,'') <> '' order by id`,
+    sql<Book[]>`select slug, title, author, image_url from products
+      where online and stock > 0 and author ilike '%lunaček%' and coalesce(image_url,'') <> '' order by id limit 4`,
+  ]);
   return (
     <>
       <Header lang={lang} path="/about" state={state} announcement={announcement} active="about" />
-      <main>
-        <section className="band">
-          <div className="wrap visit" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 40 }}>
-            <h1 style={{ maxWidth: "14ch" }}>{t.aboutTitle}</h1>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 40, alignItems: "start" }}>
-              <div style={{ fontSize: 19 }}>
-                <p>{t.about1}</p>
-                <p>{t.about2}</p>
-                <p>{t.about3}</p>
-                <p style={{ marginTop: 24 }}><Link className="btn" href={`/${lang}/shop`}>{t.shopCta} →</Link></p>
+      <main className="ab">
+        {/* 1 · Intro */}
+        <section className="ab-intro">
+          <div className="wrap">
+            <p className="ab-kicker">{x.kicker}</p>
+            <h1>{x.title}</h1>
+            <nav className="ab-index" aria-label={x.kicker}>
+              {x.index.map(([id, label], i) => <a key={id} href={`#${id}`}><b>0{i + 1}</b>{label} ↓</a>)}
+            </nav>
+            <div className="ab-intro-grid">
+              <div className="ab-intro-text">
+                <p className="ab-lead">{x.intro[0]}</p>
+                {x.intro.slice(1).map(p => <p key={p}>{p}</p>)}
               </div>
-              <div className="scene photo"><img src="/img/tienda-estanterias.jpg" alt={lang === "sl" ? "Police s stripi v Striparni Stripolis" : "Comic shelves at Striparna Stripolis"} /></div>
+              <figure className="ab-photo">
+                <img src="/img/tienda-estanterias.jpg" alt={lang === "en" ? "Comic shelves at Stripolis, Poljanska 11" : "Police s stripi v Stripolisu na Poljanski 11"} />
+              </figure>
             </div>
           </div>
         </section>
-        <section className="ask band">
+        <div className="ab-tape" aria-label={x.tagline.join(" ")}><span>{x.tagline[0]}</span> <span>{x.tagline[1]}</span></div>
+
+        {/* 2 · History: a strip of panels on dark */}
+        <section id="story" className="ab-story">
           <div className="wrap">
-            <h2>{t.eventsTitle}</h2>
-            <p style={{ fontSize: 19 }}>{t.eventsText}</p>
+            <p className="ab-kicker">{x.storyKicker}</p>
+            <h2>{x.storyTitle}</h2>
+            <ol className="ab-panels">
+              {x.story.map(([year, title, text]) => (
+                <li key={year}>
+                  <span className="ab-year">{year}</span>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 3 · Publishing: pink, covers on a table */}
+        <section id="publishing" className="ab-pub">
+          <div className="wrap">
+            <div className="ab-pub-copy">
+              <p className="ab-kicker">{x.pubKicker}</p>
+              <h2>{x.pubTitle}</h2>
+              <p>{x.pubText}</p>
+              <Link className="ab-btn" href={`/${lang}/shop`}>{x.pubCta} →</Link>
+            </div>
+            {published.length > 0 && (
+              <div className="ab-covers">
+                {published.slice(0, 8).map((b, i) => (
+                  <Link key={b.slug} href={`/${lang}/shop/${b.slug}`} style={{ ["--r" as string]: `${[-4, 3, -2, 5, -3, 2, -5, 4][i % 8]}deg` }} aria-label={b.title}>
+                    <Cover src={b.image_url} title={b.title} author={b.author} />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 4 · Team: comic-panel cards */}
+        <section id="team" className="ab-team">
+          <div className="wrap">
+            <p className="ab-kicker">{x.teamKicker}</p>
+            <h2>{x.teamTitle}</h2>
+            <article className="ab-person">
+              <header>
+                <span className="ab-initial" aria-hidden="true">IL</span>
+                <div>
+                  <h3>Izar Lunaček</h3>
+                  <p className="ab-role">{x.izarRole}</p>
+                </div>
+              </header>
+              {x.izar.map(p => <p key={p}>{p}</p>)}
+              {izarBooks.length > 0 && (
+                <div className="ab-person-books">
+                  <p className="ab-role">{x.izarBooks}</p>
+                  <div>
+                    {izarBooks.map(b => (
+                      <Link key={b.slug} href={`/${lang}/shop/${b.slug}`} aria-label={b.title}><Cover src={b.image_url} title={b.title} author={b.author} /></Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </article>
           </div>
         </section>
       </main>
