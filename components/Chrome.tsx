@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Lang } from "@/lib/types";
 import { dict } from "@/lib/i18n";
 import { LogoWord } from "./LogoWord";
-import { CartCount } from "./cart";
+import { TopNav } from "./TopNav";
 import { NewsletterForm } from "./forms";
 import type { OpenState } from "@/lib/data";
 import type { Hours } from "@/lib/types";
@@ -18,36 +18,9 @@ export function statusText(lang: Lang, s: OpenState) {
   return t.closedNow;
 }
 
-export function Header({ lang, path, state, announcement, active }: { lang: Lang; path: string; state: OpenState; announcement: string; active?: string }) {
-  const t = dict(lang);
-  return (
-    <>
-      <div className="topbar">
-        <div className="wrap">
-          <span>{SHOW_HOURS && <><span className={`dot ${state.open ? "on" : ""}`} />{statusText(lang, state)} · </>}Poljanska cesta 11, Ljubljana</span>
-          {SHOW_HOURS && announcement && <span className="ann">{announcement}</span>}
-        </div>
-      </div>
-      <header className="header">
-        <div className="wrap">
-          <Link href={`/${lang}`} className="brand" aria-label="Striparna Stripolis">
-            <LogoWord />
-            <span><span>Striparna</span><span>Ljubljana</span></span>
-          </Link>
-          <nav className="nav" aria-label="Main">
-            <Link href={`/${lang}/shop`} aria-current={active === "shop" ? "page" : undefined}>{t.nav.shop}</Link>
-            <Link href={`/${lang}/about`} aria-current={active === "about" ? "page" : undefined}>{t.nav.about}</Link>
-            <Link href={`/${lang}/visit`} aria-current={active === "visit" ? "page" : undefined}>{t.nav.visit}</Link>
-            <Link href={`/${lang}/cart`} className="cart">{t.nav.cart}<CartCount /></Link>
-            <span className="langs">
-              <Link href={`/sl${path}`} aria-current={lang === "sl" ? "true" : undefined} hrefLang="sl">SL</Link>
-              <Link href={`/en${path}`} aria-current={lang === "en" ? "true" : undefined} hrefLang="en">EN</Link>
-            </span>
-          </nav>
-        </div>
-      </header>
-    </>
-  );
+// Same menu as the home top on every page, on a dark bar, no top strip (Marc, 12 Dec).
+export function Header({ lang, path, active }: { lang: Lang; path: string; state?: OpenState; announcement?: string; active?: string }) {
+  return <div className="site-top"><TopNav lang={lang} path={path} active={active} /></div>;
 }
 
 export function Footer({ lang, hours }: { lang: Lang; hours: Hours[] }) {

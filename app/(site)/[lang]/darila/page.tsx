@@ -50,7 +50,7 @@ export default async function Gifts({ params }: { params: Promise<{ lang: string
   ];
   return (
     <>
-      <Header lang={lang} path="/darila" state={state} announcement={announcement} active="shop" />
+      <Header lang={lang} path="/darila" state={state} announcement={announcement} active="gifts" />
       <main>
         <div className="shop-head">
           <div className="wrap">
