@@ -11,10 +11,10 @@ export function TopNav({ lang, path = "", active }: { lang: Lang; path?: string;
   const cur = (k: string) => (active === k ? "page" : undefined);
   const nav = (
     <>
-      <Link href={`/${lang}/shop`} aria-current={cur("shop")}>{t.nav.shop}</Link>
-      <Link href={`/${lang}/darila`} aria-current={cur("gifts")}>{en ? "Gifts" : "Darila"}</Link>
+      {/* Menu (Marc, 12 Dec): Shop, The space, About (+ Cart). Later an "Events" page goes between Shop and The space. */}
+      <Link href={`/${lang}/shop`} aria-current={cur("shop") || cur("gifts")}>{t.nav.shop}</Link>
+      <Link href={`/${lang}/visit`} aria-current={cur("visit")}>{en ? "The space" : "Prostor"}</Link>
       <Link href={`/${lang}/about`} aria-current={cur("about")}>{t.nav.about}</Link>
-      <Link href={`/${lang}/visit`} aria-current={cur("visit")}>{t.nav.visit}</Link>
       <span className="hw-langs">
         <Link href={`/sl${path}`} aria-current={lang === "sl" ? "true" : undefined} hrefLang="sl">SL</Link>
         <Link href={`/en${path}`} aria-current={lang === "en" ? "true" : undefined} hrefLang="en">EN</Link>
