@@ -12,7 +12,7 @@ import "../../site.css";
 // Fonts are downloaded at build time and served from our own domain: faster, and no visitor data goes to Google.
 const display = Bebas_Neue({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--f-display", display: "swap" });
 const marker = Inter_Tight({ weight: ["500", "700", "900"], subsets: ["latin", "latin-ext"], variable: "--f-marker", display: "swap" });
-// Home top buttons (Marc, 12 Dec): "Post" by Guaschetti, Apache 2.0, file in app/fonts. It has no Č: missing letters fall back to Arial.
+// "Post" by Guaschetti, Apache 2.0, file in app/fonts. Č/č were added by us (caron copied from Š), the original has none.
 const post = localFont({ src: "../../fonts/Post.otf", variable: "--f-post", display: "swap" });
 const mono = DM_Mono({ weight: ["400", "500"], subsets: ["latin", "latin-ext"], variable: "--f-mono", display: "swap" });
 const text = DM_Sans({ subsets: ["latin", "latin-ext"], axes: ["opsz"], variable: "--f-text", display: "swap" });
