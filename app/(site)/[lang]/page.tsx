@@ -44,7 +44,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   // Fresh on the shelf: only what came in a box (or was added) in the last 60 days, newest first (Marc, 12 Dec).
   const arrivals = await getArrivals();
   const since = Date.now() - 60 * 864e5;
-  const fresh = products.filter(p => p.kind !== "merch" && (arrivals.get(p.id) ?? 0) >= since)
+  const fresh = products.filter(p => p.kind !== "merch" && !isAdult(p) && (arrivals.get(p.id) ?? 0) >= since)
     .sort((a, b) => (arrivals.get(b.id) ?? 0) - (arrivals.get(a.id) ?? 0)).slice(0, 16);
   // People buy series in order: standalones and first volumes first, later volumes last (Marc, 5 Dec).
   const sequel = (p: (typeof products)[number]) => /\b(vol\.?|volume|book|part|tome|knjiga|del)\s*([2-9]|\d{2})\b|\b[2-9]\s*[–-]\s*\d/i.test(p.title);
