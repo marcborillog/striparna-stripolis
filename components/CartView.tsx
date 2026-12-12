@@ -16,6 +16,9 @@ export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: R
   const [nl, setNl] = useState(false);
   const [nlComics, setNlComics] = useState(true);
   const [nlEvents, setNlEvents] = useState(true);
+  const [nlKids, setNlKids] = useState(false);
+  const [nlLang, setNlLang] = useState<"sl" | "en">(lang);
+  const kidsOk = nlLang === "sl";
   const fmt = (c: number) => new Intl.NumberFormat(lang === "sl" ? "sl-SI" : "en-IE", { style: "currency", currency: "EUR" }).format(c / 100);
   const sub = items.reduce((s, i) => s + i.price_cents * i.qty, 0);
   const grams = parcelGrams(items.map(i => ({ grams: weights[i.id] || DEFAULT_G, qty: i.qty })));
@@ -34,7 +37,7 @@ export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: R
       body: JSON.stringify({
         lang, shipping: ship, items: items.map(i => ({ id: i.id, qty: i.qty })),
         name: f.get("name"), email: f.get("email"), phone: f.get("phone"), street: f.get("street"), postcode: f.get("postcode"), city: f.get("city"), country: f.get("country"), note: f.get("note"),
-        newsletter: nl && (nlComics || nlEvents) ? { comics: nlComics, events: nlEvents, lang: f.get("nl_lang") } : null,
+        newsletter: nl && (nlComics || nlEvents || (kidsOk && nlKids)) ? { comics: nlComics, events: nlEvents, kids: kidsOk && nlKids, lang: nlLang } : null,
       }),
     }).then(r => r.json()).catch(() => ({ error: "network" }));
     if (res.url) { window.location.href = res.url; return; }
@@ -103,9 +106,10 @@ export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: R
           {nl && <div className="nl-more">
             <p className="small" style={{ fontWeight: 700 }}>{t.nlWhat}</p>
             <label className="check"><input type="checkbox" checked={nlComics} onChange={e => setNlComics(e.target.checked)} />{t.nlComics}</label>
+            {kidsOk && <label className="check"><input type="checkbox" checked={nlKids} onChange={e => setNlKids(e.target.checked)} />{t.nlKids}</label>}
             <label className="check"><input type="checkbox" checked={nlEvents} onChange={e => setNlEvents(e.target.checked)} />{t.nlEvents}</label>
             <label className="small" htmlFor="c-nl-lang" style={{ fontWeight: 700, display: "block", marginTop: 8 }}>{t.nlLang}</label>
-            <select className="input" id="c-nl-lang" name="nl_lang" defaultValue={lang}>
+            <select className="input" id="c-nl-lang" name="nl_lang" value={nlLang} onChange={e => setNlLang(e.target.value === "en" ? "en" : "sl")}>
               <option value="sl">Slovenščina</option>
               <option value="en">English</option>
             </select>

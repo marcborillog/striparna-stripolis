@@ -259,3 +259,5 @@ create table if not exists book_of_month (
   club_time text not null default '19:00',
   updated_at timestamptz not null default now()
 );
+
+alter table subscribers add column if not exists kids boolean not null default false;   -- SL-only list: comics for kids (Marc, 12 Dec)
