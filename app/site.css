@@ -540,7 +540,8 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .hw-foot { padding: 20px var(--gutter) 28px; gap: 18px; }
   .hw-sub { font-size: 19px; }
   .hw-text { font-size: 15px; }
-  .hw-btn { min-height: 56px; padding: 0 10px; font-size: 23px; }
+  .hw-ctas { grid-template-columns: 1.5fr 1fr; }
+  .hw-btn { min-height: 56px; padding: 0 8px; font-size: 20px; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .hw-row { animation: none; } }
 

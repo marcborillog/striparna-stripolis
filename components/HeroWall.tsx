@@ -11,15 +11,15 @@ const size = (src: string, w: number) => (src.startsWith("/img/p/") ? `${src}${s
 const TEXT = {
   sl: {
     title: "Ljubljanski dom neodvisnega stripa",
-    sub: "Neodvisna striparna, ustvarjalni studio in kulturno središče v srcu Ljubljane.",
-    text: "Grafični romani, underground stripi, fanzini in vizualno pripovedovanje. Odkrijte nove glasove, spoznajte ustvarjalce in raziščite umetnost stripa.",
-    shop: "V trgovino", about: "O nas", giftsNav: "Darila", menu: "Meni",
+    // Marc, 12 Dec (Slovene: my translation, for Izar to check)
+    sub: "Prostor, kjer odkrivaš nove zgodbe, spoznavaš umetnike, izmenjuješ ideje in postaneš del ustvarjalne skupnosti.",
+    shop: "Razišči trgovino", about: "O nas", giftsNav: "Darila", menu: "Meni",
   },
   en: {
     title: "Ljubljana's home for independent comics",
-    sub: "An independent comic book shop, creative studio and cultural hub in the heart of Ljubljana.",
-    text: "Graphic novels, underground comics, fanzines and visual storytelling. Discover new voices, meet creators and explore the art of comics.",
-    shop: "Shop", about: "About us", giftsNav: "Gifts", menu: "Menu",
+    // Marc, 12 Dec
+    sub: "A place to discover new stories, meet artists, exchange ideas and be part of a creative community.",
+    shop: "Explore the shop", about: "About us", giftsNav: "Gifts", menu: "Menu",
   },
 };
 
@@ -72,7 +72,6 @@ export function HeroWall({ lang, covers }: { lang: Lang; covers: string[] }) {
       <div className="hw-foot">
         <div className="hw-copy">
           <p className="hw-sub">{x.sub}</p>
-          <p className="hw-text">{x.text}</p>
         </div>
         <div className="hw-ctas">
           <Link className="hw-btn pink" href={`/${lang}/shop`}>{x.shop} →</Link>
