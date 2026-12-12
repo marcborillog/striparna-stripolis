@@ -57,7 +57,9 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   // Pieces from the design prototype (Marc, 12 Dec): shelf of spines, Christmas gifts, Izar's corner.
   const hb = (p: (typeof products)[number]): HBook => ({ id: p.id, slug: p.slug, title: p.title, author: p.author, price: p.price_cents, img: p.image_url,
     lang: p.lang, kids: p.kind === "kids", text: desc(p).slice(0, 420) });
-  const giftable = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !sequel(p) && !isAdult(p));
+  // Later volumes stay out (also "Swamp Thing 2", "Esther's Notebooks 2", "Book Two").
+  const later = (p: (typeof products)[number]) => sequel(p) || /\b(book|part|volume)\s+(two|three|four|five|six)\b|\s[2-9]$|\s[2-9]:/i.test(p.title);
+  const giftable = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !later(p) && !isAdult(p));
   const spines = giftable.slice(0, 40).map(hb);
   const izar = withCover.filter(p => /Lunaček/i.test(p.author) && p.kind !== "merch")
     .sort((a, b) => Number(/Mrazova vojna/i.test(b.title)) - Number(/Mrazova vojna/i.test(a.title))).map(hb);
