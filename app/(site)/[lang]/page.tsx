@@ -211,7 +211,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
               </ul></>}
             </div>
             <figure className="loc-photo">
-              <img src="/img/shop-front.jpg" alt={lang === "sl" ? "Vhod v Striparno Stripolis na Poljanski 11" : "The door of Striparna Stripolis at Poljanska 11"} loading="lazy" style={{ objectPosition: "58% 50%" }} />
+              <img src="/img/shop-front.jpg" alt={lang === "sl" ? "Vhod v Striparno Stripolis na Poljanski 11" : "The door of Striparna Stripolis at Poljanska 11"} loading="lazy" style={{ objectPosition: "30% 50%" }} />
               <figcaption><span className="eyebrow">{t.locLabel} · 01</span><b>Poljanska 11</b></figcaption>
             </figure>
           </div>
