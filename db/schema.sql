@@ -219,3 +219,21 @@ alter table orders add column if not exists parcel_g int;
 alter table orders add column if not exists stock_taken boolean not null default false;
 -- Titles a paid web order could not get because the last copy was already gone (sold in the shop meanwhile).
 alter table orders add column if not exists short text not null default '';
+
+-- Dec 12 2026: shop events (concerts, workshops, author talks, weekly open mic…), for the weekly newsletter.
+-- weekly = repeats every week on the weekday of `day`, until `until` (null = no end).
+create table if not exists events (
+  id serial primary key,
+  day date not null,
+  time text not null default '',
+  title_sl text not null default '',
+  title_en text not null default '',
+  body_sl text not null default '',
+  body_en text not null default '',
+  weekly boolean not null default false,
+  until date,
+  image_mime text,
+  image bytea,
+  image_v bigint not null default 0,
+  created_at timestamptz not null default now()
+);

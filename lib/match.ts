@@ -1,4 +1,4 @@
-// Is an invoice title the same comic as one we already have? Deterministic first, AI for the rest.
+// Is an invoice title the same comic as one we already have? Deterministic (ISBN, then title + volume); no AI.
 const NUM: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", i: "1", ii: "2", iii: "3", iv: "4", v: "5" };
 const DROP = new Set(["the", "of", "a", "an", "and", "hc", "tp", "pb", "sc", "gn", "international", "edition", "ed", "vol", "volume", "book", "part", "no", "nr", "deluxe", "new", "paperback", "hardcover", "trade", "anniversary", "th"]);
 
@@ -27,30 +27,6 @@ export function bestMatch(title: string, products: Cand[], min = 0.6) {
   return score >= min ? { p: best!, score } : null;
 }
 
-/** Ask OpenAI which of our products each unmatched invoice line is. Returns line index → product id. */
-export async function aiMatch(lines: { i: number; title: string; isbn: string }[], products: Cand[]): Promise<Map<number, number>> {
-  const out = new Map<number, number>();
-  const key = process.env.OPENAI_API_KEY;
-  if (!key || !lines.length) return out;
-  try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0, response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: "Match each invoice line to the SAME book in the shop's catalogue, or null if it is not there. Same book = same work AND same volume number (Vol. 1 ≠ Vol. 2; a box set ≠ a single volume; an omnibus ≠ a single issue). Edition wording (HC, international edition, deluxe) can differ. Reply JSON: {\"matches\":[{\"i\":line index,\"id\":catalogue id or null}]}" },
-          { role: "user", content: JSON.stringify({ lines, catalogue: products.map(p => ({ id: p.id, title: p.title, author: p.author })) }) },
-        ],
-      }),
-    });
-    if (!res.ok) return out;
-    const j = JSON.parse((await res.json()).choices?.[0]?.message?.content || "{}");
-    const ids = new Set(products.map(p => p.id));
-    for (const m of j.matches || []) if (Number.isInteger(m.i) && ids.has(Number(m.id))) out.set(m.i, Number(m.id));
-  } catch { /* no AI: the deterministic match stands */ }
-  return out;
-}
 
 /** A supplier's invoice title as a shop title, plus the format it tells us:
  *  "BATMAN THE KILLING JOKE HC" → "Batman the Killing Joke"; "Saga of the Swamp Thing 01" → "Saga of the Swamp Thing, Vol. 1" (volume 1);
