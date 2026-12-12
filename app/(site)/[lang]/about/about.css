@@ -6,15 +6,22 @@ html:has(.ab) { scroll-behavior: smooth; }
 .ab-kicker { display: inline-block; margin: 0 0 18px; font: 600 13px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 
 /* 1 · intro: paper, giant title, index */
-.ab-intro { padding-block: clamp(48px, 7vw, 96px) clamp(56px, 7vw, 96px); }
-.ab-intro .ab-kicker { background: var(--pink); color: #fff; padding: 7px 10px; }
+.ab-intro { padding-block: clamp(28px, 3.5vw, 48px) clamp(56px, 7vw, 96px); }
+.ab-intro .ab-kicker { background: var(--pink); color: #fff; padding: 7px 10px; margin-bottom: 12px; }
 .ab-intro .wrap { container-type: inline-size; }
-/* Title fills the full width (Marc): two lines, sized to the container */
-.ab-title { line-height: .84; }
-.ab-title span { display: block; white-space: nowrap; }
-.ab-title.en { font-size: calc(100cqw / var(--fit-en, 4.06)); }
-.ab-title.sl { font-size: calc(100cqw / var(--fit-sl, 5.42)); }
-.ab-index { display: flex; flex-wrap: wrap; gap: 10px; margin: 34px 0 clamp(40px, 6vw, 72px); }
+/* Title: one line across the full width on computers (Marc: smaller, text visible below); two lines on phones */
+.ab-title { line-height: .9; }
+.ab-title span { white-space: nowrap; }
+.ab-title span + span::before { content: " "; }
+.ab-title.en { font-size: calc(100cqw / var(--fit-en, 7.86)); }
+.ab-title.sl { font-size: calc(100cqw / var(--fit-sl, 10.54)); }
+@media (max-width: 699px) {
+  .ab-title span { display: block; }
+  .ab-title span + span::before { content: none; }
+  .ab-title.en { font-size: calc(100cqw / 5.6); }
+  .ab-title.sl { font-size: calc(100cqw / 7.4); }
+}
+.ab-index { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 clamp(32px, 4vw, 48px); }
 .ab-index a { display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; border: 1.5px solid var(--ink); background: var(--card); text-decoration: none; font: 700 16px/1 var(--marker); box-shadow: 4px 4px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
 .ab-index a:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--pink); }
 .ab-index b { font: 500 12px/1 var(--mono); color: var(--pink); }
