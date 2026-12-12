@@ -487,7 +487,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 @media (prefers-reduced-motion: reduce) { .hb-spine, .hb-spine:hover, .hb-spine:focus-visible { transition: none; transform: none; } }
 
 /* ---------- Home top: wall of covers + pink tape (Marc, 12 Dec, "B2a") ---------- */
-.hw { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; min-height: min(100svh, 940px); background: var(--ink); color: var(--paper); --hw-font: var(--f-serif), "Fraunces", Georgia, serif; }
+.hw { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; min-height: min(100svh, 940px); background: var(--ink); color: var(--paper); --hw-font: var(--marker); /* Fraunces removed (Marc, 12 Dec) */ }
 .hw-wall { position: absolute; z-index: -2; left: -12%; top: -6%; width: 124%; display: flex; flex-direction: column; gap: 20px; transform: rotate(-7deg); }
 .hw-row { display: flex; gap: 20px; width: max-content; animation: hw-r 90s linear infinite; }
 .hw-row.l { animation-name: hw-l; }
