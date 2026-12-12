@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { dict } from "@/lib/i18n";
-import { getProducts, freshFromBoxes } from "@/lib/data";
+import { getArrivals, getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
 import { SHOP, SITE_URL } from "@/lib/site";
 import { Header, Footer, statusText } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
 import { teaser } from "@/components/ProductCard";
 import { BookCard } from "@/components/BookCard";
+import { IzarCorner, SpineShelf, XmasGifts, type HBook } from "@/components/HomeBooks";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
 import { SurpriseGift } from "@/components/SurpriseGift";
@@ -31,7 +32,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const { lang, state, hours, today, announcement } = await pageBase(params);
   const t = dict(lang);
   // The home page only shows what is actually on the shelf
-  const products = (await getProducts({ onlineOnly: true })).filter(p => p.stock > 0);
+  const online = await getProducts({ onlineOnly: true });
+  const products = online.filter(p => p.stock > 0);
   const desc = (p: (typeof products)[number]) => (lang === "en" ? p.description_en : p.description_sl);
   const withCover = products.filter(p => p.image_url);
   const hero = products.filter(p => p.hero_rank).sort((a, b) => (a.hero_rank ?? 9) - (b.hero_rank ?? 9));
@@ -39,19 +41,36 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const gift = products.find(p => p.slug === "skrivnostna-skatla-bozic");
   const top = fan[0];
   // Fresh on the shelf: what came in the latest Pinceel boxes (newest first), topped up with titles marked "new".
-  const boxIds = await freshFromBoxes();
-  const fromBoxes = boxIds.map(id => products.find(p => p.id === id)).filter((p): p is (typeof products)[number] => !!p && p.kind !== "merch");
-  const fresh = [...fromBoxes, ...products.filter(p => p.badge === "new" && !fromBoxes.includes(p))].slice(0, 16);
+  // Fresh on the shelf: only what came in a box (or was added) in the last 60 days, newest first (Marc, 12 Dec).
+  const arrivals = await getArrivals();
+  const since = Date.now() - 60 * 864e5;
+  const fresh = products.filter(p => p.kind !== "merch" && !isAdult(p) && (arrivals.get(p.id) ?? 0) >= since)
+    .sort((a, b) => (arrivals.get(b.id) ?? 0) - (arrivals.get(a.id) ?? 0)).slice(0, 16);
   // People buy series in order: standalones and first volumes first, later volumes last (Marc, 5 Dec).
   const sequel = (p: (typeof products)[number]) => /\b(vol\.?|volume|book|part|tome|knjiga|del)\s*([2-9]|\d{2})\b|\b[2-9]\s*[–-]\s*\d/i.test(p.title);
-  const picks = products.filter(p => desc(p).length > 80 && !fresh.includes(p) && p.kind !== "kids" && !p.hero_rank)
-    .sort((a, b) => Number(sequel(a)) - Number(sequel(b)) || Number(b.featured) - Number(a.featured)).slice(0, 14);
-  const made = products.filter(p => /Graščina/.test(p.title) && p.badge !== "set").slice(0, 3);
+  // Our picks (Marc, 12 Dec): first the ones the team ticks as "Our pick" in Stock, then, up to 12, standalones and first volumes
+  // in stock with our own review, in an order that changes every week. Never later volumes, erotica or Vivès, merch or what is already above.
+  const later = (p: (typeof products)[number]) => sequel(p) || /\b(book|part|volume)\s+(two|three|four|five|six)\b|\s[2-9]$|\s[2-9]:/i.test(p.title);
+  const pickable = products.filter(p => p.kind !== "merch" && !later(p) && !isAdult(p) && !p.hero_rank && !fresh.includes(p));
+  const week = Math.floor(Date.now() / (7 * 864e5));
+  const spin = (id: number) => ((id * 2654435761 + week * 40503) >>> 0) % 1000;
+  const handPicked = pickable.filter(p => p.featured);
+  const picks = [...handPicked, ...pickable.filter(p => !p.featured && p.kind !== "kids" && desc(p).length > 80).sort((a, b) => spin(a.id) - spin(b.id))].slice(0, Math.max(12, handPicked.length));
+  // Made here: every book Zavod Stripolis published (the "Our own edition" tick in Stock), sold-out ones too, those in stock first.
+  const made = online.filter(p => p.house).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
   const kids = products.filter(p => p.kind === "kids");
   // Covers for the opening screen: comics on the shelf with a cover, standalones and first volumes only,
   // nothing erotic (Marc's rules), 9 at random
   const introCovers = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !sequel(p) && !isAdult(p)).map(p => p.image_url)
     .sort(() => Math.random() - 0.5).slice(0, 9);
+
+  // Pieces from the design prototype (Marc, 12 Dec): shelf of spines, Christmas gifts, Izar's corner.
+  const hb = (p: (typeof products)[number]): HBook => ({ id: p.id, slug: p.slug, title: p.title, author: p.author, price: p.price_cents, img: p.image_url,
+    lang: p.lang, kids: p.kind === "kids", text: desc(p).slice(0, 420) });
+  const giftable = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !later(p) && !isAdult(p));
+  const spines = giftable.slice(0, 40).map(hb);
+  const izar = withCover.filter(p => /Lunaček/i.test(p.author) && p.kind !== "merch")
+    .sort((a, b) => Number(/Mrazova vojna/i.test(b.title)) - Number(/Mrazova vojna/i.test(a.title))).map(hb);
 
   return (
     <>
@@ -102,6 +121,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </figure>
         </section>
 
+        <SpineShelf lang={lang} books={spines} />
+
+        <XmasGifts lang={lang} books={giftable.map(hb)} />
+
         <section className="band">
           <div className="wrap">
             <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.picksTitle}</h2><p>{t.picksText}</p></div>}>
@@ -130,6 +153,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             </div>
           </section>
         )}
+
+        <IzarCorner lang={lang} books={izar} />
 
         {made.length > 0 && <section className="made band">
           <div className="wrap">
@@ -191,16 +216,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </div>
         </section>
 
-        <section className="events band">
-          <div className="wrap">
-            <div className="big">Tinta<span>&amp; fest</span></div>
-            <div>
-              <h2>{t.eventsTitle}</h2>
-              <p style={{ marginTop: 14, fontSize: 19 }}>{t.eventsText}</p>
-              <a className="link-arrow" href="https://www.instagram.com/striparnastripolis">Instagram →</a>
-            </div>
-          </div>
-        </section>
       </main>
       <Footer lang={lang} hours={hours} />
     </>

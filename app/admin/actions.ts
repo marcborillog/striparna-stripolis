@@ -696,16 +696,35 @@ export async function mergeProducts(f: FormData) {
   const keep = n(f, "keep"), drop = n(f, "drop");
   if (!keep || !drop || keep === drop) return;
   await sql.begin(async sql => {
-  const [d] = await sql<{ stock: number; isbn: string; cost_cents: number | null; price_cents: number; price_tbc: boolean; image_url: string; description_sl: string; description_en: string; supplier_id: number | null }[]>`select * from products where id = ${drop} for update`;
+  const [d] = await sql<{ stock: number; isbn: string; cost_cents: number | null; price_cents: number; price_tbc: boolean; image_url: string; description_sl: string; description_en: string; supplier_id: number | null; publisher: string | null; pages: number | null; house: boolean | null; format: string | null; volume: number | null; weight_g: number | null; weight_src: string | null }[]>`select * from products where id = ${drop} for update`;
   if (!d) return; // already merged (double click)
+  const [k] = await sql<{ image_url: string; has_img: boolean }[]>`select image_url, exists(select 1 from product_images where product_id = ${keep}) as has_img from products where id = ${keep} for update`;
+  if (!k) return;
+  // The dropped title's own cover (/img/p/<drop>) is deleted with it, so move it to the kept title first.
+  const dropOwn = d.image_url.startsWith(`/img/p/${drop}`);
+  const keepOwn = k.image_url.startsWith(`/img/p/${keep}`) && k.has_img;
+  let image = k.image_url;
+  if (!keepOwn && (k.image_url === "" || k.image_url.startsWith(`/img/p/${keep}`) || dropOwn)) {
+    if (dropOwn) {
+      const moved = await sql`update product_images set product_id = ${keep}, updated_at = now() where product_id = ${drop} and not exists (select 1 from product_images where product_id = ${keep})`;
+      image = moved.count ? `/img/p/${keep}?v=${Date.now()}` : image;
+    } else if (k.image_url === "") image = d.image_url;
+  }
   await sql`update products set stock = stock + ${d.stock},
       isbn = case when isbn = '' then ${d.isbn} else isbn end,
       cost_cents = coalesce(${d.cost_cents}, cost_cents),
       price_cents = case when price_tbc and not ${d.price_tbc} then ${d.price_cents} else price_cents end,
       price_tbc = price_tbc and ${d.price_tbc},
-      image_url = case when image_url = '' then ${d.image_url} else image_url end,
+      image_url = ${image},
       description_sl = case when description_sl = '' then ${d.description_sl} else description_sl end,
       description_en = case when description_en = '' then ${d.description_en} else description_en end,
+      publisher = case when coalesce(publisher, '') = '' then ${d.publisher} else publisher end,
+      pages = coalesce(pages, ${d.pages}),
+      house = coalesce(house, false) or coalesce(${d.house}, false),
+      format = case when coalesce(format, '') = '' then ${d.format} else format end,
+      volume = coalesce(volume, ${d.volume}),
+      weight_src = case when weight_g is null then ${d.weight_src} else weight_src end,
+      weight_g = coalesce(weight_g, ${d.weight_g}),
       supplier_id = coalesce(supplier_id, ${d.supplier_id}), updated_at = now()
     where id = ${keep}`;
   await sql`update order_items set product_id = ${keep} where product_id = ${drop}`;

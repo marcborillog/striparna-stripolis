@@ -72,7 +72,10 @@ type SaleRow = { order_id: number; day: string; channel: string; payment: string
 export async function moneyIn(from: string | null, to: string | null) {
   return sql<SaleRow[]>`
     select o.id as order_id, to_char((o.created_at at time zone 'Europe/Ljubljana')::date, 'YYYY-MM-DD') as day, o.channel, o.payment, o.total_cents,
-           oi.qty, oi.price_cents, oi.product_id, oi.title, p.kind, p.cost_cents,
+           oi.qty, oi.price_cents, oi.product_id, oi.title, p.kind,
+           -- Real cost from an invoice first; else the estimate from Pinceel's price (Marc 2026-12-12). Worked out when the
+           -- page loads, so a month's figures adjust by themselves once the invoice for a title arrives.
+           coalesce(p.cost_cents, p.cost_est_cents) as cost_cents,
            -- Marc 2026-12-11: our own editions (Striparna / Stripolis) keep a 50 % margin.
            case when p.house then 50 else s.discount_pct end as discount_pct
     from order_items oi join orders o on o.id = oi.order_id

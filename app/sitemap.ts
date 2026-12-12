@@ -6,7 +6,7 @@ import { TOPICS, authorPages } from "@/lib/topics";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = ["", "/shop", "/about", "/visit", "/shipping"];
+  const pages = ["", "/shop", "/darila", "/about", "/visit", "/shipping", "/privacy"];
   const products = process.env.DATABASE_URL ? await getProducts({ onlineOnly: true }).catch(() => []) : [];
   // One entry per language, each listing both versions (hreflang).
   const entries = (path: string, priority: number, lastModified?: Date) => (["sl", "en"] as const).map(l => ({
