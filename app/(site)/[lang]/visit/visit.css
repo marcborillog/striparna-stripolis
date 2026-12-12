@@ -1,0 +1,53 @@
+/* The space / Visit page (Marc, 12 Dec): three sections, each with its own look */
+.vs { overflow-x: clip; }
+html:has(.vs) { scroll-behavior: smooth; }
+.vs section { scroll-margin-top: 100px; }
+.vs h2 { font-size: clamp(44px, 6vw, 88px); }
+.vs-kicker { display: inline-block; margin: 0 0 14px; font: 600 13px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+
+/* 1 · come and browse: paper, photo on the right */
+.vs-browse { padding-block: clamp(28px, 3.5vw, 48px) clamp(56px, 7vw, 96px); }
+.vs-browse .wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 88px); align-items: center; }
+.vs-browse .vs-kicker { background: var(--pink); color: #fff; padding: 7px 10px; }
+.vs-browse h1 { font-size: clamp(64px, 8.5vw, 132px); line-height: .88; }
+.vs-lead { font: 700 clamp(22px, 2.2vw, 30px)/1.25 var(--marker); letter-spacing: -.01em; margin: 20px 0 22px; }
+.vs-browse-copy > p:not(.vs-kicker):not(.vs-lead) { font-size: 18px; line-height: 1.65; margin: 0 0 16px; max-width: 34em; }
+.vs-btn { display: inline-flex; align-items: center; min-height: 56px; margin-top: 14px; padding: 0 26px; background: var(--pink); color: #fff; text-decoration: none; font: 400 22px/1 var(--f-post), Arial, sans-serif; border: 1.5px solid var(--ink); transition: transform .12s, box-shadow .12s; }
+.vs-btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--ink); }
+.vs-photo { margin: 0; border: 2px solid var(--ink); box-shadow: -12px 12px 0 var(--pink); transform: rotate(-1.5deg); }
+.vs-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+
+/* 2 · more than a comic shop: dark, stickers, newsletter */
+.vs-more { background: var(--ink); color: var(--paper); padding-block: clamp(64px, 8vw, 120px); }
+.vs-more .vs-kicker { background: var(--paper); color: var(--ink); padding: 7px 10px; }
+.vs-more h2 { color: var(--paper); max-width: 12ch; }
+.vs-things { list-style: none; padding: 0; margin: clamp(28px, 4vw, 48px) 0; display: flex; flex-wrap: wrap; gap: 14px 12px; }
+.vs-things li { transform: rotate(var(--r)); padding: 12px 18px 10px; font: 400 clamp(22px, 2.4vw, 32px)/1 var(--f-post), Arial, sans-serif; background: var(--paper); color: var(--ink); border: 2px solid var(--paper); }
+.vs-things li:nth-child(3n+2) { background: var(--pink); color: #fff; border-color: var(--pink); }
+.vs-things li:nth-child(3n) { background: transparent; color: var(--paper); }
+.vs-more-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+.vs-more-text { margin: 0; font-size: 19px; line-height: 1.65; opacity: .92; }
+.vs-nl { border: 2px solid var(--pink); padding: clamp(20px, 3vw, 32px); background: #262626; box-shadow: 8px 8px 0 var(--pink); }
+.vs-nl-title { margin: 0 0 18px; font: 700 20px/1.35 var(--marker); }
+.vs-nl .input { background: var(--paper); color: var(--ink); }
+.vs-nl .btn { color: #fff; }
+.vs-nl .ok { color: var(--paper); font-weight: 700; }
+.vs-nl-note { margin: 12px 0 0; font: 500 12px/1.4 var(--mono); letter-spacing: .06em; opacity: .7; }
+
+/* 3 · find us: paper2, info + map */
+.vs-find { background: var(--paper2); padding-block: clamp(64px, 8vw, 120px); }
+.vs-find .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 80px); align-items: start; }
+.vs-addr { font: 700 clamp(22px, 2.2vw, 28px)/1.3 var(--marker); margin: 18px 0 8px; }
+.vs-find-info p { font-size: 17px; line-height: 1.6; margin: 0 0 12px; }
+.vs-find-info h3 { font-size: 30px; margin: 30px 0 10px; }
+.vs-find-info a { color: inherit; }
+.vs-link { font-weight: 700; text-decoration-color: var(--pink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.vs-map { position: relative; }
+.vs-map iframe { display: block; width: 100%; aspect-ratio: 4 / 3; border: 2px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); background: #ddd; }
+.vs-map a { display: inline-block; margin-top: 20px; font: 600 13px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+
+@media (max-width: 900px) {
+  .vs-browse .wrap, .vs-more-grid, .vs-find .wrap { grid-template-columns: minmax(0, 1fr); }
+  .vs-photo { max-width: 560px; }
+  .vs-map iframe { aspect-ratio: 1 / 1; }
+}
