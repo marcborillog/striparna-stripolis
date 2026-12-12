@@ -8,6 +8,7 @@ import { Header, Footer, statusText } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
 import { teaser } from "@/components/ProductCard";
 import { BookCard } from "@/components/BookCard";
+import { IzarCorner, SpineShelf, XmasGifts, type HBook } from "@/components/HomeBooks";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
 import { SurpriseGift } from "@/components/SurpriseGift";
@@ -52,6 +53,14 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   // nothing erotic (Marc's rules), 9 at random
   const introCovers = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !sequel(p) && !isAdult(p)).map(p => p.image_url)
     .sort(() => Math.random() - 0.5).slice(0, 9);
+
+  // Pieces from the design prototype (Marc, 12 Dec): shelf of spines, Christmas gifts, Izar's corner.
+  const hb = (p: (typeof products)[number]): HBook => ({ id: p.id, slug: p.slug, title: p.title, author: p.author, price: p.price_cents, img: p.image_url,
+    lang: p.lang, kids: p.kind === "kids", text: desc(p).slice(0, 420) });
+  const giftable = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !sequel(p) && !isAdult(p));
+  const spines = giftable.slice(0, 40).map(hb);
+  const izar = withCover.filter(p => /Lunaček/i.test(p.author) && p.kind !== "merch")
+    .sort((a, b) => Number(/Mrazova vojna/i.test(b.title)) - Number(/Mrazova vojna/i.test(a.title))).map(hb);
 
   return (
     <>
@@ -102,6 +111,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </figure>
         </section>
 
+        <SpineShelf lang={lang} books={spines} />
+
+        <XmasGifts lang={lang} books={giftable.map(hb)} />
+
         <section className="band">
           <div className="wrap">
             <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.picksTitle}</h2><p>{t.picksText}</p></div>}>
@@ -130,6 +143,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             </div>
           </section>
         )}
+
+        <IzarCorner lang={lang} books={izar} />
 
         {made.length > 0 && <section className="made band">
           <div className="wrap">
