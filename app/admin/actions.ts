@@ -926,21 +926,20 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
   return res;
 }
 
-/* ---------- events (for the weekly newsletter) ---------- */
+/* ---------- events and Book of the Month (newsletter, website) ---------- */
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export async function saveEvent(f: FormData) {
   await guard();
   const id = n(f, "id");
   const day = s(f, "day", 10);
-  const club = f.get("club") === "on";
-  // The Book Club picks its comic from a search list: "Title · Author [#123]".
-  const pid = Number(s(f, "product", 300).match(/\[#(\d+)\]$/)?.[1]) || null;
-  const titleSl = s(f, "title_sl", 200) || (club ? "Book Club" : ""), titleEn = s(f, "title_en", 200) || (club ? "Book Club" : "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !(titleSl || titleEn)) return;
-  const until = /^\d{4}-\d{2}-\d{2}$/.test(s(f, "until", 10)) ? s(f, "until", 10) : null;
+  const titleSl = s(f, "title_sl", 200), titleEn = s(f, "title_en", 200);
+  if (!ISO.test(day) || !(titleSl || titleEn)) return;
+  const rep = s(f, "repeat", 10);
+  const repeat = ["weekly", "biweekly", "monthly"].includes(rep) ? rep : "";
+  const until = repeat && ISO.test(s(f, "until", 10)) ? s(f, "until", 10) : null;
   const v = {
     day, time: s(f, "time", 20), title_sl: titleSl, title_en: titleEn,
-    body_sl: s(f, "body_sl", 1500), body_en: s(f, "body_en", 1500), weekly: club ? false : f.get("weekly") === "on", until,
-    kind: club ? "club" : "", product_id: club ? pid : null,
+    body_sl: s(f, "body_sl", 1500), body_en: s(f, "body_en", 1500), repeat, weekly: repeat !== "", until, kind: "", product_id: null,
   };
   const [row] = id
     ? await sql<{ id: number }[]>`update events set ${sql(v)} where id = ${id} returning id`
@@ -953,4 +952,18 @@ export async function deleteEvent(f: FormData) {
   await guard();
   await sql`delete from events where id = ${n(f, "id")}`;
   done("/admin/events");
+}
+/** Book of the Month: picked from a search list ("Title · Author [#123]"); the "why" texts are typed by the team. */
+export async function saveBookOfMonth(f: FormData) {
+  await guard();
+  const month = s(f, "month", 10);
+  if (!/^\d{4}-\d{2}-01$/.test(month)) return;
+  const pid = Number(s(f, "product", 300).match(/\[#(\d+)\]$/)?.[1]) || null;
+  if (!pid) return;
+  const time = s(f, "club_time", 10) || "19:00";
+  await sql`insert into book_of_month (month, product_id, why_sl, why_en, club_time)
+            values (${month}, ${pid}, ${s(f, "why_sl", 2000)}, ${s(f, "why_en", 2000)}, ${time})
+            on conflict (month) do update set product_id = excluded.product_id, why_sl = excluded.why_sl, why_en = excluded.why_en,
+              club_time = excluded.club_time, updated_at = now()`;
+  done("/admin/events", "/admin");
 }

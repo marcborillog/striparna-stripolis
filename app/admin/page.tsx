@@ -4,7 +4,7 @@ import { euro, nowInLjubljana } from "@/lib/format";
 import { moneyIn, range, sourceOf, stripeFee, summarise, vatPct } from "@/lib/finance";
 import { AdminShell, adminLang, adminUser } from "@/components/AdminShell";
 import { saveFixed } from "./actions";
-import { clubNeeded } from "@/lib/events";
+import { bookReminder } from "@/lib/events";
 import { adict } from "@/lib/admin-i18n";
 
 export const dynamic = "force-dynamic";
@@ -84,7 +84,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
         </nav>
       </div>
 
-      {(await clubNeeded()) && (
+      {(await bookReminder()) && (
         <p className="box" style={{ borderColor: "var(--strong)" }}>
           <b>{adict(lang).ev.remind}</b> <Link href="/admin/events">{adict(lang).ev.remindGo} →</Link>
         </p>
