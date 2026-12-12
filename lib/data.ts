@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { sql } from "./db";
 import type { Hours, Lang, Product } from "./types";
 import { addDaysISO, dowOfISO, nowInLjubljana } from "./format";
@@ -5,11 +6,14 @@ import { addDaysISO, dowOfISO, nowInLjubljana } from "./format";
 /** On the website: switched online, with a price, and (books) with a page count, so postage can be worked out. */
 export const VISIBLE = sql`online and price_cents > 0 and (kind = 'merch' or coalesce(pages, 0) > 0)`;
 
+/* The product list is read from the database at most once a minute (Marc, 12 Dec: Neon's free 5 GB/month
+ * transfer). Every admin save, sale and web order clears it at once (revalidateTag("products")). */
+const productList = unstable_cache(async (onlineOnly: boolean) => [...await sql<Product[]>`
+    select * from products ${onlineOnly ? sql`where ${VISIBLE}` : sql``}
+    order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`], ["products"], { tags: ["products"], revalidate: 60 });
+
 export async function getProducts(opts: { onlineOnly?: boolean } = {}) {
-  const rows = await sql<Product[]>`
-    select * from products ${opts.onlineOnly ? sql`where ${VISIBLE}` : sql``}
-    order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`;
-  return rows;
+  return productList(!!opts.onlineOnly);
 }
 
 /** When each comic last came into the shop: the latest box it arrived in (by product or ISBN), or when it was added by hand

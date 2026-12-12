@@ -1,7 +1,7 @@
 "use server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { sql } from "@/lib/db";
 import { COOKIE, isAdmin, makeSession, verifySession } from "@/lib/auth";
 import { checkPassword, setPassword } from "@/lib/passwords";
@@ -19,7 +19,7 @@ async function guard() {
 }
 const s = (f: FormData, k: string, max = 2000) => String(f.get(k) ?? "").trim().slice(0, max);
 const n = (f: FormData, k: string) => Number(f.get(k) || 0);
-const done = (...paths: string[]) => { for (const p of paths) revalidatePath(p); };
+const done = (...paths: string[]) => { revalidateTag("products"); for (const p of paths) revalidatePath(p); };
 
 /* ---------- session ---------- */
 export async function login(_: { error?: string }, f: FormData): Promise<{ error?: string }> {

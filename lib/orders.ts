@@ -1,4 +1,9 @@
+import { revalidateTag } from "next/cache";
 import { sql } from "./db";
+
+/** Stock changed: the cached product list (lib/data.ts) must be read again. Outside an action or route
+ *  (a page render) Next refuses; the list then refreshes within a minute anyway. */
+const stockChanged = () => { try { revalidateTag("products"); } catch { /* render: wait for the 60 s refresh */ } };
 
 class Short extends Error { constructor(public title: string) { super("short"); } }
 
@@ -25,7 +30,7 @@ export async function takeStock(orderId: number, strict = false): Promise<{ ok: 
       }
       if (short.length) await tx`update orders set short = ${short.join("\n")} where id = ${orderId}`;
       return { ok: true, short };
-    });
+    }).finally(stockChanged);
   } catch (e) {
     if (e instanceof Short) return { ok: false, short: [e.title] };
     throw e;
@@ -41,6 +46,7 @@ export async function putBackStock(orderId: number) {
       from (select product_id, sum(qty)::int as qty from order_items where order_id = ${orderId} and product_id is not null group by product_id) x
       where x.product_id = p.id`;
   });
+  stockChanged();
 }
 
 /** Card checkouts that were never finished hold their copies; give them back if Stripe's "expired" message never came. */
