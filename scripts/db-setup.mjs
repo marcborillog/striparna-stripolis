@@ -633,6 +633,14 @@ if (n > 0) {
     for (const c of COST_EST_2026_12_12) n += (await sql`update products set cost_est_cents = ${c.est} where isbn = ${c.isbn}`).count;
     console.log(`Estimated cost set on ${n} titles.`);
   });
+  // Marc 2026-12-12: two people he signed up by hand, both Slovenian, no events. Nobody is emailed now.
+  await once("migration:subs-hand-2026-12-12", async () => {
+    for (const [email, comics, kids] of [["matjaz.sagadin2@gmail.com", true, false], ["spela.anzin@gmail.com", false, true]]) {
+      await sql`insert into subscribers (email, lang, comics, events, kids) values (${email}, 'sl', ${comics}, false, ${kids})
+        on conflict (email) do update set lang = 'sl', comics = ${comics}, events = false, kids = ${kids}`;
+    }
+    console.log("Added 2 newsletter subscribers by hand.");
+  });
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();

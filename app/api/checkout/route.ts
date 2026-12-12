@@ -60,10 +60,11 @@ export async function POST(req: Request) {
 
   // Newsletter opt-in from the checkout form (unticked by default). Only switches lists ON; the language picked here wins.
   const nl = body.newsletter;
-  if (nl && typeof nl === "object" && (nl.comics || nl.events)) {
+  if (nl && typeof nl === "object" && (nl.comics || nl.events || nl.kids)) {
     const nlLang = nl.lang === "en" ? "en" : nl.lang === "sl" ? "sl" : lang;
-    await sql`insert into subscribers (email, lang, comics, events) values (${email.toLowerCase()}, ${nlLang}, ${!!nl.comics}, ${!!nl.events})
-      on conflict (email) do update set lang = excluded.lang, comics = subscribers.comics or excluded.comics, events = subscribers.events or excluded.events`.catch(() => {});
+    const kids = nlLang === "sl" && !!nl.kids; // the kids' newsletter is Slovenian only
+    await sql`insert into subscribers (email, lang, comics, events, kids) values (${email.toLowerCase()}, ${nlLang}, ${!!nl.comics}, ${!!nl.events}, ${kids})
+      on conflict (email) do update set lang = excluded.lang, comics = subscribers.comics or excluded.comics, events = subscribers.events or excluded.events, kids = subscribers.kids or excluded.kids`.catch(() => {});
   }
 
   const [order] = await sql<{ id: number }[]>`

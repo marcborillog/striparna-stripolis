@@ -31,7 +31,7 @@ export default async function Marketing() {
       from campaigns c order by c.starts desc, c.id desc`,
     sql<{ id: number; day: string; channel: string; text: string; status: string }[]>`
       select id, to_char(day,'YYYY-MM-DD') as day, channel, text, status from posts where day between ${days[0]} and ${days[13]} order by id`,
-    sql<{ email: string; lang: string; comics: boolean; events: boolean }[]>`select email, lang, comics, events from subscribers order by created_at desc`,
+    sql<{ email: string; lang: string; comics: boolean; events: boolean; kids: boolean }[]>`select email, lang, comics, events, kids from subscribers order by created_at desc`,
     sql<{ value: { sl?: string; en?: string } }[]>`select value from settings where key = 'announcement'`,
   ]);
   return (
@@ -51,7 +51,7 @@ export default async function Marketing() {
           </form>
           <div className="box">
             <h2>{a.subs}: {subs.length}</h2>
-            {subs.length > 0 && <p className="small">SL {subs.filter(s => s.lang === "sl").length} · EN {subs.filter(s => s.lang === "en").length} · comics {subs.filter(s => s.comics).length} · events {subs.filter(s => s.events).length}</p>}
+            {subs.length > 0 && <p className="small">SL {subs.filter(s => s.lang === "sl").length} · EN {subs.filter(s => s.lang === "en").length} · comics {subs.filter(s => s.comics).length} · kids {subs.filter(s => s.kids).length} · events {subs.filter(s => s.events).length}</p>}
             {subs.length > 0 && <label className="small">{a.copy}<textarea className="ainput mail" readOnly defaultValue={subs.map(s => s.email).join(", ")} style={{ minHeight: 80 }} /></label>}
           </div>
         </div>

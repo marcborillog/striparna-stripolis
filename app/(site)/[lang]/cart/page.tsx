@@ -16,7 +16,7 @@ export default async function CartPage({ params }: { params: Promise<{ lang: str
   const t = dict(lang);
   const stripe = ONLINE_PAYMENTS;
   const pick = (k: keyof typeof t) => t[k] as string;
-  const labels = Object.fromEntries(["cartTitle", "cartEmpty", "subtotal", "shipping", "pickup", "post", "name", "email", "phone", "phoneReq", "street", "postcode", "city", "country", "countryDefault", "addressField", "note", "placeOrder", "payOnline", "payLaterNote", "postNote", "shopCta", "postage", "otherCountry", "tooHeavy", "nlAsk", "nlWhat", "nlComics", "nlEvents", "nlLang", "nlNote"].map(k => [k, pick(k as keyof typeof t)]));
+  const labels = Object.fromEntries(["cartTitle", "cartEmpty", "subtotal", "shipping", "pickup", "post", "name", "email", "phone", "phoneReq", "street", "postcode", "city", "country", "countryDefault", "addressField", "note", "placeOrder", "payOnline", "payLaterNote", "postNote", "shopCta", "postage", "otherCountry", "tooHeavy", "nlAsk", "nlWhat", "nlComics", "nlKids", "nlEvents", "nlLang", "nlNote"].map(k => [k, pick(k as keyof typeof t)]));
   const rows = process.env.DATABASE_URL ? await sql<{ id: number; weight_g: number | null; pages: number | null; format: string | null; title: string }[]>`select id, weight_g, pages, format, title from products where online`.catch(() => []) : [];
   // Weight for postage: stored estimate, else from the page count, else a cautious guess from the format.
   const weights = Object.fromEntries(rows.map(r => [r.id, productGrams(r)]));
