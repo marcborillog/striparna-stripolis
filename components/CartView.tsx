@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "./cart";
 import { Cover } from "./Cover";
+import { CartPicks, type Pick } from "./CartPicks";
 import { COUNTRIES, DEFAULT_G, countryName, parcelGrams, postage } from "@/lib/shipping";
 
-export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: Record<string, string>; stripe: boolean; weights: Record<number, number> }) {
+export function CartView({ lang, t, stripe, weights, picks = [] }: { lang: "sl" | "en"; t: Record<string, string>; stripe: boolean; weights: Record<number, number>; picks?: Pick[] }) {
   const { items, setQty, clear } = useCart();
   const router = useRouter();
   const [ship, setShip] = useState<"pickup" | "post">("pickup");
@@ -77,6 +78,7 @@ export function CartView({ lang, t, stripe, weights }: { lang: "sl" | "en"; t: R
             <span className="price">{fmt(i.price_cents * i.qty)}</span>
           </div>
         ))}
+        <CartPicks lang={lang} pool={picks} />
       </div>
       <form className="panel" onSubmit={submit}>
         <fieldset style={{ border: 0, padding: 0, margin: "0 0 12px" }}>

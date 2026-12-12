@@ -594,3 +594,26 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 /* Footer: opening hours under Get directions (Marc, 12 Dec) */
 .footer .foot-hours { margin-top: 22px; }
 .footer .foot-hours b { display: inline-block; min-width: 5.5em; font-weight: 600; color: #f0ede8; }
+
+/* Cart: Other comics you might like (Marc, 12 Dec) */
+.cpk { margin-top: clamp(40px, 5vw, 64px); }
+.cpk h2 { font-size: clamp(30px, 3.2vw, 44px); }
+.cpk-lead { margin: 6px 0 20px; font: 400 20px/1.3 var(--f-post), Arial, sans-serif; }
+.cpk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 18px; }
+.cpk-card { display: grid; gap: 6px; align-content: start; padding: 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.cpk-card .cover { transition: transform .15s, box-shadow .15s; border: 1.5px solid var(--ink); }
+.cpk-card:hover .cover { transform: translate(-3px, -3px); box-shadow: 5px 5px 0 var(--ink); }
+.cpk-card.on .cover { transform: translate(-3px, -3px); box-shadow: 5px 5px 0 var(--orange); }
+.cpk-card .t { font: 600 14px/1.25 var(--text); }
+.cpk-card .pr { font: 500 13px/1 var(--mono); color: var(--orange); }
+.cpk-panel { margin-top: 22px; padding: clamp(20px, 3vw, 30px); background: var(--card); border: 2px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); animation: cpk-in .2s ease-out; }
+@keyframes cpk-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.cpk-why { display: inline-block; margin: 0 0 12px; padding: 5px 8px; background: var(--orange); color: #fff; font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.cpk-panel h3 { font-size: clamp(26px, 2.6vw, 34px); }
+.cpk-who { margin: 4px 0 14px; font: 500 13px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+.cpk-text { font-size: 16px; line-height: 1.6; margin: 0 0 20px; }
+.cpk-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.cpk-row b { font: 400 32px/1 var(--display); }
+.cpk-more { font-size: 15px; }
+.cpk-added { margin-top: 16px; font-weight: 700; color: var(--orange); }
+@media (max-width: 700px) { .cpk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

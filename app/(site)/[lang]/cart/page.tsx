@@ -6,6 +6,9 @@ import { pageBase } from "@/lib/page";
 import { Header, Footer } from "@/components/Chrome";
 import { CartView } from "@/components/CartView";
 import { sql } from "@/lib/db";
+import { getProducts } from "@/lib/data";
+import { isAdult } from "@/lib/adult";
+import type { Pick } from "@/components/CartPicks";
 
 export const metadata = NOINDEX;
 
@@ -20,10 +23,19 @@ export default async function CartPage({ params }: { params: Promise<{ lang: str
   const rows = process.env.DATABASE_URL ? await sql<{ id: number; weight_g: number | null; pages: number | null; format: string | null; title: string }[]>`select id, weight_g, pages, format, title from products where online`.catch(() => []) : [];
   // Weight for postage: stored estimate, else from the page count, else a cautious guess from the format.
   const weights = Object.fromEntries(rows.map(r => [r.id, productGrams(r)]));
+  // "Other comics you might like" under the cart (Marc, 12 Dec): everything in stock with a cover; the cart picks from it.
+  const products = process.env.DATABASE_URL ? await getProducts({ onlineOnly: true }).catch(() => []) : [];
+  const sequel = (title: string) => /\b(vol\.?|volume|book|part|tome|knjiga|del|zv\.?)\s*([2-9]|\d{2})\b|\s[2-9]$|\s[2-9]:|\b[2-9]\s*[–-]\s*\d/i.test(title);
+  const picks: Pick[] = products.filter(p => p.stock > 0 && p.image_url?.trim() && p.kind !== "merch").map(p => {
+    const text = ((lang === "en" ? p.description_en : p.description_sl) || p.description_en || p.description_sl || "").trim();
+    return { id: p.id, slug: p.slug, title: p.title, author: p.author, price_cents: p.price_cents, image_url: p.image_url, stock: p.stock, lang: p.lang, kind: p.kind,
+      featured: p.featured, badge: p.badge, text: text.length > 380 ? text.slice(0, 380).replace(/\s+\S*$/, "") + " …" : text,
+      ok: !isAdult(p) && !sequel(p.title) && !(p.volume && p.volume > 1) && text.length > 60 };
+  });
   return (
     <>
       <Header lang={lang} path="/cart" state={state} announcement={announcement} />
-      <main className="band"><div className="wrap"><CartView lang={lang} t={labels} stripe={stripe} weights={weights} /></div></main>
+      <main className="band"><div className="wrap"><CartView lang={lang} t={labels} stripe={stripe} weights={weights} picks={picks} /></div></main>
       <Footer lang={lang} hours={hours} />
     </>
   );
