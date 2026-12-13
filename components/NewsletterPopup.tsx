@@ -6,13 +6,15 @@ import { LogoWord } from "./LogoWord";
 
 /**
  * Newsletter signup pop-up (Marc, 12 Dec, design "B · Foto partida").
- * Never over the hero: it waits until the visitor has scrolled past it (or 600px on pages without one),
- * then appears a few seconds later. Closed = not shown again for 30 days; subscribed = never again.
+ * Never over the hero or the walk into the shop: it waits until the visitor has scrolled past the hero (or 600px
+ * on pages without one) and neither animation is on screen, then appears a few seconds later. Closed = not shown again for 30 days; subscribed = never again.
  * Not shown on the cart and thanks pages (the cart has its own opt-in).
  */
 const KEY = "nl-popup";
 const WAIT_MS = 4000;
 const SNOOZE_DAYS = 30;
+// Animated sections the pop-up must never cover.
+const QUIET = ".hw, .tour";
 
 const T = {
   sl: {
@@ -76,13 +78,29 @@ export function NewsletterPopup({ lang }: { lang: "sl" | "en" }) {
       const hero = document.querySelector(".hw");
       return hero ? hero.getBoundingClientRect().bottom + window.scrollY - 80 : 600;
     };
-    const onScroll = () => {
-      if (timer || window.scrollY < threshold()) return;
-      timer = setTimeout(() => { if (!snoozed()) setOpen(true); }, WAIT_MS);
-      window.removeEventListener("scroll", onScroll);
+    // Never over the animated parts (Marc, 13 Dec): the hero and the walk into the shop. While one of them
+    // fills a good part of the screen, wait; the few seconds start again once the visitor has moved on.
+    const busy = () => {
+      const vh = window.innerHeight || 1;
+      return Array.from(document.querySelectorAll(QUIET)).some(el => {
+        const r = el.getBoundingClientRect();
+        return (Math.min(r.bottom, vh) - Math.max(r.top, 0)) / vh > 0.2;
+      });
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); if (timer) clearTimeout(timer); };
+    const check = () => {
+      const ready = window.scrollY >= threshold() && !busy();
+      if (ready && !timer) timer = setTimeout(() => {
+        timer = undefined;
+        if (busy()) return;
+        if (!snoozed()) setOpen(true);
+        stop();
+      }, WAIT_MS);
+      if (!ready && timer) { clearTimeout(timer); timer = undefined; }
+    };
+    const stop = () => { window.removeEventListener("scroll", check); window.removeEventListener("resize", check); };
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check, { passive: true });
+    return () => { stop(); if (timer) clearTimeout(timer); };
   }, [skip]);
 
   useEffect(() => {
