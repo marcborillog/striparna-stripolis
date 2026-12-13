@@ -47,6 +47,10 @@ export default async function SiteLayout({ children, params }: { children: React
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        {/* Visit statistics (Marc, 13 Dec 2026): Cloudflare Web Analytics, no cookies and no personal data; public pages only, not the admin. */}
+        {process.env.VERCEL_ENV === "production" && (
+          <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c348a1fc70384d7281c1f72bff70e1d8"}' />
+        )}
       </head>
       <body>
         <CartProvider>{children}</CartProvider>
