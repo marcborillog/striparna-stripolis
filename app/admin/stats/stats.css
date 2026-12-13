@@ -1,0 +1,43 @@
+/* Website statistics (admin, Marc only) */
+.st-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.st-head h1 { margin: 0; }
+.st-head .tabs { margin: 0; }
+.st-head + .lead { margin-top: 12px; }
+.st-head .tabs a { white-space: nowrap; }
+.st-card { border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; margin-bottom: 16px; min-width: 0; }
+.st-card h2 { font-size: 16px; margin: 0 0 12px; }
+.st-card > p.small { margin: -6px 0 12px; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 16px; }
+
+.st-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.st-list li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 6px 8px; border-radius: 4px; font-size: 14px; isolation: isolate; }
+.st-list li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w, 0); background: color-mix(in srgb, var(--ok, #2a7) 12%, transparent); border-radius: 4px; z-index: -1; }
+.st-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-list b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.st-list em { font-style: normal; color: var(--soft); font-variant-numeric: tabular-nums; min-width: 5em; text-align: right; }
+
+.st-bars { display: flex; align-items: flex-end; gap: 3px; height: 180px; padding-top: 18px; }
+.st-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.st-col { width: 100%; max-width: 34px; min-height: 2px; background: color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 3px 3px 0 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+.st-part { background: var(--ok, #2a7); width: 100%; }
+.st-bar small { font-size: 10px; color: var(--soft); margin-top: 4px; white-space: nowrap; }
+.st-bars:has(.st-bar:nth-child(15)) .st-bar:nth-child(odd) small { visibility: hidden; }
+.st-bars:has(.st-bar:nth-child(40)) .st-bar small { visibility: hidden; }
+.st-bars:has(.st-bar:nth-child(40)) .st-bar:nth-child(7n+1) small { visibility: visible; }
+.st-bar em { position: absolute; font-style: normal; font-size: 10px; color: var(--soft); top: -16px; }
+.st-bars:has(.st-bar:nth-child(15)) .st-bar em { display: none; }
+.st-bars:not(:has(.st-part)) .st-col { background: var(--ok, #2a7); }
+.st-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px 0 8px; vertical-align: -1px; }
+.st-dot.web { background: var(--ok, #2a7); margin-left: 0; }
+.st-dot.shop { background: color-mix(in srgb, var(--ink) 22%, transparent); }
+
+.st-funnel { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.st-funnel li { display: grid; grid-template-columns: 9em minmax(0, 1fr) 4.5em 9em; gap: 12px; align-items: center; font-size: 14px; }
+.st-funnel div { height: 22px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 3px; overflow: hidden; }
+.st-funnel i { display: block; height: 100%; background: var(--ok, #2a7); border-radius: 3px; }
+.st-funnel b { text-align: right; font-variant-numeric: tabular-nums; }
+.st-funnel em { font-style: normal; color: var(--soft); font-size: 13px; }
+@media (max-width: 700px) {
+  .st-funnel li { grid-template-columns: 7em minmax(0, 1fr) 3.5em; }
+  .st-funnel em { grid-column: 2 / -1; margin-top: -6px; }
+}
