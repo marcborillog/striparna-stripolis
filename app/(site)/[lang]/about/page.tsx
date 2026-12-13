@@ -1,8 +1,8 @@
+import { getProducts } from "@/lib/data";
 import { isSigned } from "@/lib/signed";
 import { staticMeta } from "@/lib/seo";
 import Link from "next/link";
 import { pageBase } from "@/lib/page";
-import { sql } from "@/lib/db";
 import { Header, Footer } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
 import "./about.css";
@@ -107,12 +107,10 @@ type Book = { slug: string; title: string; author: string; image_url: string };
 export default async function About({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, state, hours, announcement } = await pageBase(params);
   const x = C[lang === "en" ? "en" : "sl"];
-  const [published, izarBooks] = await Promise.all([
-    sql<Book[]>`select slug, title, author, image_url from products
-      where online and stock > 0 and publisher ilike '%stripolis%' and coalesce(image_url,'') <> '' order by id`,
-    sql<Book[]>`select slug, title, author, image_url from products
-      where online and stock > 0 and author ilike '%lunaček%' and coalesce(image_url,'') <> '' order by id limit 4`,
-  ]);
+  // From the cached product list, not new database reads (Neon transfer, Marc 13 Dec). Same rules as before.
+  const shelf = (await getProducts()).filter(p => p.online && p.stock > 0 && (p.image_url || "").trim() !== "").sort((a, b) => a.id - b.id);
+  const published: Book[] = shelf.filter(p => /stripolis/i.test(p.publisher || ""));
+  const izarBooks: Book[] = shelf.filter(p => /lunaček/i.test(p.author || "")).slice(0, 4);
   return (
     <>
       <Header lang={lang} path="/about" state={state} announcement={announcement} active="about" />

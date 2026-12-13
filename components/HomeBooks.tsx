@@ -1,4 +1,5 @@
 "use client";
+import { coverSrc } from "@/lib/covers";
 import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
@@ -8,7 +9,7 @@ export type HBook = { id: number; slug: string; title: string; author: string; p
 
 const signedTag = (b: HBook, lang: string) => b.signed ? <span className="sticker signed">{lang === "sl" ? "Podpisano" : "Signed"}</span> : null;
 const eur = (c: number, lang: string) => `${(c / 100).toFixed(c % 100 ? 2 : 0).replace(".", lang === "sl" ? "," : ".")} €`;
-const size = (src: string, w: number) => (src.startsWith("/img/p/") ? `${src}${src.includes("?") ? "&" : "?"}w=${w}` : src);
+const size = (src: string, w: number) => coverSrc(src, w >= 800 ? 800 : 400);
 // The browser's own page-morph (View Transitions); where it is missing, or motion is reduced, the change just happens.
 function morph(fn: () => void) {
   const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };

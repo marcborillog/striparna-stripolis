@@ -19,7 +19,7 @@ async function guard() {
 }
 const s = (f: FormData, k: string, max = 2000) => String(f.get(k) ?? "").trim().slice(0, max);
 const n = (f: FormData, k: string) => Number(f.get(k) || 0);
-const done = (...paths: string[]) => { revalidateTag("products"); for (const p of paths) revalidatePath(p); };
+const done = (...paths: string[]) => { revalidateTag("products"); revalidateTag("site"); for (const p of paths) revalidatePath(p); };
 
 /* ---------- session ---------- */
 export async function login(_: { error?: string }, f: FormData): Promise<{ error?: string }> {

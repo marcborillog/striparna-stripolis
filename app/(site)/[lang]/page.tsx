@@ -18,7 +18,8 @@ import { pageMeta } from "@/lib/seo";
 import { euro } from "@/lib/format";
 import { ShopTour } from "@/components/ShopTour";
 import { HeroWall } from "@/components/HeroWall";
-import { getBookOfMonth } from "@/lib/events";
+import { getBookOfMonthCached } from "@/lib/events";
+import { nowInLjubljana } from "@/lib/format";
 import { Intro } from "@/components/Intro";
 import { isAdult } from "@/lib/adult";
 
@@ -67,7 +68,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
   // Comic of the month (Marc, 12 Dec): the Book of the Month set in /admin → Events, with the team's own "why" text.
   // No book set yet: Mrazova vojna with its normal description. Never mention the book club on the web.
-  const bom = await getBookOfMonth().catch(() => null);
+  const bom = await getBookOfMonthCached(nowInLjubljana().date.slice(0, 7) + "-01").catch(() => null);
   const motm = (bom?.product && online.find(p => p.id === bom.product!.id)) || online.find(p => /Mrazova vojna/i.test(p.title));
   const motmWhy = ((lang === "en" ? bom?.why_en : bom?.why_sl) || "").trim() || (motm ? desc(motm) : "");
   const motmMonth = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "sl-SI", { month: "long", year: "numeric", timeZone: "Europe/Ljubljana" }).format(new Date());

@@ -1,4 +1,5 @@
 "use client";
+import { coverSrc } from "@/lib/covers";
 import { useEffect, useRef } from "react";
 import { LogoWord } from "./LogoWord";
 
@@ -62,7 +63,7 @@ export function Intro({ covers }: { covers: string[] }) {
       <div className="ld-center">
         <div className="ld-word"><LogoWord /></div>
         <div className="ld-stack">
-          {covers.map(src => <img key={src} src={src} alt="" decoding="async" />)}
+          {covers.map(src => <img key={src} src={coverSrc(src)} alt="" decoding="async" />)}
         </div>
       </div>
       <div className="ld-count"><span className="ld-n">000</span></div>

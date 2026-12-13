@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { sql } from "@/lib/db";
 import { addDaysISO, nowInLjubljana } from "@/lib/format";
 
@@ -72,6 +73,9 @@ export async function getBookOfMonth(date = nowInLjubljana().date): Promise<Book
     where b.month = ${monthStart(date)}::date`;
   return r && r.product ? r : null;
 }
+
+/** This month's book for the public home page, kept between requests (Neon transfer); admin saves clear it ("site"). */
+export const getBookOfMonthCached = unstable_cache(async (month: string) => getBookOfMonth(month), ["book-of-month"], { tags: ["site", "products"], revalidate: 21600 });
 
 /** What the admin should be reminded of: a month (this one, or next once this month's club day has come) with no book yet. */
 export async function bookReminder(): Promise<"this" | "next" | null> {

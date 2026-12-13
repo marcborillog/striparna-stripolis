@@ -1,3 +1,4 @@
+import { coverSrc } from "@/lib/covers";
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
 import { dict } from "@/lib/i18n";
@@ -5,7 +6,7 @@ import { TopNav } from "./TopNav";
 
 // Home top (Marc, 12 Dec, design "B2a"): a tilted wall of covers whose rows slide in alternating directions,
 // a pink tape with the headline across it, and the menu over the wall. Only on the home page.
-const size = (src: string, w: number) => (src.startsWith("/img/p/") ? `${src}${src.includes("?") ? "&" : "?"}w=${w}` : src);
+const size = (src: string, w: number) => coverSrc(src, w >= 800 ? 800 : 400);
 
 const TEXT = {
   sl: {

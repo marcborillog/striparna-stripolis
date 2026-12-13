@@ -1,8 +1,13 @@
 import { sql } from "@/lib/db";
+import { staticCover } from "@/lib/covers";
 
 const WIDTHS = [200, 400, 800];
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  // Exported covers are static files: send the browser there and leave the database alone (Neon transfer, Marc 13 Dec).
+  const url = new URL(req.url), id = (await params).id;
+  const file = staticCover(`/img/p/${id}?v=${url.searchParams.get("v") || ""}`);
+  if (file) return Response.redirect(new URL(Number(url.searchParams.get("w")) && Number(url.searchParams.get("w")) < 800 ? file.replace(/\.[a-z]+$/, ".w400.jpg") : file, url), 308);
   const [row] = await sql<{ mime: string; data: Buffer }[]>`select mime, data from product_images where product_id = ${Number((await params).id) || 0}`;
   if (!row) return new Response("Not found", { status: 404 });
   let body: Buffer = row.data, mime = row.mime;

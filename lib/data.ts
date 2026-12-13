@@ -6,20 +6,29 @@ import { addDaysISO, dowOfISO, nowInLjubljana } from "./format";
 /** On the website: switched online, with a price, and (books) with a page count, so postage can be worked out. */
 export const VISIBLE = sql`online and price_cents > 0 and (kind = 'merch' or coalesce(pages, 0) > 0)`;
 
-/* The product list is read from the database at most once a minute (Marc, 12 Dec: Neon's free 5 GB/month
- * transfer). Every admin save, sale and web order clears it at once (revalidateTag("products")). */
-const productList = unstable_cache(async (onlineOnly: boolean) => [...await sql<Product[]>`
-    select * from products ${onlineOnly ? sql`where ${VISIBLE}` : sql``}
-    order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`], ["products"], { tags: ["products"], revalidate: 60 });
+/* Neon's network transfer is what costs (Marc, 13 Dec 2026: the free 5 GB/month ran out). So the whole product list is
+ * read from the database once and kept: every admin save, sale and web order clears it at once (revalidateTag("products")),
+ * and it is read again at most every 6 hours anyway. Pages take what they need from it instead of asking the database. */
+const productList = unstable_cache(async () => [...await sql<Product[]>`
+    select * from products
+    order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`], ["products-all"], { tags: ["products"], revalidate: 21600 });
+/** Same rule as VISIBLE, for the cached list. */
+export const isVisible = (p: Product) => p.online && p.price_cents > 0 && (p.kind === "merch" || (p.pages ?? 0) > 0);
 
 export async function getProducts(opts: { onlineOnly?: boolean } = {}) {
-  return productList(!!opts.onlineOnly);
+  const all = await productList();
+  return opts.onlineOnly ? all.filter(isVisible) : all;
 }
 
 /** When each comic last came into the shop: the latest box it arrived in (by product or ISBN), or when it was added by hand
  *  from 12 Dec 2026 on. Everything loaded before that is the old shelf (stock counts, test data), not new arrivals. */
 export async function getArrivals(): Promise<Map<number, number>> {
-  const rows = await sql<{ id: number; at: Date }[]>`
+  const rows = await arrivalRows();
+  const out = new Map<number, number>();
+  for (const r of rows) { const t = new Date(r.at).getTime(); if (t > (out.get(r.id) ?? 0)) out.set(r.id, t); }
+  return out;
+}
+const arrivalRows = unstable_cache(async () => [...await sql<{ id: number; at: string }[]>`
     select p.id, max(b.arrived_at) as at from products p
       join boxes b on b.status = 'arrived' and b.arrived_at is not null
       cross join lateral jsonb_array_elements(b.lines) l
@@ -27,28 +36,31 @@ export async function getArrivals(): Promise<Map<number, number>> {
         and coalesce((l->>'got')::int, (l->>'qty')::int, 0) > 0
       group by p.id
     union all
-    select id, created_at from products where created_at >= '2026-12-12'`;
-  const out = new Map<number, number>();
-  for (const r of rows) { const t = new Date(r.at).getTime(); if (t > (out.get(r.id) ?? 0)) out.set(r.id, t); }
-  return out;
-}
+    select id, created_at from products where created_at >= '2026-12-12'`], ["arrivals"], { tags: ["products"], revalidate: 21600 });
 
 export async function getProduct(slug: string) {
-  const [p] = await sql<Product[]>`select * from products where slug = ${slug}`;
-  return p;
+  return (await productList()).find(p => p.slug === slug);
 }
 
+/* Opening hours, closed days and the announcement bar: on every page, so kept too. Admin saves clear them ("site"). */
+const hoursCached = unstable_cache(async () => [...await sql<Hours[]>`select * from hours order by dow`], ["hours"], { tags: ["site"], revalidate: 21600 });
+const closuresCached = unstable_cache(async () => [...await sql<{ day: string; note: string }[]>`
+  select to_char(day, 'YYYY-MM-DD') as day, note from closures where day >= current_date - 1 order by day`], ["closures"], { tags: ["site"], revalidate: 21600 });
+const announcementCached = unstable_cache(async () => {
+  const [row] = await sql<{ value: Record<string, string> }[]>`select value from settings where key = 'announcement'`;
+  return row?.value || {};
+}, ["announcement"], { tags: ["site"], revalidate: 21600 });
+
 export async function getHours() {
-  return sql<Hours[]>`select * from hours order by dow`;
+  return hoursCached();
 }
 
 export async function getClosures(fromISO: string) {
-  return sql<{ day: string; note: string }[]>`select to_char(day, 'YYYY-MM-DD') as day, note from closures where day >= ${fromISO} order by day`;
+  return (await closuresCached()).filter(c => c.day >= fromISO);
 }
 
 export async function getAnnouncement(lang: Lang) {
-  const [row] = await sql<{ value: Record<string, string> }[]>`select value from settings where key = 'announcement'`;
-  return row?.value?.[lang] || "";
+  return (await announcementCached())[lang] || "";
 }
 
 export type OpenState = {

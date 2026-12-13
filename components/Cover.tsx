@@ -1,4 +1,5 @@
 "use client";
+import { coverSrc } from "@/lib/covers";
 import { useEffect, useRef, useState } from "react";
 
 const COLORS = ["#e8124f", "#1f1f1f", "#c9b99a", "#8a7f6c", "#d9cfbd", "#3a3631", "#a80d3a"];
@@ -25,7 +26,7 @@ export function Cover({ src, title, author, badge, badgeLabel, eager, signedLabe
     );
   }
   // Our own covers come in sizes: a small copy for cards, the full one on the product page.
-  const url = src.startsWith("/img/p/") ? `${src}${src.includes("?") ? "&" : "?"}w=${eager ? 800 : 400}` : src;
+  const url = coverSrc(src, eager ? 800 : 400);
   return (
     <div className="cover">
       {sticker}
