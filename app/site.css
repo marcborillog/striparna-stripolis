@@ -715,6 +715,24 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 @keyframes tour-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* Caption */
+/* The invitation at the shelf (Marc, 13 Dec): a paper card in the middle, after the shelf has come into focus. */
+.tour-invite { position: absolute; left: 50%; top: 50%; z-index: 3; width: min(560px, calc(100% - 40px)); padding: clamp(22px, 3vw, 34px) clamp(22px, 3vw, 38px); background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 8px 8px 0 var(--orange); text-align: center; transform: translate(-50%, calc(-50% + 14px)); opacity: 0; visibility: hidden; }
+[data-scene="shelf"] .tour-invite { visibility: visible; opacity: 1; transform: translate(-50%, -50%); transition: opacity .55s ease .75s, transform .65s cubic-bezier(.2, .7, .3, 1) .75s; }
+.tour-invite h3 { margin: 0 0 12px; font: 400 clamp(30px, 3.4vw, 46px)/.95 var(--display); letter-spacing: .02em; text-transform: uppercase; }
+.tour-invite p { margin: 0 auto 22px; max-width: 34em; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.5; }
+.tour-invite-ctas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.tour-invite-ctas .btn { min-height: 46px; padding: 12px 20px; }
+.tour-invite h3 { text-wrap: balance; }
+.tour-close::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(15, 13, 11, .45), rgba(15, 13, 11, .15) 70%); opacity: 0; transition: opacity .6s ease .6s; pointer-events: none; }
+[data-scene="shelf"] .tour-close::after { opacity: 1; }
+@media (max-width: 700px) {
+  .tour-invite { top: 42%; padding: 18px 18px 20px; box-shadow: 6px 6px 0 var(--orange); }
+  .tour-invite h3 { font-size: 30px; margin-bottom: 8px; }
+  .tour-invite p { font-size: 15px; margin-bottom: 14px; }
+  .tour-invite-ctas { gap: 8px; }
+  .tour-invite-ctas .btn { flex: 1 1 auto; min-height: 42px; padding: 10px 12px; font-size: 13px; }
+  [data-scene="shelf"] .tour-cap .eyebrow { display: none; }
+}
 .tour-cap { position: absolute; left: 0; right: 0; bottom: clamp(16px, 3vw, 36px); z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
 .tour-cap b { background: var(--paper); color: var(--ink); font: 400 clamp(26px, 3vw, 40px)/1 var(--display); letter-spacing: .03em; text-transform: uppercase; padding: 10px 14px 6px; }
 .tour-back { pointer-events: auto; padding: 9px 14px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); font: 400 18px/1 var(--f-post), Arial, sans-serif; cursor: pointer; animation: tour-in .4s ease both; }

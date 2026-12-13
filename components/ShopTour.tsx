@@ -127,12 +127,23 @@ export function ShopTour({ lang }: { lang: string }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={SHELF.src} alt={sl ? "Polica s stripi v Striparni Stripolis" : "A shelf of comics at Striparna Stripolis"} />
             </div>
+            {/* At the shelf, an invitation to come by (Marc, 13 Dec). */}
+            <div className="tour-invite" role="note">
+              <h3>{sl ? "Bi radi bolje spoznali striparno?" : "Want to get to know the shop?"}</h3>
+              <p>{sl
+                ? <>Obiščite nas na <b>Poljanski cesti 11</b> v Ljubljani. Z veseljem vas bomo spoznali in poklepetali o stripih ali o čemerkoli drugem.</>
+                : <>Come and see us at <b>Poljanska cesta 11</b>, Ljubljana. We&rsquo;d love to meet you and talk comics, or anything else.</>}</p>
+              <div className="tour-invite-ctas">
+                <a className="btn" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana" target="_blank" rel="noreferrer" tabIndex={scene === "shelf" ? 0 : -1}>{sl ? "Pot do nas" : "Get directions"} →</a>
+                <a className="btn ghost" href={`/${lang}/visit`} tabIndex={scene === "shelf" ? 0 : -1}>{sl ? "Ure in obisk" : "Opening hours"}</a>
+              </div>
+            </div>
           </div>
         </div>)}
 
         <div className="tour-cap wrap">
           <span className="eyebrow">{sl ? "Striparna" : "The shop"}{inside && scene !== "opening" ? (scene === "shelf" ? (sl ? " · na polici" : " · on the shelf") : (sl ? " · notri" : " · inside")) : ""}</span>
-          <b>Poljanska 11, Ljubljana</b>
+          {scene !== "shelf" && <b>Poljanska 11, Ljubljana</b>}
           {inside && scene !== "opening" && <button className="tour-back" onClick={back}>↺ {sl ? "Nazaj na ulico" : "Back to the street"}</button>}
         </div>
       </div>
