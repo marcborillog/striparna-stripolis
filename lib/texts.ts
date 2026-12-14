@@ -69,3 +69,37 @@ export async function defaultTexts(group: string, lang: Lang): Promise<unknown> 
   if (group === "shipping") { const m = await import("./content/shipping"); return { ...m.SHIPPING[lang], form: m.SHIPPING_FORM[lang] }; }
   return {};
 }
+
+/** Every text of the site in both languages, as shown now (defaults with the saved edits). For the on-page editor. */
+export async function allTexts(): Promise<{ key: string; sl?: string; en?: string; check: { sl: boolean; en: boolean } }[]> {
+  const store = await getTextStore();
+  const out = [];
+  for (const g of GROUPS) {
+    const [s, e] = await Promise.all([defaultTexts(g.id, "sl"), defaultTexts(g.id, "en")]);
+    const ds = new Map(leaves(s, g.id)), de = new Map(leaves(e, g.id));
+    for (const k of new Set([...ds.keys(), ...de.keys()]))
+      out.push({ key: k, sl: store.sl[k] ?? ds.get(k), en: store.en[k] ?? de.get(k), check: { sl: store.check.sl.includes(k), en: store.check.en.includes(k) } });
+  }
+  return out;
+}
+
+/** Saves one language of some texts (same rules as Admin → Texts): a text equal to the default is not stored,
+ *  and the other language of each changed text is marked to check. */
+export async function saveTextValues(lang: Lang, values: Record<string, string>) {
+  const cur = await getTextStore();
+  const other: Lang = lang === "sl" ? "en" : "sl";
+  const store = { sl: { ...cur.sl }, en: { ...cur.en }, check: { en: new Set(cur.check.en), sl: new Set(cur.check.sl) } };
+  const known = new Map((await allTexts()).map(t => [t.key, t]));
+  for (const [k, raw] of Object.entries(values)) {
+    const t = known.get(k);
+    const v = raw.replace(/\r\n/g, "\n").trim().slice(0, 5000);
+    if (!t || t[lang] === undefined || !v || v === t[lang]) continue;
+    const group = k.split(".")[0];
+    const def = new Map(leaves(await defaultTexts(group, lang), group)).get(k);
+    if (v === def) delete store[lang][k]; else store[lang][k] = v;
+    store.check[lang].delete(k);
+    if (t[other] !== undefined) store.check[other].add(k);
+  }
+  const value = { sl: store.sl, en: store.en, check: { en: [...store.check.en], sl: [...store.check.sl] } };
+  await sql`insert into settings values ('texts', ${sql.json(value)}) on conflict (key) do update set value = excluded.value`;
+}

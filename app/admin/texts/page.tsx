@@ -45,6 +45,7 @@ export default async function Texts({ searchParams }: { searchParams: Promise<{ 
       </nav>
       <div className="tx-bar">
         <span className="muted small">{sl ? GROUPS.find(g => g.id === group)!.sl : GROUPS.find(g => g.id === group)!.en}</span>
+        <a className="tx-filter" href={`/${lang}?edit=1`} target="_blank" rel="noreferrer">{sl ? "✎ Urejaj kar na strani ↗" : "✎ Edit right on the website ↗"}</a>
         <Link className="tx-filter" href={href(group, !onlyCheck)}>
           {onlyCheck ? (sl ? "Pokaži vse" : "Show all") : (sl ? `Samo za pregled (${countFor(group)})` : `Only to check (${countFor(group)})`)}
         </Link>

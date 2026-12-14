@@ -8,6 +8,9 @@ import { Bebas_Neue, DM_Mono, DM_Sans, Inter_Tight } from "next/font/google";
 import localFont from "next/font/local";
 import { introGate } from "@/components/Intro";
 import { NewsletterPopup } from "@/components/NewsletterPopup";
+import { cookies } from "next/headers";
+import { COOKIE, verifySession } from "@/lib/auth";
+import { TextEditor } from "@/components/TextEditor";
 import "../../site.css";
 
 // Fonts are downloaded at build time and served from our own domain: faster, and no visitor data goes to Google.
@@ -55,6 +58,8 @@ export default async function SiteLayout({ children, params }: { children: React
       <body>
         <CartProvider>{children}</CartProvider>
         <NewsletterPopup lang={lang} />
+        {/* Logged in to the admin: edit the texts right on the page (Marc, 14 Dec 2026). */}
+        {(await verifySession((await cookies()).get(COOKIE)?.value)) && <TextEditor lang={lang} />}
       </body>
     </html>
   );
