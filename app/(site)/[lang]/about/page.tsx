@@ -55,7 +55,7 @@ const C = {
     marcRole: "Event coordinator, writer",
     marc: [
       "Born in Barcelona and raised on comics, Marc trained as a journalist in Newcastle and landed in Ljubljana to volunteer for a Youth Center. One lucky day at the end of 2026 he went to Striparna Stripolis to buy a comic and, a few conversations later, he ended up deciding to help Izar relaunch the shop.",
-      "Since then he has built this website and the system that keeps the shop running behind the scenes. He has also taken charge of our second room, which is about to become a home for weekly events, concerts, workshops and anyone who wants to make things together.",
+      "Since then he has built this website and the system that keeps the shop running behind the scenes. He has also taken the initiative to open our second room to the public, so that it becomes a home for weekly events, concerts, workshops and anyone who wants to make things together.",
       "When he isn't at the shop (Saturdays and weekday afternoons), he writes, reads or makes music. His Slovenian is still a work in progress, so be patient, or teach him a couple of new words.",
     ],
   },
@@ -96,7 +96,7 @@ const C = {
     marcRole: "Koordinator dogodkov, pisatelj",
     marc: [
       "Marc se je rodil v Barceloni in odraščal ob stripih. Novinarstvo je študiral v Newcastlu, v Ljubljano pa je prišel kot prostovoljec v mladinskem centru. Nekega srečnega dne konec leta 2026 je prišel v Striparno Stripolis kupit strip in po nekaj pogovorih se je odločil, da bo Izarju pomagal striparno zagnati na novo.",
-      "Od takrat je naredil to spletno stran in sistem, ki v ozadju skrbi za delovanje striparne. Prevzel je tudi naš drugi prostor, ki bo kmalu postal dom tedenskih dogodkov, koncertov, delavnic in vseh, ki želijo skupaj kaj ustvariti.",
+      "Od takrat je naredil to spletno stran in sistem, ki v ozadju skrbi za delovanje striparne. Dal je tudi pobudo, da naš drugi prostor odpremo javnosti, da postane dom tedenskih dogodkov, koncertov, delavnic in vseh, ki želijo skupaj kaj ustvariti.",
       "Ko ni v striparni (tam je ob sobotah in med tednom popoldne), piše, bere ali ustvarja glasbo. Njegova slovenščina je še v nastajanju, zato bodite potrpežljivi ali pa ga naučite kakšno novo besedo.",
     ],
   },
