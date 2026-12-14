@@ -72,4 +72,7 @@ export function Intro({ covers }: { covers: string[] }) {
 }
 
 /** Runs in <head> before paint: skip the intro for returning visitors (this session), reduced motion and non-home pages. */
-export const introGate = `try{var d=document.documentElement;if(!/^\\/(sl|en)?\\/?$/.test(location.pathname)||sessionStorage.getItem("intro")||matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("no-intro")}catch(e){document.documentElement.classList.add("no-intro")}`;
+// The intro plays only the very first time someone comes to the website (Marc, 14 Dec 2026): not when changing language
+// or moving between pages, not on a later visit, and not for someone logged in to the admin (the layout adds "no-intro").
+// Whatever page they arrive on, it counts as "seen", so switching language later never starts it.
+export const introGate = `try{var d=document.documentElement,seen=localStorage.getItem("intro-seen")||sessionStorage.getItem("intro");try{localStorage.setItem("intro-seen","1");sessionStorage.setItem("intro","1")}catch(e){}if(seen||d.classList.contains("no-intro")||!/^\\/(sl|en)?\\/?$/.test(location.pathname)||matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("no-intro")}catch(e){document.documentElement.classList.add("no-intro")}`;

@@ -40,8 +40,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function SiteLayout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
+  const admin = !!(await verifySession((await cookies()).get(COOKIE)?.value));
   return (
-    <html lang={lang} className={`${display.variable} ${marker.variable} ${mono.variable} ${text.variable} ${post.variable}`} suppressHydrationWarning>
+    <html lang={lang} className={`${admin ? "no-intro " : ""}${display.variable} ${marker.variable} ${mono.variable} ${text.variable} ${post.variable}`} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <script dangerouslySetInnerHTML={{ __html: introGate }} />
@@ -59,7 +60,7 @@ export default async function SiteLayout({ children, params }: { children: React
         <CartProvider>{children}</CartProvider>
         <NewsletterPopup lang={lang} />
         {/* Logged in to the admin: edit the texts right on the page (Marc, 14 Dec 2026). */}
-        {(await verifySession((await cookies()).get(COOKIE)?.value)) && <TextEditor lang={lang} />}
+        {admin && <TextEditor lang={lang} />}
       </body>
     </html>
   );
