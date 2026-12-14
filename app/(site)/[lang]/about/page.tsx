@@ -206,7 +206,7 @@ export default async function About({ params }: { params: Promise<{ lang: string
                 <div>
                   <h3>Marc Borillo</h3>
                   <p className="ab-role">{x.marcRole}</p>
-                  <p className="ab-web"><a href="https://marcborillo.com/home" target="_blank" rel="noopener">marcborillo.com ↗</a></p>
+                  <p className="ab-web"><a href="https://marcborillo.com" target="_blank" rel="noopener">marcborillo.com ↗</a></p>
                 </div>
               </header>
               {x.marc.map(p => <p key={p}>{p}</p>)}
