@@ -29,11 +29,12 @@ export function dowOfISO(iso: string) {
 /** Text for searching: lower case, no accents (č → c), punctuation as spaces. */
 export const fold = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 /** Does a product match a search? Every word must appear (any order, accents and punctuation ignored); an ISBN matches too. */
-export function matchesSearch(q: string, p: { title: string; author: string; isbn?: string | null }) {
+export function matchesSearch(q: string, p: { title: string; author: string; isbn?: string | null; house?: boolean }) {
   const words = fold(q).split(" ").filter(Boolean);
   if (!words.length) return true;
   const digits = q.replace(/[^0-9Xx]/g, "");
   if (digits.length >= 10 && p.isbn && p.isbn.replace(/[^0-9Xx]/g, "") === digits) return true;
-  const hay = fold(`${p.author} ${p.title}`);
+  // Books we published are found by "Stripolis" too (Marc, 14 Dec).
+  const hay = fold(`${p.author} ${p.title}${p.house ? " stripolis" : ""}`);
   return words.every(w => hay.includes(w));
 }

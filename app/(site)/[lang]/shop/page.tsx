@@ -31,7 +31,7 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
   const isNew = (p: (typeof all)[number]) => p.badge === "new" || (arrivals.get(p.id) ?? 0) >= since;
   const anyNew = all.some(isNew);
   const list = all.filter(p =>
-    (f === "all" || (f === "kids" ? p.kind === "kids" : f === "merch" ? p.kind === "merch" : f === "manga" ? isManga(p) : p.lang === f)) &&
+    (f === "all" || (f === "kids" ? p.kind === "kids" : f === "merch" ? (p.house || p.kind === "merch") : f === "manga" ? isManga(p) : p.lang === f)) &&
     (!price || (p.price_cents >= PRICES[price][0] && p.price_cents <= PRICES[price][1])) &&
     (!inStock || p.stock > 0) &&
     (!onlyNew || isNew(p)) &&
@@ -47,9 +47,10 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
     az: (a, b) => a.title.localeCompare(b.title, coll),
     author: (a, b) => (!a.author ? 1 : 0) - (!b.author ? 1 : 0) || surname(a.author).localeCompare(surname(b.author), coll) || a.title.localeCompare(b.title, coll),
   };
+  // "Stripolis" chip (Marc, 14 Dec): every book published by Zavod Stripolis first, then the Stripolis things (surprise gift…).
   if (by[sort]) list.sort(by[sort]);
   // Recommended (default): our order, but everything we have a copy of comes first; sold-out titles go to the end (Marc).
-  else list.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
+  else list.sort((a, b) => (f === "merch" ? Number(a.kind === "merch") - Number(b.kind === "merch") : 0) || Number(b.stock > 0) - Number(a.stock > 0));
   const sorts: [string, string][] = sl
     ? [["", "Priporočeno"], ["new", "Najnovejše"], ["cheap", "Cena: od najnižje"], ["dear", "Cena: od najvišje"], ["az", "Naslov A–Ž"], ["author", "Avtor A–Ž"]]
     : [["", "Recommended"], ["new", "Newest first"], ["cheap", "Price: low to high"], ["dear", "Price: high to low"], ["az", "Title A–Z"], ["author", "Author A–Z"]];

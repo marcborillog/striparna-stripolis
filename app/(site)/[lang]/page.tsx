@@ -165,7 +165,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <div>
               <h2>{t.homemadeTitle}</h2>
               <p style={{ marginTop: 16 }}>{t.homemadeText}</p>
-              <Link className="btn" href={`/${lang}/shop?f=sl`}>{t.filters.sl} →</Link>
+              <Link className="btn" href={`/${lang}/shop?f=merch`}>{t.homemadeAll} →</Link>
             </div>
             <div className="covers">
               {made.map(p => (
