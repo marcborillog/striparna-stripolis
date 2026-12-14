@@ -641,6 +641,21 @@ if (n > 0) {
     }
     console.log("Added 2 newsletter subscribers by hand.");
   });
+  // Marc 2026-12-14: order #444 from the old Ecwid shop (1 Dec 2026), paid by card there, to pick up at Poljanska.
+  // Entered as a paid web order waiting for pickup, and its copy is taken off the shelf. Nobody is emailed.
+  await once("migration:ecwid-order-444-2026-12-14", async () => {
+    const [p] = await sql`select id, title from products where slug = 'karolina-umetnina-nec-nouga-kku-ne'`;
+    const [o] = await sql`insert into orders (created_at, name, email, lang, shipping, note, payment, status, total_cents, channel)
+      values ('2026-12-01T12:00:00+01:00', 'Bor Brecelj', 'bor.brecelj@gmail.com', 'sl', 'pickup',
+        'Old shop (Ecwid) order #444 of 1 Dec 2026, paid by card there. Pickup at Poljanska.', 'stripe', 'paid', 1900, 'web') returning id`;
+    await sql`insert into order_items (order_id, product_id, title, qty, price_cents)
+      values (${o.id}, ${p?.id ?? null}, ${p?.title ?? "Karolina Umetnina 2: NEČ NOUGA (Kku ne?)"}, 1, 1900)`;
+    if (p) {
+      const [r] = await sql`update products set stock = stock - 1, updated_at = now() where id = ${p.id} and stock >= 1 returning stock`;
+      await sql`update orders set stock_taken = ${!!r}, short = ${r ? "" : p.title} where id = ${o.id}`;
+    }
+    console.log(`Added old shop order #444 as order ${o.id}.`);
+  });
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();
