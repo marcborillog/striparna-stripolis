@@ -69,7 +69,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   // Comic of the month (Marc, 12 Dec): the Book of the Month set in /admin → Events, with the team's own "why" text.
   // No book set yet: Mrazova vojna with its normal description. Never mention the book club on the web.
   const md = nowInLjubljana().date.slice(5); // "MM-DD", Ljubljana time
-  const xmasSeason = md >= "11-15" && md <= "12-25";
+  // Up to Christmas Eve, as the gifts section counts down to it (it hides itself from the 25th).
+  const xmasSeason = md >= "11-15" && md <= "12-24";
   const bom = await getBookOfMonthCached(nowInLjubljana().date.slice(0, 7) + "-01").catch(() => null);
   const motm = (bom?.product && online.find(p => p.id === bom.product!.id)) || online.find(p => /Mrazova vojna/i.test(p.title));
   const motmWhy = ((lang === "en" ? bom?.why_en : bom?.why_sl) || "").trim() || (motm ? desc(motm) : "");
