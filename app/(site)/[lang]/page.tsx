@@ -8,7 +8,7 @@ import { SHOP, SITE_URL } from "@/lib/site";
 import { Footer } from "@/components/Chrome";
 import { Cover } from "@/components/Cover";
 import { BookCard } from "@/components/BookCard";
-import { IzarCorner, SpineShelf, XmasGifts, type HBook } from "@/components/HomeBooks";
+import { IzarCorner, XmasGifts, type HBook } from "@/components/HomeBooks";
 import { Shelf } from "@/components/Shelf";
 import { RequestForm } from "@/components/forms";
 import { SurpriseGift } from "@/components/SurpriseGift";
@@ -77,7 +77,6 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const hb = (p: (typeof products)[number]): HBook => ({ id: p.id, slug: p.slug, title: p.title, author: p.author, price: p.price_cents, img: p.image_url,
     lang: p.lang, kids: p.kind === "kids", signed: isSigned(p), text: desc(p).slice(0, 420) });
   const giftable = withCover.filter(p => p.image_url.trim() && p.kind !== "merch" && !later(p) && !isAdult(p));
-  const spines = giftable.slice(0, 40).map(hb);
   // Wall of covers at the top: standalones and first volumes with a real cover, nothing erotic, shuffled once a day.
   const day = Math.floor(Date.now() / 864e5);
   const wallCovers = giftable.map(p => p.image_url).sort((a, b) => ((a.length * 7919 + day) % 97) - ((b.length * 7919 + day) % 97)).slice(0, 48);
@@ -119,7 +118,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
         <ShopTour lang={lang} />
 
-        <SpineShelf lang={lang} books={spines} />
+        {/* The shelf of spines is off for now (Marc, 14 Dec); to bring it back: <SpineShelf lang={lang} books={spines} /> */}
 
         <XmasGifts lang={lang} books={giftable.map(hb)} />
 
