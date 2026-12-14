@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { HOME, type HomeTexts } from "@/lib/content/home";
 
 /** A walk into the shop, under Comic of the month (Marc, 12 Dec).
  *  Street → the door swings open and the real room shows through the doorway → we move through the door into
@@ -31,8 +32,8 @@ const crop = (r: { l: number; t: number; w: number; h: number }) => ({
   pos: `${(r.l / (100 - r.w)) * 100}% ${(r.t / (100 - r.h)) * 100}%`,
 });
 
-export function ShopTour({ lang }: { lang: string }) {
-  const sl = lang === "sl";
+export function ShopTour({ lang, texts }: { lang: string; texts?: HomeTexts }) {
+  const x = texts ?? HOME[lang === "sl" ? "sl" : "en"];
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box>({ w: 0, h: 0 });
   const [scene, setScene] = useState<Scene>("front");
@@ -72,14 +73,14 @@ export function ShopTour({ lang }: { lang: string }) {
   const inside = scene !== "front";
 
   return (
-    <section className="space tour" aria-label={sl ? "Sprehod v striparno" : "A walk into the shop"}>
+    <section className="space tour" aria-label={x.tourLabel}>
       <div className="tour-box" ref={ref} data-scene={scene} style={{ ["--door-x" as string]: `${door.x}px`, ["--door-y" as string]: `${door.y}px` }}>
         {box.w > 0 && (<div className="tour-layers" key={round}>
           {/* The room: behind the street picture from the start, seen through the doorway, then all around us. */}
           <div className="tour-layer tour-room" style={{ transformOrigin: `${door.x}px ${door.y}px` }}>
             <div className="tour-stage" style={px(r)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ROOM.src} alt={sl ? "Notranjost striparne: police s stripi in fotelji" : "Inside the shop: shelves of comics and armchairs"} />
+              <img src={ROOM.src} alt={x.tourRoomAlt} />
             </div>
           </div>
 
@@ -87,12 +88,12 @@ export function ShopTour({ lang }: { lang: string }) {
           <div className="tour-layer tour-front" aria-hidden={!outside} style={{ transformOrigin: `${door.x}px ${door.y}px`, ["--through" as string]: through }}>
             <div className="tour-stage" style={px(f)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={FRONT.src} alt={sl ? "Pročelje Striparne Stripolis na Poljanski 11" : "The front of Striparna Stripolis at Poljanska 11"}
+              <img src={FRONT.src} alt={x.tourFrontAlt}
                 style={{ WebkitMaskImage: "linear-gradient(#000,#000), linear-gradient(#000,#000)", maskImage: "linear-gradient(#000,#000), linear-gradient(#000,#000)",
                   WebkitMaskSize: `100% 100%, ${DOOR.w}% ${DOOR.h}%`, maskSize: `100% 100%, ${DOOR.w}% ${DOOR.h}%`,
                   WebkitMaskPosition: `0 0, ${(DOOR.l / (100 - DOOR.w)) * 100}% ${(DOOR.t / (100 - DOOR.h)) * 100}%`, maskPosition: `0 0, ${(DOOR.l / (100 - DOOR.w)) * 100}% ${(DOOR.t / (100 - DOOR.h)) * 100}%`,
                   WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", WebkitMaskComposite: "xor", maskComposite: "exclude" } as CSSProperties} />
-              <button className="tour-doorway" onClick={open} disabled={!ready} tabIndex={scene === "front" ? 0 : -1} aria-label={sl ? "Odpri vrata" : "Open the door"}
+              <button className="tour-doorway" onClick={open} disabled={!ready} tabIndex={scene === "front" ? 0 : -1} aria-label={x.tourOpen}
                 style={{ left: `${DOOR.l}%`, top: `${DOOR.t}%`, width: `${DOOR.w}%`, height: `${DOOR.h}%` }}>
                 <span className="tour-leaf" style={{ backgroundImage: `url(${FRONT.src})`, backgroundSize: doorCrop.size, backgroundPosition: doorCrop.pos }}>
                   <span className="tour-leaf-edge" />
@@ -102,7 +103,7 @@ export function ShopTour({ lang }: { lang: string }) {
             </div>
             <button className="tour-tag door" onClick={open} disabled={!ready} tabIndex={-1} aria-hidden="true"
               style={{ left: door.x, top: Math.min(door.y + door.h * 0.18, box.h - 40) }}>
-              {sl ? "Odpri vrata" : "Open the door"}
+              {x.tourOpen}
             </button>
           </div>
 
@@ -110,20 +111,18 @@ export function ShopTour({ lang }: { lang: string }) {
 
         {/* Inside, an invitation to come by (Marc, 13–14 Dec). */}
         <div className="tour-invite" role="note">
-          <h3>{sl ? "Bi radi bolje spoznali striparno?" : "Want to get to know the shop?"}</h3>
-          <p>{sl
-            ? <>Obiščite nas na <b>Poljanski cesti 11</b> v Ljubljani. Z veseljem vas bomo spoznali in poklepetali o stripih ali o čemerkoli drugem.</>
-            : <>Come and see us at <b>Poljanska cesta 11</b>, Ljubljana. We&rsquo;d love to meet you and talk comics, or anything else.</>}</p>
+          <h3>{x.tourInviteTitle}</h3>
+          <p>{x.tourInviteBefore} <b>{x.tourInviteAddress}</b>{/^[,.]/.test(x.tourInviteAfter) ? "" : " "}{x.tourInviteAfter}</p>
           <div className="tour-invite-ctas">
-            <a className="btn" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana" target="_blank" rel="noreferrer" tabIndex={scene === "room" ? 0 : -1}>{sl ? "Pot do nas" : "Get directions"} →</a>
-            <a className="btn ghost" href={`/${lang}/visit`} tabIndex={scene === "room" ? 0 : -1}>{sl ? "Ure in obisk" : "Opening hours"}</a>
+            <a className="btn" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana" target="_blank" rel="noreferrer" tabIndex={scene === "room" ? 0 : -1}>{x.tourDirections} →</a>
+            <a className="btn ghost" href={`/${lang}/visit`} tabIndex={scene === "room" ? 0 : -1}>{x.tourHours}</a>
           </div>
         </div>
 
         <div className="tour-cap wrap">
-          <span className="eyebrow">{sl ? "Striparna" : "The shop"}{scene === "room" ? (sl ? " · notri" : " · inside") : ""}</span>
+          <span className="eyebrow">{x.tourEyebrow}{scene === "room" ? x.tourInside : ""}</span>
           {scene !== "room" && <b>Poljanska 11, Ljubljana</b>}
-          {inside && scene !== "opening" && <button className="tour-back" onClick={back}>↺ {sl ? "Nazaj na ulico" : "Back to the street"}</button>}
+          {inside && scene !== "opening" && <button className="tour-back" onClick={back}>↺ {x.tourBack}</button>}
         </div>
       </div>
     </section>

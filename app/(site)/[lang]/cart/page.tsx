@@ -1,4 +1,5 @@
-import { getDict } from "@/lib/texts";
+import { getDict, pageTexts } from "@/lib/texts";
+import { CART_PICKS } from "@/lib/content/home";
 import { productGrams } from "@/lib/shipping";
 import { NOINDEX } from "@/lib/seo";
 import { ONLINE_PAYMENTS } from "@/lib/site";
@@ -35,7 +36,7 @@ export default async function CartPage({ params }: { params: Promise<{ lang: str
   return (
     <>
       <Header lang={lang} path="/cart" state={state} announcement={announcement} />
-      <main className="band"><div className="wrap"><CartView lang={lang} t={labels} stripe={stripe} weights={weights} picks={picks} /></div></main>
+      <main className="band"><div className="wrap"><CartView lang={lang} t={labels} stripe={stripe} weights={weights} picks={picks} picksTexts={await pageTexts("cart", CART_PICKS[lang], lang)} /></div></main>
       <Footer lang={lang} hours={hours} />
     </>
   );

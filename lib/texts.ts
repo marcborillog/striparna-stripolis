@@ -41,8 +41,8 @@ export async function getDict(lang: Lang): Promise<Dict> {
 }
 
 /** A page's own texts (About, Visit) with the texts edited in the admin. */
-export async function pageTexts<T>(group: string, texts: T, lang: Lang): Promise<T> {
-  return applyTexts(texts, (await getTextStore())[lang], group);
+export async function pageTexts<T>(group: string, texts: T, lang: Lang, sub?: string): Promise<T> {
+  return applyTexts(texts, (await getTextStore())[lang], sub ? `${group}.${sub}` : group);
 }
 
 /** The groups shown in the admin, with a name for each. Pages register their texts here. */
@@ -50,6 +50,11 @@ export const GROUPS: { id: string; sl: string; en: string }[] = [
   { id: "site", sl: "Skupno (meni, gumbi, domača stran, trgovina, košarica …)", en: "Shared (menu, buttons, home, shop, cart …)" },
   { id: "about", sl: "O nas", en: "About" },
   { id: "visit", sl: "Obiščite nas", en: "Visit us" },
+  { id: "home", sl: "Domača stran (božič, Izarjev kotiček, sprehod v striparno)", en: "Home (Christmas, Izar's corner, walk into the shop)" },
+  { id: "gifts", sl: "Ideje za darila", en: "Gift ideas" },
+  { id: "cart", sl: "Košarica: priporočila", en: "Cart: suggestions" },
+  { id: "shipping", sl: "Dostava in vračila", en: "Shipping and returns" },
+  { id: "privacy", sl: "Zasebnost", en: "Privacy" },
 ];
 
 /** The default texts of a group in one language (as written in the code). */
@@ -57,5 +62,10 @@ export async function defaultTexts(group: string, lang: Lang): Promise<unknown> 
   if (group === "site") return dict(lang);
   if (group === "about") return (await import("./content/about")).ABOUT[lang];
   if (group === "visit") return (await import("./content/visit")).VISIT[lang];
+  if (group === "home") return (await import("./content/home")).HOME[lang];
+  if (group === "cart") return (await import("./content/home")).CART_PICKS[lang];
+  if (group === "gifts") return (await import("./content/gifts")).GIFTS[lang];
+  if (group === "privacy") return (await import("./content/privacy")).PRIVACY[lang];
+  if (group === "shipping") { const m = await import("./content/shipping"); return { ...m.SHIPPING[lang], form: m.SHIPPING_FORM[lang] }; }
   return {};
 }

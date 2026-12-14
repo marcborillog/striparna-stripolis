@@ -1,4 +1,5 @@
-import { getDict } from "@/lib/texts";
+import { getDict, pageTexts } from "@/lib/texts";
+import { HOME } from "@/lib/content/home";
 import { isSigned } from "@/lib/signed";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -36,6 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, hours, today } = await pageBase(params);
   const t = await getDict(lang);
+  const hx = await pageTexts("home", HOME[lang], lang);
   // The home page only shows what is actually on the shelf
   const online = await getProducts({ onlineOnly: true });
   const products = online.filter(p => p.stock > 0);
@@ -119,13 +121,13 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </section>
         )}
 
-        <ShopTour lang={lang} />
+        <ShopTour lang={lang} texts={hx} />
 
         {/* The shelf of spines is off for now (Marc, 14 Dec); to bring it back: <SpineShelf lang={lang} books={spines} /> */}
 
         {/* Christmas gifts and Our picks recommend the same comics, so only one shows (Marc, 14 Dec):
             Christmas gifts from 15 November to Christmas Day, Our picks the rest of the year. */}
-        {xmasSeason ? <XmasGifts lang={lang} books={giftable.map(hb)} /> : (
+        {xmasSeason ? <XmasGifts lang={lang} books={giftable.map(hb)} texts={hx} /> : (
           <section className="band">
             <div className="wrap">
               <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.picksTitle}</h2><p>{t.picksText}</p></div>}>
@@ -156,7 +158,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           </section>
         )}
 
-        <IzarCorner lang={lang} books={izar} />
+        <IzarCorner lang={lang} books={izar} texts={hx} />
 
         {made.length > 0 && <section className="made band">
           <div className="wrap">
