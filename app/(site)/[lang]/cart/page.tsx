@@ -1,7 +1,7 @@
+import { getDict } from "@/lib/texts";
 import { productGrams } from "@/lib/shipping";
 import { NOINDEX } from "@/lib/seo";
 import { ONLINE_PAYMENTS } from "@/lib/site";
-import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
 import { Header, Footer } from "@/components/Chrome";
 import { CartView } from "@/components/CartView";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function CartPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, state, hours, announcement } = await pageBase(params);
-  const t = dict(lang);
+  const t = await getDict(lang);
   const stripe = ONLINE_PAYMENTS;
   const pick = (k: keyof typeof t) => t[k] as string;
   const labels = Object.fromEntries(["cartTitle", "cartEmpty", "subtotal", "shipping", "pickup", "post", "name", "email", "phone", "phoneReq", "street", "postcode", "city", "country", "countryDefault", "addressField", "note", "placeOrder", "payOnline", "payLaterNote", "postNote", "shopCta", "postage", "otherCountry", "tooHeavy", "nlAsk", "nlSub", "nlWhat", "nlComics", "nlKids", "nlEvents", "nlLang", "nlNote"].map(k => [k, pick(k as keyof typeof t)]));

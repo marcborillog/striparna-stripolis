@@ -1,7 +1,8 @@
+import { VISIT } from "@/lib/content/visit";
+import { getDict, pageTexts } from "@/lib/texts";
 import { SHOW_HOURS, SHOP } from "@/lib/site";
 import { hoursText } from "@/lib/hours";
 import { staticMeta } from "@/lib/seo";
-import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
 import { Header, Footer, statusText } from "@/components/Chrome";
 import { NewsletterForm } from "@/components/forms";
@@ -13,52 +14,6 @@ export const dynamic = "force-dynamic";
 
 /* The space / Visit (Marc, 12 Dec): come and browse · more than a comic shop (the second room, not ready yet → newsletter) · find us.
    English: Marc's text. Slovene: my translation, for Izar to check. */
-const C = {
-  en: {
-    kicker: "Visit us",
-    title: "Come and browse.",
-    lead: "Good shelves, comfortable sofas and someone who knows what you'll like.",
-    text: [
-      "Stripolis is a place to discover comics, find your next favourite read or simply spend some time surrounded by good stories and interesting people.",
-      "Come browse the shelves, settle into a sofa, ask us for a recommendation or see what's happening in the space. Whether you're a regular or just passing by, there's always room for you.",
-    ],
-    moreKicker: "Coming soon",
-    moreTitle: "More than just a comic book shop",
-    moreText: "We're getting a second room ready. It will be a place for workshops, jam sessions, open mics, meet-ups, concerts and all kinds of creative activities, and during the day a space where you can simply come and create.",
-    moreNot: "It isn't ready yet. Want to know when the first events start? Join our newsletter and you'll be the first to hear.",
-    things: ["Workshops", "Jam sessions", "Open mics", "Meet-ups", "Concerts", "Creative days"],
-    nlNote: "About once a month: new arrivals and events. No spam.",
-    findKicker: "Find us",
-    findTitle: "Poljanska 11",
-    where: "In the centre of Ljubljana, a short walk from the Central Market (Vodnikov trg) and the Dragon Bridge.",
-    hoursTitle: "Opening hours",
-    contactTitle: "Contact",
-    mapTitle: "Map: Striparna Stripolis, Poljanska cesta 11, Ljubljana",
-    google: "Open in Google Maps",
-  },
-  sl: {
-    kicker: "Obiščite nas",
-    title: "Pridite brskat.",
-    lead: "Dobre police, udobni kavči in nekdo, ki ve, kaj vam bo všeč.",
-    text: [
-      "Stripolis je prostor, kjer odkrivate stripe, najdete svoje naslednje najljubše branje ali preprosto preživite nekaj časa med dobrimi zgodbami in zanimivimi ljudmi.",
-      "Pobrskajte po policah, se udobno namestite na kavč, nas vprašajte za priporočilo ali poglejte, kaj se dogaja v prostoru. Ne glede na to, ali ste stalni gost ali samo mimoidoči, prostor za vas se vedno najde.",
-    ],
-    moreKicker: "Kmalu",
-    moreTitle: "Več kot le striparna",
-    moreText: "Pripravljamo drugi prostor. Namenjen bo delavnicam, jam sessionom, odprtim odrom, srečanjem, koncertom in vsem vrstam ustvarjalnih dejavnosti, čez dan pa bo prostor, kamor lahko preprosto pridete ustvarjat.",
-    moreNot: "Še ni pripravljen. Bi radi izvedeli, ko začnemo z dogodki? Prijavite se na naše novice in izvedeli boste med prvimi.",
-    things: ["Delavnice", "Jam sessioni", "Odprti odri", "Srečanja", "Koncerti", "Ustvarjalni dnevi"],
-    nlNote: "Približno enkrat na mesec: novosti in dogodki. Brez spama.",
-    findKicker: "Kje smo",
-    findTitle: "Poljanska 11",
-    where: "V središču Ljubljane, le nekaj korakov od tržnice na Vodnikovem trgu in Zmajskega mostu.",
-    hoursTitle: "Odpiralni čas",
-    contactTitle: "Kontakt",
-    mapTitle: "Zemljevid: Striparna Stripolis, Poljanska cesta 11, Ljubljana",
-    google: "Odpri v Google Zemljevidih",
-  },
-};
 
 // Poljanska cesta 11 (OpenStreetMap). The OSM map sets no cookies.
 const LAT = 46.05062, LON = 14.51269;
@@ -66,8 +21,8 @@ const OSM = `https://www.openstreetmap.org/export/embed.html?bbox=${LON - 0.006}
 
 export default async function Visit({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, state, hours, closures, today, announcement } = await pageBase(params);
-  const t = dict(lang);
-  const x = C[lang === "en" ? "en" : "sl"];
+  const t = await getDict(lang);
+  const x = await pageTexts("visit", VISIT[lang === "en" ? "en" : "sl"], lang);
   return (
     <>
       <Header lang={lang} path="/visit" state={state} announcement={announcement} active="visit" />

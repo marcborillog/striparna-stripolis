@@ -1,12 +1,12 @@
+import { getDict } from "@/lib/texts";
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
-import { dict } from "@/lib/i18n";
 import { LogoWord } from "./LogoWord";
 import { CartCount } from "./cart";
 
 // One menu for the whole site (Marc, 12 Dec): the home top's menu, also on every other page (on a dark bar there).
-export function TopNav({ lang, path = "", active }: { lang: Lang; path?: string; active?: string }) {
-  const t = dict(lang);
+export async function TopNav({ lang, path = "", active }: { lang: Lang; path?: string; active?: string }) {
+  const t = await getDict(lang);
   const en = lang === "en";
   const cur = (k: string) => (active === k ? "page" : undefined);
   const nav = (

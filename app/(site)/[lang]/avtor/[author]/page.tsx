@@ -1,7 +1,7 @@
+import { getDict } from "@/lib/texts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { dict } from "@/lib/i18n";
 import { getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
 import { pageMeta } from "@/lib/seo";
@@ -30,7 +30,7 @@ export default async function AuthorPage({ params }: P) {
   const a = await find(author);
   if (!a) notFound();
   const { lang, state, hours, announcement } = await pageBase(params);
-  const t = dict(lang);
+  const t = await getDict(lang);
   return (
     <>
       <Header lang={lang} path={`/avtor/${author}`} state={state} announcement={announcement} active="shop" />

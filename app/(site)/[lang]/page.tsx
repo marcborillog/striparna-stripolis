@@ -1,7 +1,7 @@
+import { getDict } from "@/lib/texts";
 import { isSigned } from "@/lib/signed";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { dict } from "@/lib/i18n";
 import { getArrivals, getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
 import { SHOP, SITE_URL } from "@/lib/site";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, hours, today } = await pageBase(params);
-  const t = dict(lang);
+  const t = await getDict(lang);
   // The home page only shows what is actually on the shelf
   const online = await getProducts({ onlineOnly: true });
   const products = online.filter(p => p.stock > 0);

@@ -1,6 +1,6 @@
+import { getDict } from "@/lib/texts";
 import { NOINDEX } from "@/lib/seo";
 import Link from "next/link";
-import { dict } from "@/lib/i18n";
 import { pageBase } from "@/lib/page";
 import { Header, Footer } from "@/components/Chrome";
 import { ClearCart } from "@/components/ClearCart";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function Thanks({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ order?: string }> }) {
   const { lang, state, hours, announcement } = await pageBase(params);
   const { order } = await searchParams;
-  const t = dict(lang);
+  const t = await getDict(lang);
   return (
     <>
       <Header lang={lang} path="" state={state} announcement={announcement} />

@@ -1,7 +1,7 @@
+import { getDict } from "@/lib/texts";
 import { isSigned } from "@/lib/signed";
 import Link from "next/link";
 import type { Lang, Product } from "@/lib/types";
-import { dict } from "@/lib/i18n";
 import { euro } from "@/lib/format";
 import { Cover } from "./Cover";
 import { teaser } from "./ProductCard";
@@ -10,8 +10,8 @@ import { teaser } from "./ProductCard";
 const TONES = ["orange", "sand", "deep", "olive", "paper", "rust"] as const;
 
 /** Big colour card for carousels: cover in a rounded frame, small tags, large title, one-line teaser. */
-export function BookCard({ p, lang, i }: { p: Product; lang: Lang; i: number }) {
-  const t = dict(lang);
+export async function BookCard({ p, lang, i }: { p: Product; lang: Lang; i: number }) {
+  const t = await getDict(lang);
   const desc = lang === "en" ? p.description_en : p.description_sl;
   const tags = [
     p.lang === "sl" ? (lang === "sl" ? "Slovensko" : "Slovenian") : p.lang === "en" ? (lang === "sl" ? "Angleško" : "English") : "",

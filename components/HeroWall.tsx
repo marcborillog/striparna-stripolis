@@ -1,7 +1,7 @@
+import { getDict } from "@/lib/texts";
 import { coverSrc } from "@/lib/covers";
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
-import { dict } from "@/lib/i18n";
 import { TopNav } from "./TopNav";
 
 // Home top (Marc, 12 Dec, design "B2a"): a tilted wall of covers whose rows slide in alternating directions,
@@ -25,8 +25,8 @@ const TEXT = {
   },
 };
 
-export function HeroWall({ lang, covers }: { lang: Lang; covers: string[] }) {
-  const t = dict(lang);
+export async function HeroWall({ lang, covers }: { lang: Lang; covers: string[] }) {
+  const t = await getDict(lang);
   const x = TEXT[lang === "en" ? "en" : "sl"];
   const n = 12;
   // Six rows, each a different slice of the covers, written twice so the loop has no seam.

@@ -1,3 +1,4 @@
+import { getDict } from "@/lib/texts";
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
 import { dict } from "@/lib/i18n";
@@ -24,8 +25,8 @@ export function Header({ lang, path, active }: { lang: Lang; path: string; state
   return <div className="site-top"><TopNav lang={lang} path={path} active={active} /></div>;
 }
 
-export function Footer({ lang, hours }: { lang: Lang; hours: Hours[] }) {
-  const t = dict(lang);
+export async function Footer({ lang, hours }: { lang: Lang; hours: Hours[] }) {
+  const t = await getDict(lang);
   return (
     <footer className="footer">
       <div className="wrap">

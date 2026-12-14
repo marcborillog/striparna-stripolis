@@ -1,6 +1,6 @@
+import { getDict } from "@/lib/texts";
 import { staticMeta } from "@/lib/seo";
 import Link from "next/link";
-import { dict } from "@/lib/i18n";
 import { getArrivals, getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
 import { matchesSearch } from "@/lib/format";
@@ -24,7 +24,7 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
   const price = sp.p && sp.p in PRICES ? sp.p : "";
   const inStock = sp.stock === "1", onlyNew = sp.new === "1";
   const sl = lang === "sl";
-  const t = dict(lang);
+  const t = await getDict(lang);
   const [all, arrivals] = await Promise.all([getProducts({ onlineOnly: true }), getArrivals()]);
   // "New in": came in a box (or was added) in the last 60 days, or marked "new" by hand.
   const since = Date.now() - NEW_DAYS * 864e5;

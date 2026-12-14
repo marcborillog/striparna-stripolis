@@ -1,7 +1,7 @@
+import { getDict } from "@/lib/texts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { dict } from "@/lib/i18n";
 import { getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
 import { pageMeta } from "@/lib/seo";
@@ -25,7 +25,7 @@ export default async function TopicPage({ params }: P) {
   const tp = TOPICS[topic];
   if (!tp) notFound();
   const { lang, state, hours, announcement } = await pageBase(params);
-  const t = dict(lang);
+  const t = await getDict(lang);
   const [h1, , intro] = lang === "en" ? tp.en : tp.sl;
   const list = (await getProducts({ onlineOnly: true })).filter(tp.match).sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
   return (

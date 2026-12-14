@@ -8,6 +8,7 @@ import { logout, setAdminLang } from "@/app/admin/actions";
 import { COOKIE, verifySession } from "@/lib/auth";
 import { Suspense } from "react";
 import { AdminBusy } from "@/components/AdminBusy";
+import { getTextStore } from "@/lib/texts";
 
 export async function adminLang(): Promise<Lang> {
   const c = (await cookies()).get("admin_lang")?.value;
@@ -33,6 +34,8 @@ export async function AdminShell({ active, children }: { active: string; childre
            (select count(*) from boxes where status = 'coming')::int as boxes`;
   const items: [string, string, number][] = [
     ["", a.nav.home, 0], ["till", a.nav.till, 0], ["boxes", a.nav.boxes, c.boxes], ["inventory", a.nav.inventory, 0], ["online", a.nav.online, 0], ["orders", a.nav.orders, c.orders + c.req], ["events", a.nav.events, 0],
+    // Website texts: Izar checks the Slovenian, Marc the English; the pill counts what is waiting for this person (Marc, 14 Dec)
+    ["texts", lang === "sl" ? "Besedila" : "Texts", (await getTextStore()).check[user === "Marc" ? "en" : "sl"].length],
     // Website statistics: Marc only (Marc, 13 Dec 2026)
     ...(user === "Marc" ? [["stats", lang === "sl" ? "Statistika" : "Stats", 0] as [string, string, number]] : []),
   ];

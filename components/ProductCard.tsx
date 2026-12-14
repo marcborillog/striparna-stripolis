@@ -1,12 +1,12 @@
+import { getDict } from "@/lib/texts";
 import Link from "next/link";
 import type { Lang, Product } from "@/lib/types";
-import { dict } from "@/lib/i18n";
 import { euro } from "@/lib/format";
 import { Cover } from "./Cover";
 import { isSigned } from "@/lib/signed";
 
-export function ProductCard({ p, lang }: { p: Product; lang: Lang }) {
-  const t = dict(lang);
+export async function ProductCard({ p, lang }: { p: Product; lang: Lang }) {
+  const t = await getDict(lang);
   return (
     <Link href={`/${lang}/shop/${p.slug}`} className="card">
       <Cover src={p.image_url} title={p.title} author={p.author} badge={p.badge} badgeLabel={t.badges[p.badge]} signedLabel={isSigned(p) ? t.badges.signed : undefined} />

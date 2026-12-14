@@ -967,3 +967,36 @@ export async function saveBookOfMonth(f: FormData) {
               club_time = excluded.club_time, updated_at = now()`;
   done("/admin/events", "/admin");
 }
+
+/* ---------- website texts (Admin → Texts, Marc 14 Dec 2026) ---------- */
+/** Saves the texts of one group. A text equal to the code's default is not stored. When only one language of a text
+ *  changes, the other is marked to check (English for Marc, Slovenian for Izar); changing a text, or ticking "fine", clears its mark. */
+export async function saveTexts(f: FormData) {
+  await guard();
+  const { getTextStore, defaultTexts, leaves } = await import("@/lib/texts");
+  const group = s(f, "group", 20);
+  const cur = await getTextStore();
+  const store = { sl: { ...cur.sl }, en: { ...cur.en }, check: { en: new Set(cur.check.en), sl: new Set(cur.check.sl) } };
+  const defs = { sl: new Map(leaves(await defaultTexts(group, "sl"), group)), en: new Map(leaves(await defaultTexts(group, "en"), group)) };
+  const keys = new Set([...defs.sl.keys(), ...defs.en.keys()]);
+  for (const k of keys) {
+    const changed: Record<"sl" | "en", boolean> = { sl: false, en: false };
+    for (const l of ["sl", "en"] as const) {
+      if (!f.has(`${l}:${k}`) || !defs[l].has(k)) continue;
+      const v = String(f.get(`${l}:${k}`) ?? "").replace(/\r\n/g, "\n").trim().slice(0, 5000);
+      const before = store[l][k] ?? defs[l].get(k)!;
+      if (v === before.trim() || !v) continue;
+      changed[l] = true;
+      if (v === defs[l].get(k)) delete store[l][k]; else store[l][k] = v;
+    }
+    for (const l of ["sl", "en"] as const) {
+      const other = l === "sl" ? "en" : "sl";
+      if (changed[l]) { store.check[l].delete(k); if (!changed[other] && defs[other].has(k)) store.check[other].add(k); }
+      if (f.get(`ok-${l}:${k}`) === "on") store.check[l].delete(k);
+    }
+  }
+  const value = { sl: store.sl, en: store.en, check: { en: [...store.check.en], sl: [...store.check.sl] } };
+  await sql`insert into settings values ('texts', ${sql.json(value)}) on conflict (key) do update set value = excluded.value`;
+  revalidateTag("site");
+  revalidatePath("/admin/texts");
+}

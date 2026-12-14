@@ -1,9 +1,9 @@
+import { getDict } from "@/lib/texts";
 import { isSigned } from "@/lib/signed";
 import Link from "next/link";
 import { authorPages } from "@/lib/topics";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { dict } from "@/lib/i18n";
 import { euro } from "@/lib/format";
 import { getProduct, getProducts } from "@/lib/data";
 import { pageBase } from "@/lib/page";
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function ProductPage({ params }: { params: Promise<{ lang: string; slug: string }> }) {
   const { slug } = await params;
   const { lang, state, hours, announcement } = await pageBase(params);
-  const t = dict(lang);
+  const t = await getDict(lang);
   const p = await getProduct(slug);
   if (!p || !p.online || !p.price_cents || (p.kind !== "merch" && !p.pages)) notFound();
   const text = lang === "en" ? p.description_en : p.description_sl;
