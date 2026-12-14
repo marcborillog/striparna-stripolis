@@ -668,14 +668,12 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 /* The room waits behind the street, dim and a little far off */
 .tour-room { transform: scale(1.32); filter: brightness(.3) saturate(.75); }
 [data-scene="opening"] .tour-room { transform: none; filter: none; transition: transform 1.55s cubic-bezier(.6, 0, .25, 1) .5s, filter 1.3s ease .55s; }
-[data-scene="room"] .tour-room, [data-scene="zooming"] .tour-room, [data-scene="shelf"] .tour-room { transform: none; filter: none; }
-.tour-room .tour-stage { transition: transform 1.25s cubic-bezier(.6, 0, .25, 1), filter .5s ease .5s; }
-[data-scene="zooming"] .tour-room .tour-stage, [data-scene="shelf"] .tour-room .tour-stage { transform: var(--zoom); filter: blur(5px); }
+[data-scene="room"] .tour-room { transform: none; filter: none; }
 
 /* The street: we move through the doorway, then it is gone */
 .tour-front { z-index: 1; }
 [data-scene="opening"] .tour-front { transform: scale(var(--through)); opacity: 0; transition: transform 1.55s cubic-bezier(.6, 0, .3, 1) .5s, opacity .35s linear 1.4s; }
-[data-scene="room"] .tour-front, [data-scene="zooming"] .tour-front, [data-scene="shelf"] .tour-front { opacity: 0; visibility: hidden; }
+[data-scene="room"] .tour-front { opacity: 0; visibility: hidden; }
 
 /* The door leaf: a piece of the street picture that swings inward on its hinge, darker as it turns away from the light */
 .tour-doorway { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer; perspective: 420px; box-shadow: inset 0 0 22px 8px rgba(0, 0, 0, .6); }
@@ -691,9 +689,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 [data-scene="opening"] .tour-glow { opacity: 1; transition: opacity .7s ease .15s; }
 
 /* The close-up of the shelf comes into focus out of the zoom */
-.tour-close { z-index: 2; opacity: 0; visibility: hidden; transform: scale(1.18); filter: blur(7px); }
-[data-scene="zooming"] .tour-close { visibility: visible; opacity: 1; transition: opacity .45s ease .6s; }
-[data-scene="shelf"] .tour-close { visibility: visible; opacity: 1; transform: none; filter: none; transition: transform 1s cubic-bezier(.2, .7, .3, 1), filter .55s ease; }
 
 /* What you can click: a Post label with a beating dot */
 .tour-tag { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 10px; padding: 11px 16px 10px 14px; border: 2px solid var(--ink); background: var(--orange); color: #fff; font: 400 clamp(18px, 1.7vw, 24px)/1 var(--f-post), Arial, sans-serif; white-space: nowrap; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; transition: transform .2s, box-shadow .2s, opacity .25s; }
@@ -703,35 +698,27 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .tour-tag.door:hover { transform: translate(-50%, -2px); box-shadow: 6px 6px 0 var(--ink); }
 [data-scene="front"] .tour-doorway:hover ~ .tour-tag.door { transform: translate(-50%, -2px); }
 .tour-tag:disabled, [data-scene="opening"] .tour-tag { opacity: 0; pointer-events: none; }
-.tour-zone { position: absolute; padding: 0; border: 2px dashed rgba(255, 255, 255, 0); background: transparent; cursor: pointer; border-radius: 6px; transition: border-color .25s, background .25s; animation: tour-ring 2.2s ease-in-out infinite; }
-.tour-zone:hover, .tour-zone:focus-visible { border-color: rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .08); animation: none; }
-@keyframes tour-ring { 0%, 100% { box-shadow: 0 0 0 0 rgba(232, 18, 79, 0); } 50% { box-shadow: 0 0 0 4px rgba(232, 18, 79, .55); } }
-.tour-tag.shelf { transform: translate(-50%, 12px); }
-.tour-zone:hover + .tour-tag.shelf, .tour-tag.shelf:hover { transform: translate(-50%, 10px); box-shadow: 6px 6px 0 var(--ink); }
-.tour-tag.shelf:hover ~ .tour-zone, .tour-zone:has(+ .tour-tag.shelf:hover) { border-color: rgba(255, 255, 255, .95); }
-:is([data-scene="front"], [data-scene="opening"], [data-scene="zooming"], [data-scene="shelf"]) :is(.tour-zone, .tour-tag.shelf) { visibility: hidden; opacity: 0; animation: none; }
-[data-scene="room"] .tour-zone { animation: tour-ring 2.2s ease-in-out infinite, tour-in .5s ease .2s both; }
-[data-scene="room"] .tour-tag.shelf { animation: tour-in .5s ease .2s both; }
 @keyframes tour-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* Caption */
-/* The invitation at the shelf (Marc, 13 Dec): a paper card in the middle, after the shelf has come into focus. */
+/* The invitation inside (Marc, 13–14 Dec): a paper card in the middle once we are in the room. */
 .tour-invite { position: absolute; left: 50%; top: 50%; z-index: 3; width: min(560px, calc(100% - 40px)); padding: clamp(22px, 3vw, 34px) clamp(22px, 3vw, 38px); background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 8px 8px 0 var(--orange); text-align: center; transform: translate(-50%, calc(-50% + 14px)); opacity: 0; visibility: hidden; }
-[data-scene="shelf"] .tour-invite { visibility: visible; opacity: 1; transform: translate(-50%, -50%); transition: opacity .55s ease .75s, transform .65s cubic-bezier(.2, .7, .3, 1) .75s; }
+[data-scene="room"] .tour-invite { visibility: visible; opacity: 1; transform: translate(-50%, -50%); transition: opacity .55s ease .35s, transform .65s cubic-bezier(.2, .7, .3, 1) .35s; }
+/* Inside, the room darkens a little behind the invitation so it reads well. */
+.tour-room::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(15, 13, 11, .55), rgba(15, 13, 11, .32) 75%); opacity: 0; pointer-events: none; }
+[data-scene="room"] .tour-room::after { opacity: 1; transition: opacity .6s ease .2s; }
 .tour-invite h3 { margin: 0 0 12px; font: 400 clamp(30px, 3.4vw, 46px)/.95 var(--display); letter-spacing: .02em; text-transform: uppercase; }
 .tour-invite p { margin: 0 auto 22px; max-width: 34em; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.5; }
 .tour-invite-ctas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .tour-invite-ctas .btn { min-height: 46px; padding: 12px 20px; }
 .tour-invite h3 { text-wrap: balance; }
-.tour-close::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(15, 13, 11, .45), rgba(15, 13, 11, .15) 70%); opacity: 0; transition: opacity .6s ease .6s; pointer-events: none; }
-[data-scene="shelf"] .tour-close::after { opacity: 1; }
 @media (max-width: 700px) {
   .tour-invite { top: 42%; padding: 18px 18px 20px; box-shadow: 6px 6px 0 var(--orange); }
   .tour-invite h3 { font-size: 30px; margin-bottom: 8px; }
   .tour-invite p { font-size: 15px; margin-bottom: 14px; }
   .tour-invite-ctas { gap: 8px; }
   .tour-invite-ctas .btn { flex: 1 1 auto; min-height: 42px; padding: 10px 12px; font-size: 13px; }
-  [data-scene="shelf"] .tour-cap .eyebrow { display: none; }
+  [data-scene="room"] .tour-cap .eyebrow { display: none; }
 }
 .tour-cap { position: absolute; left: 0; right: 0; bottom: clamp(16px, 3vw, 36px); z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
 .tour-cap b { background: var(--paper); color: var(--ink); font: 400 clamp(26px, 3vw, 40px)/1 var(--display); letter-spacing: .03em; text-transform: uppercase; padding: 10px 14px 6px; }

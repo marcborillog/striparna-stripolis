@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 
 /** A walk into the shop, under Comic of the month (Marc, 12 Dec).
  *  Street → the door swings open and the real room shows through the doorway → we move through the door into
- *  the room → click the shelf → we move up to it and it comes into focus as the close-up.
+ *  the room, where an invitation to come by appears (Marc, 14 Dec: no shelf close-up any more).
  *  The doorway is a hole cut in the street picture, with the room picture behind it, so going in is one
  *  continuous move and not a jump between photos. Every picture sits on a stage the size of the picture,
  *  so the door and the shelf (given in % of their picture) stay where they are on any screen. */
@@ -11,14 +11,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 type Img = { src: string; w: number; h: number; fx: number; fy: number };
 const FRONT: Img = { src: "/img/shop-front.jpg", w: 1672, h: 941, fx: 0.6, fy: 0.45 };
 const ROOM: Img = { src: "/img/shop-room.jpg", w: 2000, h: 1500, fx: 0.8, fy: 0.3 };
-const SHELF: Img = { src: "/img/shelf-ladies.jpg", w: 2400, h: 1800, fx: 0.5, fy: 0.55 };
-// In % of the picture: the door leaf in the street picture, and the right-hand shelf in the room.
+// In % of the picture: the door leaf in the street picture.
 const DOOR = { l: 56.25, t: 26.7, w: 8.6, h: 52.1 };
-const SHELF_AT = { l: 69, t: 21, w: 13.5, h: 29 };
-// What we move up to on that shelf: the row with The Witch's Egg and Nowhere Girl, which is the close-up picture.
-const ROW = { x: 75, y: 36, w: 9 };
 
-type Scene = "front" | "opening" | "room" | "zooming" | "shelf";
+type Scene = "front" | "opening" | "room";
 type Box = { w: number; h: number };
 type Fit = { w: number; h: number; left: number; top: number };
 
@@ -51,11 +47,11 @@ export function ShopTour({ lang }: { lang: string }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  // Decode the inside pictures before the door can open, so it never opens onto a blank.
+  // Decode the room picture before the door can open, so it never opens onto a blank.
   useEffect(() => {
     let live = true;
-    Promise.all([ROOM.src, SHELF.src].map(s => { const i = new Image(); i.src = s; return i.decode().catch(() => {}); }))
-      .then(() => live && setReady(true));
+    const i = new Image(); i.src = ROOM.src;
+    i.decode().catch(() => {}).then(() => live && setReady(true));
     return () => { live = false; };
   }, []);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -63,18 +59,13 @@ export function ShopTour({ lang }: { lang: string }) {
   const at = (ms: number, s: Scene) => timers.current.push(window.setTimeout(() => setScene(s), ms));
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const open = () => { if (scene !== "front") return; if (calm()) return setScene("room"); setScene("opening"); at(2100, "room"); };
-  const look = () => { if (scene !== "room") return; if (calm()) return setScene("shelf"); setScene("zooming"); at(1000, "shelf"); };
   const back = () => { timers.current.forEach(clearTimeout); timers.current = []; setScene("front"); setRound(r => r + 1); };
 
   // Geometry, in pixels of the box.
-  const f = fit(FRONT, box), r = fit(ROOM, box), s = fit(SHELF, box);
+  const f = fit(FRONT, box), r = fit(ROOM, box);
   const door = { x: f.left + f.w * (DOOR.l + DOOR.w / 2) / 100, y: f.top + f.h * (DOOR.t + DOOR.h / 2) / 100, w: f.w * DOOR.w / 100, h: f.h * DOOR.h / 100 };
   // Far enough through the doorway that its edges have left the screen.
   const through = Math.max(box.w / Math.max(door.w, 1), box.h / Math.max(door.h, 1)) * 1.35;
-  const row = { x: r.left + r.w * ROW.x / 100, y: r.top + r.h * ROW.y / 100 };
-  const upTo = Math.min(4.5, (box.w * 0.6) / Math.max(r.w * ROW.w / 100, 1));
-  // Move the row to the middle of the box while scaling up around it.
-  const zoomTo = `translate(${box.w / 2 - row.x}px, ${box.h / 2 - row.y}px) scale(${upTo})`;
 
   const doorCrop = crop(DOOR);
   const outside = scene === "front" || scene === "opening";
@@ -86,15 +77,9 @@ export function ShopTour({ lang }: { lang: string }) {
         {box.w > 0 && (<div className="tour-layers" key={round}>
           {/* The room: behind the street picture from the start, seen through the doorway, then all around us. */}
           <div className="tour-layer tour-room" style={{ transformOrigin: `${door.x}px ${door.y}px` }}>
-            <div className="tour-stage" style={{ ...px(r), transformOrigin: `${row.x - r.left}px ${row.y - r.top}px`, ["--zoom" as string]: zoomTo }}>
+            <div className="tour-stage" style={px(r)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={ROOM.src} alt={sl ? "Notranjost striparne: police s stripi in fotelji" : "Inside the shop: shelves of comics and armchairs"} />
-              <button className="tour-zone" onClick={look} tabIndex={-1} aria-hidden="true"
-                style={{ left: `${SHELF_AT.l}%`, top: `${SHELF_AT.t}%`, width: `${SHELF_AT.w}%`, height: `${SHELF_AT.h}%` }} />
-              <button className="tour-tag shelf" onClick={look} tabIndex={scene === "room" ? 0 : -1} aria-hidden={scene !== "room"}
-                style={{ left: `${SHELF_AT.l + SHELF_AT.w / 2}%`, top: `${SHELF_AT.t + SHELF_AT.h}%` }}>
-                {sl ? "Poglej polico" : "Look at the shelf"}
-              </button>
             </div>
           </div>
 
@@ -121,29 +106,23 @@ export function ShopTour({ lang }: { lang: string }) {
             </button>
           </div>
 
-          {/* The shelf, close up. */}
-          <div className="tour-layer tour-close" aria-hidden={scene !== "shelf"}>
-            <div className="tour-stage" style={px(s)}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={SHELF.src} alt={sl ? "Polica s stripi v Striparni Stripolis" : "A shelf of comics at Striparna Stripolis"} />
-            </div>
-            {/* At the shelf, an invitation to come by (Marc, 13 Dec). */}
-            <div className="tour-invite" role="note">
-              <h3>{sl ? "Bi radi bolje spoznali striparno?" : "Want to get to know the shop?"}</h3>
-              <p>{sl
-                ? <>Obiščite nas na <b>Poljanski cesti 11</b> v Ljubljani. Z veseljem vas bomo spoznali in poklepetali o stripih ali o čemerkoli drugem.</>
-                : <>Come and see us at <b>Poljanska cesta 11</b>, Ljubljana. We&rsquo;d love to meet you and talk comics, or anything else.</>}</p>
-              <div className="tour-invite-ctas">
-                <a className="btn" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana" target="_blank" rel="noreferrer" tabIndex={scene === "shelf" ? 0 : -1}>{sl ? "Pot do nas" : "Get directions"} →</a>
-                <a className="btn ghost" href={`/${lang}/visit`} tabIndex={scene === "shelf" ? 0 : -1}>{sl ? "Ure in obisk" : "Opening hours"}</a>
-              </div>
-            </div>
-          </div>
         </div>)}
 
+        {/* Inside, an invitation to come by (Marc, 13–14 Dec). */}
+        <div className="tour-invite" role="note">
+          <h3>{sl ? "Bi radi bolje spoznali striparno?" : "Want to get to know the shop?"}</h3>
+          <p>{sl
+            ? <>Obiščite nas na <b>Poljanski cesti 11</b> v Ljubljani. Z veseljem vas bomo spoznali in poklepetali o stripih ali o čemerkoli drugem.</>
+            : <>Come and see us at <b>Poljanska cesta 11</b>, Ljubljana. We&rsquo;d love to meet you and talk comics, or anything else.</>}</p>
+          <div className="tour-invite-ctas">
+            <a className="btn" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana" target="_blank" rel="noreferrer" tabIndex={scene === "room" ? 0 : -1}>{sl ? "Pot do nas" : "Get directions"} →</a>
+            <a className="btn ghost" href={`/${lang}/visit`} tabIndex={scene === "room" ? 0 : -1}>{sl ? "Ure in obisk" : "Opening hours"}</a>
+          </div>
+        </div>
+
         <div className="tour-cap wrap">
-          <span className="eyebrow">{sl ? "Striparna" : "The shop"}{inside && scene !== "opening" ? (scene === "shelf" ? (sl ? " · na polici" : " · on the shelf") : (sl ? " · notri" : " · inside")) : ""}</span>
-          {scene !== "shelf" && <b>Poljanska 11, Ljubljana</b>}
+          <span className="eyebrow">{sl ? "Striparna" : "The shop"}{scene === "room" ? (sl ? " · notri" : " · inside") : ""}</span>
+          {scene !== "room" && <b>Poljanska 11, Ljubljana</b>}
           {inside && scene !== "opening" && <button className="tour-back" onClick={back}>↺ {sl ? "Nazaj na ulico" : "Back to the street"}</button>}
         </div>
       </div>
