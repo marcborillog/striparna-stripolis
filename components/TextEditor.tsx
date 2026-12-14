@@ -9,7 +9,7 @@ type T = { key: string; sl?: string; en?: string; check: { sl: boolean; en: bool
 type Hit = { key: string; value: string };
 const norm = (s: string) => s.replace(/\s+/g, " ").replace(/^[\s→←↺✓·•]+|[\s→←↺✓]+$/g, "").trim();
 const GROUP: Record<string, [string, string]> = {
-  site: ["Skupno", "Shared"], about: ["O nas", "About"], visit: ["Obiščite nas", "Visit us"], home: ["Domača stran", "Home"],
+  site: ["Skupno", "Shared"], hero: ["Uvod", "Opening"], about: ["O nas", "About"], visit: ["Obiščite nas", "Visit us"], home: ["Domača stran", "Home"],
   gifts: ["Darila", "Gift ideas"], cart: ["Košarica", "Cart"], shipping: ["Dostava", "Shipping"], privacy: ["Zasebnost", "Privacy"],
 };
 
@@ -93,12 +93,20 @@ export function TextEditor({ lang }: { lang: "sl" | "en" }) {
   };
 
   const info = (k: string) => texts?.find(t => t.key === k);
+  const checks = texts?.filter(t => t.check[lang]).length ?? 0;
   return (
     <div className="txe-ui">
-      <button className={`txe-toggle${on ? " on" : ""}`} onClick={() => { setOn(!on); setOpen(null); }}>
-        ✎ {on ? (sl ? "Končaj urejanje" : "Done editing") : (sl ? "Uredi besedila" : "Edit texts")}
-      </button>
-      {on && !open && <div className="txe-hint" role="status">{err || (texts ? (sl ? "Kliknite na besedilo s pikčasto obrobo, da ga spremenite." : "Click any text with a dotted outline to change it.") : (sl ? "Nalagam …" : "Loading …"))}</div>}
+      {!on && <button className="txe-toggle" onClick={() => setOn(true)}>✎ {sl ? "Uredi besedila" : "Edit texts"}</button>}
+      {on && !open && (
+        <div className="txe-bar">
+          <span className="txe-hint" role="status">{err || (texts ? (sl ? "Kliknite na besedilo s pikčasto obrobo, da ga spremenite." : "Click any text with a dotted outline to change it.") : (sl ? "Nalagam …" : "Loading …"))}</span>
+          <nav className="txe-links">
+            <a href={`/admin/texts?list=1${checks ? "&f=check" : ""}`}>{sl ? "Seznam besedil" : "List of texts"}{checks ? ` · ${checks} ${sl ? "za pregled" : "to check"}` : ""}</a>
+            <a href="/admin">{sl ? "Štacuna" : "Admin"}</a>
+          </nav>
+          <button className="txe-toggle on" onClick={() => { setOn(false); setOpen(null); }}>✓ {sl ? "Končaj" : "Done"}</button>
+        </div>
+      )}
       {open && (
         <div className="txe-panel" role="dialog" aria-label={sl ? "Uredi besedilo" : "Edit text"}>
           {open.map(h => {

@@ -50,6 +50,7 @@ export const GROUPS: { id: string; sl: string; en: string }[] = [
   { id: "site", sl: "Skupno (meni, gumbi, domača stran, trgovina, košarica …)", en: "Shared (menu, buttons, home, shop, cart …)" },
   { id: "about", sl: "O nas", en: "About" },
   { id: "visit", sl: "Obiščite nas", en: "Visit us" },
+  { id: "hero", sl: "Domača stran: uvod (naslov in gumba)", en: "Home: opening (title and buttons)" },
   { id: "home", sl: "Domača stran (božič, Izarjev kotiček, sprehod v striparno)", en: "Home (Christmas, Izar's corner, walk into the shop)" },
   { id: "gifts", sl: "Ideje za darila", en: "Gift ideas" },
   { id: "cart", sl: "Košarica: priporočila", en: "Cart: suggestions" },
@@ -62,6 +63,7 @@ export async function defaultTexts(group: string, lang: Lang): Promise<unknown> 
   if (group === "site") return dict(lang);
   if (group === "about") return (await import("./content/about")).ABOUT[lang];
   if (group === "visit") return (await import("./content/visit")).VISIT[lang];
+  if (group === "hero") return (await import("./content/hero")).HERO[lang];
   if (group === "home") return (await import("./content/home")).HOME[lang];
   if (group === "cart") return (await import("./content/home")).CART_PICKS[lang];
   if (group === "gifts") return (await import("./content/gifts")).GIFTS[lang];

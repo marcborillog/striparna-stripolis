@@ -1,4 +1,5 @@
-import { getDict } from "@/lib/texts";
+import { pageTexts } from "@/lib/texts";
+import { HERO } from "@/lib/content/hero";
 import { coverSrc } from "@/lib/covers";
 import Link from "next/link";
 import type { Lang } from "@/lib/types";
@@ -8,26 +9,9 @@ import { TopNav } from "./TopNav";
 // a pink tape with the headline across it, and the menu over the wall. Only on the home page.
 const size = (src: string, w: number) => coverSrc(src, w >= 800 ? 800 : 400);
 
-const TEXT = {
-  sl: {
-    title: "Ljubljanski dom neodvisnega stripa",
-    // Marc, 12 Dec (Slovene: my translation, for Izar to check)
-    sub: "Neodvisna striparna, ustvarjalni studio in kulturno središče v srcu Ljubljane.",
-    text: "Prostor, kjer odkrivaš nove zgodbe, spoznavaš umetnike, izmenjuješ ideje in postaneš del ustvarjalne skupnosti.",
-    shop: "Razišči trgovino", about: "Obiščite nas",
-  },
-  en: {
-    title: "Ljubljana's home for independent comics",
-    // Marc, 12 Dec
-    sub: "An independent comic book shop, creative studio and cultural hub in the heart of Ljubljana.",
-    text: "A place to discover new stories, meet artists, exchange ideas and be part of a creative community.",
-    shop: "Explore the shop", about: "Visit us",
-  },
-};
 
 export async function HeroWall({ lang, covers }: { lang: Lang; covers: string[] }) {
-  const t = await getDict(lang);
-  const x = TEXT[lang === "en" ? "en" : "sl"];
+  const x = await pageTexts("hero", HERO[lang === "en" ? "en" : "sl"], lang);
   const n = 12;
   // Six rows, each a different slice of the covers, written twice so the loop has no seam.
   const rows = covers.length ? [0, 5, 9, 3, 7, 11].map(k => Array.from({ length: n }, (_, i) => covers[(k * 3 + i) % covers.length])) : [];

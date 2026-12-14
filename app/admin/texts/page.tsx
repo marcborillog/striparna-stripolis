@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AdminShell, adminLang, adminUser } from "@/components/AdminShell";
 import { GROUPS, defaultTexts, getTextStore, leaves } from "@/lib/texts";
 import { saveTexts } from "../actions";
@@ -8,7 +9,10 @@ export const dynamic = "force-dynamic";
 
 /* Website texts (Marc, 14 Dec 2026): every text of the site in Slovenian and English, side by side.
  * Izar checks the Slovenian, Marc the English. Changing one language marks the other "to check". */
-export default async function Texts({ searchParams }: { searchParams: Promise<{ g?: string; f?: string }> }) {
+export default async function Texts({ searchParams }: { searchParams: Promise<{ g?: string; f?: string; list?: string }> }) {
+  // "Texts" opens the website itself in edit mode (Marc, 14 Dec): click a text to change it. The list stays at ?list=1.
+  const sp0 = await searchParams;
+  if (!sp0.list && !sp0.g && !sp0.f) redirect(`/${(await adminUser()) === "Marc" ? "en" : "sl"}?edit=1`);
   const lang = await adminLang();
   const sl = lang === "sl";
   const user = await adminUser();
@@ -25,7 +29,7 @@ export default async function Texts({ searchParams }: { searchParams: Promise<{ 
     .map(k => ({ k, sl: store.sl[k] ?? defSl.get(k), en: store.en[k] ?? defEn.get(k), edited: k in store.sl || k in store.en, chk: { sl: check.sl.has(k), en: check.en.has(k) } }))
     .filter(r => !onlyCheck || r.chk[mine]);
   const countFor = (g: string) => store.check[mine].filter(k => k.startsWith(`${g}.`)).length;
-  const href = (g: string, f = onlyCheck) => `/admin/texts?g=${g}${f ? "&f=check" : ""}`;
+  const href = (g: string, f = onlyCheck) => `/admin/texts?list=1&g=${g}${f ? "&f=check" : ""}`;
   const rowsFor = (t = "") => Math.min(12, Math.max(1, Math.ceil(t.length / 45) + (t.match(/\n/g)?.length || 0)));
 
   return (
