@@ -68,6 +68,8 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
   // Comic of the month (Marc, 12 Dec): the Book of the Month set in /admin → Events, with the team's own "why" text.
   // No book set yet: Mrazova vojna with its normal description. Never mention the book club on the web.
+  const md = nowInLjubljana().date.slice(5); // "MM-DD", Ljubljana time
+  const xmasSeason = md >= "11-15" && md <= "12-25";
   const bom = await getBookOfMonthCached(nowInLjubljana().date.slice(0, 7) + "-01").catch(() => null);
   const motm = (bom?.product && online.find(p => p.id === bom.product!.id)) || online.find(p => /Mrazova vojna/i.test(p.title));
   const motmWhy = ((lang === "en" ? bom?.why_en : bom?.why_sl) || "").trim() || (motm ? desc(motm) : "");
@@ -120,15 +122,17 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
 
         {/* The shelf of spines is off for now (Marc, 14 Dec); to bring it back: <SpineShelf lang={lang} books={spines} /> */}
 
-        <XmasGifts lang={lang} books={giftable.map(hb)} />
-
-        <section className="band">
-          <div className="wrap">
-            <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.picksTitle}</h2><p>{t.picksText}</p></div>}>
-              {picks.map((p, i) => <BookCard key={p.id} p={p} lang={lang} i={i} />)}
-            </Shelf>
-          </div>
-        </section>
+        {/* Christmas gifts and Our picks recommend the same comics, so only one shows (Marc, 14 Dec):
+            Christmas gifts from 15 November to Christmas Day, Our picks the rest of the year. */}
+        {xmasSeason ? <XmasGifts lang={lang} books={giftable.map(hb)} /> : (
+          <section className="band">
+            <div className="wrap">
+              <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.picksTitle}</h2><p>{t.picksText}</p></div>}>
+                {picks.map((p, i) => <BookCard key={p.id} p={p} lang={lang} i={i} />)}
+              </Shelf>
+            </div>
+          </section>
+        )}
 
         <SurpriseGift label={t.boxTitle} head={<>
           <span className="eyebrow">{t.boxLabel}</span>
