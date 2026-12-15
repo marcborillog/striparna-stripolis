@@ -30,12 +30,14 @@ export default async function Shop({ params, searchParams }: { params: Promise<{
   const since = Date.now() - NEW_DAYS * 864e5;
   const isNew = (p: (typeof all)[number]) => p.badge === "new" || (arrivals.get(p.id) ?? 0) >= since;
   const anyNew = all.some(isNew);
+  // Nothing found as typed? Try again allowing a typo or two (Marc, 15 Dec).
+  const typos = !!q && !all.some(p => matchesSearch(q, p));
   const list = all.filter(p =>
     (f === "all" || (f === "kids" ? p.kind === "kids" : f === "merch" ? (p.house || p.kind === "merch") : f === "manga" ? isManga(p) : p.lang === f)) &&
     (!price || (p.price_cents >= PRICES[price][0] && p.price_cents <= PRICES[price][1])) &&
     (!inStock || p.stock > 0) &&
     (!onlyNew || isNew(p)) &&
-    matchesSearch(q, p));
+    matchesSearch(q, p, typos));
   // Sort: our order (featured first) by default, or newest / price / title / author.
   const coll = sl ? "sl" : "en";
   // First writer's surname: "Will Eisner (DC)" → Eisner, "Richard Adams, James Sturm" → Adams.
