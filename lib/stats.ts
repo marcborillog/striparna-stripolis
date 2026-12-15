@@ -17,7 +17,8 @@ export type Visits = {
 
 const CF = {
   token: process.env.CF_ANALYTICS_TOKEN || "",
-  account: process.env.CF_ACCOUNT_ID || "",
+  // Marc's Cloudflare account (not a secret). Without a site tag, the site is picked by its domain.
+  account: process.env.CF_ACCOUNT_ID || "8b4c3da3d6485d8854e87c34fbe137aa",
   site: process.env.CF_SITE_TAG || "",
 };
 
@@ -29,7 +30,7 @@ async function rum(dim: string, from: string, to: string, limit: number) {
   const r = await fetch("https://api.cloudflare.com/client/v4/graphql", {
     method: "POST",
     headers: { authorization: `Bearer ${CF.token}`, "content-type": "application/json" },
-    body: JSON.stringify({ query, variables: { a: CF.account, f: { siteTag: CF.site, datetime_geq: from, datetime_lt: to } } }),
+    body: JSON.stringify({ query, variables: { a: CF.account, f: { ...(CF.site ? { siteTag: CF.site } : { requestHost: "striparnastripolis.com" }), datetime_geq: from, datetime_lt: to } } }),
     next: { revalidate: 600 },
     signal: AbortSignal.timeout(15_000),
   });
@@ -54,7 +55,7 @@ function merge(rows: Row[], f: (k: string) => string) {
 }
 
 export async function getVisits(days: number): Promise<Visits> {
-  if (!CF.token || !CF.account || !CF.site) return { ok: false, reason: "not-connected" };
+  if (!CF.token || !CF.account) return { ok: false, reason: "not-connected" };
   const to = new Date(), from = new Date(to.getTime() - days * 864e5);
   const [f, t] = [from.toISOString(), to.toISOString()];
   try {

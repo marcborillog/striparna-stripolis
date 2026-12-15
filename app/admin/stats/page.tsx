@@ -38,7 +38,7 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
 
       {!v.ok && (
         <div className="box muted">
-          {v.reason === "not-connected" ? "Visits will show here once the read-only Cloudflare key is saved in Vercel (CF_ANALYTICS_TOKEN, CF_ACCOUNT_ID, CF_SITE_TAG)." : `Cloudflare didn't answer just now (${v.detail}). Try again in a minute.`}
+          {v.reason === "not-connected" ? "Visits will show here once the read-only Cloudflare key is saved in Vercel (CF_ANALYTICS_TOKEN)." : `Cloudflare didn't answer just now (${v.detail}). Try again in a minute.`}
         </div>
       )}
 
