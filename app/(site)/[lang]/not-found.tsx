@@ -25,7 +25,7 @@ export default async function NotFound() {
           <h1>{en ? "This page isn't here" : "Te strani ni"}</h1>
           <p style={{ fontSize: 19, marginTop: 14 }}>{en
             ? "The link may be old, or the comic may have sold out. Search our shelf:"
-            : "Povezava je morda stara ali pa je strip razprodan. Poiščite ga na naši polici:"}</p>
+            : "Povezava je morda stara ali pa je strip razprodan. Poišči ga na naši polici:"}</p>
           <form className="searchbox" action={`/${lang}/shop`} style={{ margin: "18px 0 10px", maxWidth: 520 }}>
             <label className="sr" htmlFor="nf-q">{en ? "Search author or title" : "Išči avtorja ali naslov"}</label>
             <input className="input" id="nf-q" name="q" type="search" placeholder={en ? "Search author or title" : "Išči avtorja ali naslov"} />
@@ -34,7 +34,7 @@ export default async function NotFound() {
           <p style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
             <Link className="link-arrow" href={`/${lang}/shop`}>{en ? "All comics" : "Vsi stripi"} →</Link>
             <Link className="link-arrow" href={`/${lang}`}>{en ? "Home" : "Domov"} →</Link>
-            <Link className="link-arrow" href={`/${lang}/visit`}>{en ? "Visit us" : "Obiščite nas"} →</Link>
+            <Link className="link-arrow" href={`/${lang}/visit`}>{en ? "Visit us" : "Obišči nas"} →</Link>
           </p>
         </div>
         {picks.length > 0 && (

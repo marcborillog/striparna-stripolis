@@ -38,7 +38,7 @@ export async function POST(req: Request) {
         `Paid order #${id} (card, Stripe)\n\n${list}\n\nTotal: ${euro(o.total_cents, "sl")}\n${post ? `Post to: ${o.address}` : "Pickup in the shop"}\n\nName: ${o.name}\nEmail: ${o.email}\n\nAdmin: ${SITE_URL}/admin/orders`);
       await trySend(o.email, o.lang === "sl" ? `Naročilo #${id} je plačano – Striparna Stripolis` : `Order #${id} is paid – Striparna Stripolis`,
         o.lang === "sl"
-          ? `Pozdravljeni, ${o.name}!\n\nHvala, plačilo je prejeto:\n${list}\n\nSkupaj: ${euro(o.total_cents, "sl")}. ${post ? "Pošljemo vam ga v nekaj dneh." : "Pišemo vam, ko bo pripravljeno za prevzem na Poljanski cesti 11 v Ljubljani."}\n\nLep pozdrav,\nStriparna Stripolis`
+          ? `Živjo, ${o.name}!\n\nHvala, plačilo je prejeto:\n${list}\n\nSkupaj: ${euro(o.total_cents, "sl")}. ${post ? "Pošljemo ti ga v nekaj dneh." : "Pišemo ti, ko bo pripravljeno za prevzem na Poljanski cesti 11 v Ljubljani."}\n\nLep pozdrav,\nStriparna Stripolis`
           : `Hi ${o.name},\n\nThanks, your payment is in:\n${list}\n\nTotal: ${euro(o.total_cents, "en")}. ${post ? "We'll post it within a few days." : "We'll email you when it's ready to pick up at Poljanska cesta 11, Ljubljana."}\n\nBest,\nStriparna Stripolis`);
     }
   }

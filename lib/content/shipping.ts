@@ -3,13 +3,13 @@ export const SHIPPING = {
   sl: {
     title: "Dostava in vračila",
     blocks: [
-      ["Prevzem v trgovini", "Brezplačno. Ko je naročilo pripravljeno, vam pišemo, nato ga prevzamete v Striparni Stripolis, Poljanska cesta 11, Ljubljana."],
+      ["Prevzem v trgovini", "Brezplačno. Ko je naročilo pripravljeno, ti pišemo, nato ga prevzameš v Striparni Stripolis, Poljanska cesta 11, Ljubljana."],
       ["Pošiljanje po Sloveniji", "S Pošto Slovenije za 4,50 € na naročilo do 2 kg (to je skoraj vsako naročilo), 5,50 € do 5 kg, 11 € do 10 kg, 14,50 € do 20 kg in 19 € do 31,5 kg. Paket običajno oddamo v 1–3 delovnih dneh, dostava traja še 1–2 delovna dneva."],
-      ["Pošiljanje v tujino", "S sledljivo pošiljko Pošte Slovenije. Poštnina je odvisna od države in teže paketa, v košarici jo vidite, preden plačate. Na primer za en strip (do 1 kg): v EU 10 €, drugod po Evropi 12,50 €, drugam po svetu 17 €. Za države zunaj EU lahko prejemnik plača carino ali DDV. Če vaše države ni na seznamu, nam pišite na info@striparnastripolis.com."],
-      ["Odstop od nakupa (vračilo v 14 dneh)", "Pri spletnem nakupu lahko brez navedbe razloga odstopite od pogodbe v 14 dneh od dne, ko strip prejmete (ali ga prevzamete v trgovini). Odstop nam sporočite z jasno izjavo, najlažje po e-pošti na info@striparnastripolis.com, lahko pa uporabite tudi spodnji obrazec. Rok je izpolnjen, če nam sporočilo pošljete pred iztekom 14 dni."],
-      ["Kako vrnete strip", "Strip nam pošljite ali ga prinesete na Poljansko cesto 11, 1000 Ljubljana, najpozneje v 14 dneh od dne, ko ste nam sporočili odstop. Neposredne stroške vračila krijete vi. Odgovorni ste le za zmanjšanje vrednosti, ki je posledica ravnanja, ki ni potrebno za ogled stripa (npr. poškodbe)."],
-      ["Vračilo denarja", "Vse plačano, vključno s stroški običajne dostave, vam vrnemo najpozneje v 14 dneh od dne, ko smo prejeli vaše sporočilo o odstopu, in sicer na enak način, kot ste plačali. Vračilo lahko zadržimo, dokler strip ne prispe k nam ali nam ne pošljete dokazila, da ste ga odposlali."],
-      ["Poškodovan ali napačen strip", "Če strip prispe poškodovan ali vam pošljemo napačnega, nam pišite takoj, ko to opazite, po možnosti s fotografijo. Strip zamenjamo ali vrnemo denar, poštnino krijemo mi. Pri tem veljajo vse vaše pravice iz Zakona o varstvu potrošnikov (ZVPot-1)."],
+      ["Pošiljanje v tujino", "S sledljivo pošiljko Pošte Slovenije. Poštnina je odvisna od države in teže paketa, v košarici jo vidiš, preden plačaš. Na primer za en strip (do 1 kg): v EU 10 €, drugod po Evropi 12,50 €, drugam po svetu 17 €. Za države zunaj EU lahko prejemnik plača carino ali DDV. Če tvoje države ni na seznamu, nam piši na info@striparnastripolis.com."],
+      ["Odstop od nakupa (vračilo v 14 dneh)", "Pri spletnem nakupu lahko brez navedbe razloga odstopiš od pogodbe v 14 dneh od dne, ko strip prejmeš (ali ga prevzameš v trgovini). Odstop nam sporoči z jasno izjavo, najlažje po e-pošti na info@striparnastripolis.com, lahko pa uporabiš tudi spodnji obrazec. Rok je izpolnjen, če nam sporočilo pošlješ pred iztekom 14 dni."],
+      ["Kako vrneš strip", "Strip nam pošlji ali ga prinesi na Poljansko cesto 11, 1000 Ljubljana, najpozneje v 14 dneh po tem, ko nam sporočiš odstop. Neposredne stroške vračila kriješ ti. Odgovarjaš le za zmanjšanje vrednosti, ki je posledica ravnanja, ki ni potrebno za ogled stripa (npr. poškodbe)."],
+      ["Vračilo denarja", "Vse plačano, vključno s stroški običajne dostave, ti vrnemo najpozneje v 14 dneh od dne, ko smo prejeli tvoje sporočilo o odstopu, in sicer na enak način, kot je bilo plačano. Vračilo lahko zadržimo, dokler strip ne prispe k nam ali nam ne pošlješ dokazila, da je bil odposlan."],
+      ["Poškodovan ali napačen strip", "Če strip prispe poškodovan ali ti pošljemo napačnega, nam piši takoj, ko to opaziš, po možnosti s fotografijo. Strip zamenjamo ali vrnemo denar, poštnino krijemo mi. Pri tem veljajo vse tvoje pravice iz Zakona o varstvu potrošnikov (ZVPot-1)."],
       ["Nakupi v trgovini", "Za stripe, kupljene v trgovini, zakonska pravica do odstopa v 14 dneh ne velja. Pravice zaradi napak (stvarne napake) veljajo enako kot pri spletnem nakupu."],
     ],
   },
@@ -29,8 +29,8 @@ export const SHIPPING = {
 };
 
 export const SHIPPING_FORM = {
-  sl: { h: "Obrazec za odstop od pogodbe", lead: "Izpolnite in pošljite ta obrazec samo, če želite odstopiti od pogodbe. Lahko ga kopirate v e-pošto.",
-    body: "Za: Striparna Stripolis, Poljanska cesta 11, 1000 Ljubljana, info@striparnastripolis.com\n\nS tem sporočam(-o), da odstopam(-o) od pogodbe za nakup naslednjega blaga:\n…\n\nNaročeno dne / prejeto dne: …\nŠtevilka naročila: …\nIme in priimek: …\nNaslov: …\nPodpis (samo če obrazec pošljete na papirju): …\nDatum: …" },
+  sl: { h: "Obrazec za odstop od pogodbe", lead: "Izpolni in pošlji ta obrazec samo, če želiš odstopiti od pogodbe. Lahko ga kopiraš v e-pošto.",
+    body: "Za: Striparna Stripolis, Poljanska cesta 11, 1000 Ljubljana, info@striparnastripolis.com\n\nS tem sporočam(-o), da odstopam(-o) od pogodbe za nakup naslednjega blaga:\n…\n\nNaročeno dne / prejeto dne: …\nŠtevilka naročila: …\nIme in priimek: …\nNaslov: …\nPodpis (samo če obrazec pošlješ na papirju): …\nDatum: …" },
   en: { h: "Withdrawal form", lead: "Only fill in and send this form if you want to withdraw from the contract. You can copy it into an email.",
     body: "To: Striparna Stripolis, Poljanska cesta 11, 1000 Ljubljana, Slovenia, info@striparnastripolis.com\n\nI/We hereby give notice that I/we withdraw from my/our contract of sale of the following goods:\n…\n\nOrdered on / received on: …\nOrder number: …\nName: …\nAddress: …\nSignature (only if this form is sent on paper): …\nDate: …" },
 };

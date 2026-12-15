@@ -18,20 +18,20 @@ const QUIET = ".hw, .tour";
 
 const T = {
   sl: {
-    title: "Izvedite prvi",
-    lead: "Novi stripi, ki prispejo na naše police, naš Book Club in tedenski dogodki: vsak ponedeljek v vašem e-poštnem predalu.",
-    hype: "Pa še nekaj se obeta: kmalu odpremo čisto nov prostor v Stripolisu, kjer se bodo zbirali ustvarjalci in kjer bodo potekali dogodki. Naročite se, da ne zamudite ničesar!",
+    title: "Izvedi med prvimi",
+    lead: "Novi stripi, ki prispejo na naše police, naš Book Club in tedenski dogodki: vsak ponedeljek v tvojem e-poštnem predalu.",
+    hype: "Pa še nekaj se obeta: kmalu odpremo čisto nov prostor v Stripolisu, kjer se bodo zbirali ustvarjalci in kjer bodo potekali dogodki. Naroči se, da ne zamudiš ničesar!",
     soon: "Kmalu nov prostor",
-    what: "Kaj vas zanima?",
+    what: "Kaj te zanima?",
     comics: "Stripi in grafični romani",
     kids: "Stripi za otroke in mlade bralce",
     events: "Dogodki v štacuni",
-    email: "Vaš e-naslov",
-    btn: "Prijavite me",
+    email: "Tvoj e-naslov",
+    btn: "Prijavi me",
     fine: "En e-mail na teden. Odjava z enim klikom.",
     close: "Zapri",
-    ok: "Hvala! Ste na seznamu.",
-    err: "Preverite e-naslov.",
+    ok: "Hvala! Si na seznamu.",
+    err: "Preveri e-naslov.",
   },
   en: {
     title: "Be the first to know",

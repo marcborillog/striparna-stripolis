@@ -40,7 +40,7 @@ const sl = {
   ord: {
     title: "Naročila", empty: "Še ni spletnih naročil.", tabs: { web: "Na spletu", shop: "V štacuni" }, noShop: "V tem obdobju ni prodaje v štacuni.", undo: "Razveljavi", undoHint: "Izbriše prodajo in vrne strip na zalogo.", cash: "gotovina", card: "kartica", day: "Skupaj", list: "cena", status: { pending_payment: "Čaka plačilo", new: "Novo", paid: "Plačano", ready: "Pripravljeno", done: "Prevzeto / poslano", cancelled: "Preklicano" } as Record<string, string>,
     to: { ready: "Pripravljeno →", done: "Prevzeto / poslano ✓" }, cancel: "Prekliči", pickup: "Osebni prevzem", post: "Pošta", payLater: "plačilo ob prevzemu", payCard: "kartica",
-    mailReady: "Obvesti stranko", readySubject: "Vaše naročilo je pripravljeno", readyBody: (id: number) => `Pozdravljeni,\n\nvaše naročilo #${id} je pripravljeno in vas čaka v štacuni na Poljanski 11.\n\nLep pozdrav,\nStriparna Stripolis`,
+    mailReady: "Obvesti stranko", readySubject: "Tvoje naročilo je pripravljeno", readyBody: (id: number) => `Živjo,\n\ntvoje naročilo #${id} je pripravljeno in te čaka v štacuni na Poljanski 11.\n\nLep pozdrav,\nStriparna Stripolis`,
   },
   mkt: {
     title: "Marketing", plan: "Strategija", cal: "Objave: ta in naslednji teden", add: "Dodaj objavo", gen: "Ideje iz novosti", channel: "Kanal", text: "Besedilo", day: "Dan",

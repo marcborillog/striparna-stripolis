@@ -5,7 +5,7 @@ import { pageBase } from "@/lib/page";
 import { Header, Footer } from "@/components/Chrome";
 
 export const generateMetadata = staticMeta("/privacy",
-  ["Varstvo osebnih podatkov", "Katere osebne podatke zbira Striparna Stripolis, zakaj, kako dolgo jih hranimo in kakšne so vaše pravice."],
+  ["Varstvo osebnih podatkov", "Katere osebne podatke zbira Striparna Stripolis, zakaj, kako dolgo jih hranimo in kakšne so tvoje pravice."],
   ["Privacy policy", "What personal data Striparna Stripolis collects, why, how long we keep it and what your rights are."]);
 
 export const dynamic = "force-dynamic";

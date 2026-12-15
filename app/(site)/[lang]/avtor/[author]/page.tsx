@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!a) return {};
   return lang === "en"
     ? pageMeta(lang, `/avtor/${author}`, `${a.name}: comics in Ljubljana`, `${a.name} comics at Striparna Stripolis, Poljanska 11, Ljubljana: ${a.items.slice(0, 3).map(p => p.title).join(", ")}. Reserve online, pick up in the shop.`)
-    : pageMeta(lang, `/avtor/${author}`, `${a.name}: stripi v Ljubljani`, `Stripi avtorja ${a.name} v Striparni Stripolis, Poljanska 11, Ljubljana: ${a.items.slice(0, 3).map(p => p.title).join(", ")}. Rezervirajte na spletu, prevzemite v trgovini.`);
+    : pageMeta(lang, `/avtor/${author}`, `${a.name}: stripi v Ljubljani`, `Stripi avtorja ${a.name} v Striparni Stripolis, Poljanska 11, Ljubljana: ${a.items.slice(0, 3).map(p => p.title).join(", ")}. Rezerviraj na spletu, prevzemi v trgovini.`);
 }
 
 export default async function AuthorPage({ params }: P) {
@@ -40,7 +40,7 @@ export default async function AuthorPage({ params }: P) {
             <h1>{a.name}</h1>
             <p style={{ maxWidth: 720, marginTop: 14, fontSize: 18 }}>{lang === "en"
               ? `Every ${a.name} comic we have at Striparna Stripolis. Reserve online and pick up at Poljanska 11, Ljubljana.`
-              : `Vsi stripi avtorja ${a.name}, ki jih imamo v Striparni Stripolis. Rezervirajte na spletu in prevzemite na Poljanski 11 v Ljubljani.`}</p>
+              : `Vsi stripi avtorja ${a.name}, ki jih imamo v Striparni Stripolis. Rezerviraj na spletu in prevzemi na Poljanski 11 v Ljubljani.`}</p>
           </div>
         </div>
         <section className="band" style={{ paddingTop: 32 }}>

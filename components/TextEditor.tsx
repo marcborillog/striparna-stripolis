@@ -9,7 +9,7 @@ type T = { key: string; sl?: string; en?: string; check: { sl: boolean; en: bool
 type Hit = { key: string; value: string };
 const norm = (s: string) => s.replace(/\s+/g, " ").replace(/^[\s→←↺✓·•]+|[\s→←↺✓]+$/g, "").trim();
 const GROUP: Record<string, [string, string]> = {
-  site: ["Skupno", "Shared"], hero: ["Uvod", "Opening"], about: ["O nas", "About"], visit: ["Obiščite nas", "Visit us"], home: ["Domača stran", "Home"],
+  site: ["Skupno", "Shared"], hero: ["Uvod", "Opening"], about: ["O nas", "About"], visit: ["Obišči nas", "Visit us"], home: ["Domača stran", "Home"],
   gifts: ["Darila", "Gift ideas"], cart: ["Košarica", "Cart"], shipping: ["Dostava", "Shipping"], privacy: ["Zasebnost", "Privacy"],
 };
 

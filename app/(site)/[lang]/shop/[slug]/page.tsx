@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const d = (lang === "en" ? p.description_en : p.description_sl).replace(/\s+/g, " ").trim();
   const fallback = lang === "en"
     ? `${p.title} by ${p.author}. ${euro(p.price_cents, "en")} at Striparna Stripolis, Poljanska 11, Ljubljana. Reserve online, pick up in the shop.`
-    : `${p.title}, ${p.author}. ${euro(p.price_cents, "sl")} v Striparni Stripolis, Poljanska 11, Ljubljana. Rezervirajte na spletu, prevzemite v trgovini.`;
+    : `${p.title}, ${p.author}. ${euro(p.price_cents, "sl")} v Striparni Stripolis, Poljanska 11, Ljubljana. Rezerviraj na spletu, prevzemi v trgovini.`;
   const description = d ? (d.length > 155 ? d.slice(0, d.lastIndexOf(" ", 152)) + "…" : d) : fallback;
   // Share image: a 1200×630 card with the cover, title and price (link previews on WhatsApp, Facebook, Instagram DMs…).
   return pageMeta(lang, `/shop/${p.slug}`, `${p.title} · ${p.author}`, description, `/og/p/${p.slug}?l=${lang}`);

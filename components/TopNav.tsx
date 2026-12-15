@@ -13,7 +13,7 @@ export async function TopNav({ lang, path = "", active }: { lang: Lang; path?: s
     <>
       {/* Menu (Marc, 12 Dec): Shop, Visit us, About (+ Cart). Later an "Events" page goes between Shop and Visit us. */}
       <Link href={`/${lang}/shop`} aria-current={cur("shop") || cur("gifts")}>{t.nav.shop}</Link>
-      <Link href={`/${lang}/visit`} aria-current={cur("visit")}>{en ? "Visit us" : "Obiščite nas"}</Link>
+      <Link href={`/${lang}/visit`} aria-current={cur("visit")}>{en ? "Visit us" : "Obišči nas"}</Link>
       <Link href={`/${lang}/about`} aria-current={cur("about")}>{t.nav.about}</Link>
       <span className="hw-langs">
         <Link href={`/sl${path}`} aria-current={lang === "sl" ? "true" : undefined} hrefLang="sl">SL</Link>

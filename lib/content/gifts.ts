@@ -2,10 +2,10 @@
 export const GIFTS = {
   sl: {
     h1: "Darila za ljubitelje stripov",
-    intro: "Strip je darilo, ki ga preberejo večkrat. Tu so naše ideje, vse na zalogi. Naročite na spletu in prevzemite v Striparni Stripolis na Poljanski 11 brezplačno, ali pa vam ga pošljemo (po Sloveniji 4,50 €, oddamo v 1–3 delovnih dneh). Ne veste, kaj izbrati? Pridite v trgovino in vam svetujemo.",
-    surprise: ["Darilo-presenečenje", "Ne veste, kaj bere? Napišite nam, za koga je, mi pa izberemo strip in ga zapečatimo v ovojnico."],
-    cheap: ["Do 15 €", "Majhna darila, velika zgodba."],
-    kids: ["Za otroke", "Stripi, ob katerih se otroci zaljubijo v branje."],
+    intro: "Strip je darilo, ki ga preberejo večkrat. Tu so naše ideje, vse na zalogi. Naroči na spletu in prevzemi v Striparni Stripolis na Poljanski 11 brezplačno, ali pa ti ga pošljemo (po Sloveniji 4,50 €, oddamo v 1–3 delovnih dneh). Ne veš, kaj izbrati? Pridi v štacuno, pa ti pomagamo.",
+    surprise: ["Darilo-presenečenje", "Ne veš, kaj bere? Napiši nam, za koga je, mi pa izberemo strip in ga zapečatimo v ovojnico."],
+    cheap: ["Do 15 €", "Za malo denarja veliko branja."],
+    kids: ["Za otroke", "Stripi, ob katerih otroci vzljubijo branje."],
     sl: ["V slovenščini", "Domači avtorji in najboljši prevodi."],
     picks: ["Naša priporočila", "Stripi, ki jih na polici najraje priporočamo."],
     more: "Poglej vse",

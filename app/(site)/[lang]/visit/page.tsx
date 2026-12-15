@@ -8,7 +8,7 @@ import { Header, Footer, statusText } from "@/components/Chrome";
 import { NewsletterForm } from "@/components/forms";
 import "./visit.css";
 
-export const generateMetadata = staticMeta("/visit", ["Pridite brskat: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana: dobre police, udobni kavči in nekdo, ki ve, kaj vam bo všeč. Kako do nas in kontakt."], ["Come and browse: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana: good shelves, comfortable sofas and someone who knows what you'll like. How to find us and get in touch."]);
+export const generateMetadata = staticMeta("/visit", ["Pridi brskat: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana: police dobrih stripov, udobni kavči in nekdo, ki ti zna kaj priporočiti. Kako do nas in kontakt."], ["Come and browse: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana: good shelves, comfortable sofas and someone who knows what you'll like. How to find us and get in touch."]);
 
 export const dynamic = "force-dynamic";
 

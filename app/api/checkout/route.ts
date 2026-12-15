@@ -21,15 +21,15 @@ export async function POST(req: Request) {
   const slovenia = code === "SI";
   const country = countryName(code, lang);
   const address = shipping === "post" ? `${street}\n${postcode} ${city}\n${country}` : "";
-  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: lang === "sl" ? "Vpišite ime in e-pošto." : "Please enter your name and email." }, { status: 400 });
+  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: lang === "sl" ? "Vpiši ime in e-pošto." : "Please enter your name and email." }, { status: 400 });
   if (shipping === "post") {
     const sl = lang === "sl";
     const err = (m: string) => NextResponse.json({ error: m }, { status: 400 });
-    if (!zoneOf(code)) return err(sl ? "Izberite državo s seznama. Za druge države nam pišite na info@striparnastripolis.com." : "Please choose a country from the list. For other countries, email us at info@striparnastripolis.com.");
-    if (street.length < 3 || !/\d/.test(street)) return err(sl ? "Vpišite ulico in hišno številko." : "Please enter your street and house number.");
-    if (slovenia ? !/^\d{4}$/.test(postcode) : !/^[A-Za-z0-9 -]{3,10}$/.test(postcode)) return err(sl ? "Vpišite veljavno poštno številko (4 številke, npr. 1000)." : "Please enter a valid postal code (4 digits in Slovenia, e.g. 1000).");
-    if (city.length < 2) return err(sl ? "Vpišite kraj." : "Please enter your city.");
-    if (phone.replace(/\D/g, "").length < 6) return err(sl ? "Za dostavo vpišite telefonsko številko." : "Please enter a phone number for the delivery.");
+    if (!zoneOf(code)) return err(sl ? "Izberi državo s seznama. Za druge države nam piši na info@striparnastripolis.com." : "Please choose a country from the list. For other countries, email us at info@striparnastripolis.com.");
+    if (street.length < 3 || !/\d/.test(street)) return err(sl ? "Vpiši ulico in hišno številko." : "Please enter your street and house number.");
+    if (slovenia ? !/^\d{4}$/.test(postcode) : !/^[A-Za-z0-9 -]{3,10}$/.test(postcode)) return err(sl ? "Vpiši veljavno poštno številko (4 številke, npr. 1000)." : "Please enter a valid postal code (4 digits in Slovenia, e.g. 1000).");
+    if (city.length < 2) return err(sl ? "Vpiši kraj." : "Please enter your city.");
+    if (phone.replace(/\D/g, "").length < 6) return err(sl ? "Za dostavo vpiši telefonsko številko." : "Please enter a phone number for the delivery.");
   }
 
   const wanted = (Array.isArray(body.items) ? body.items : [])
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
 
   const grams = parcelGrams(lines.map(l => ({ grams: productGrams(l.p), qty: l.qty })));
   const ship = shipping === "post" ? postage(code, grams) : 0;
-  if (ship === null) return NextResponse.json({ error: lang === "sl" ? "Paket je pretežak za spletno naročilo. Pišite nam na info@striparnastripolis.com." : "This parcel is too heavy to order online. Please email us at info@striparnastripolis.com." }, { status: 400 });
+  if (ship === null) return NextResponse.json({ error: lang === "sl" ? "Paket je pretežak za spletno naročilo. Piši nam na info@striparnastripolis.com." : "This parcel is too heavy to order online. Please email us at info@striparnastripolis.com." }, { status: 400 });
   const total = lines.reduce((s, l) => s + l.p.price_cents * l.qty, 0) + ship;
   const kg = (grams / 1000).toLocaleString(lang === "sl" ? "sl-SI" : "en-GB", { maximumFractionDigits: 1 });
   const stripeKey = ONLINE_PAYMENTS ? process.env.STRIPE_SECRET_KEY : undefined;
@@ -93,7 +93,7 @@ export async function POST(req: Request) {
       `New reservation #${order.id}\n\n${list}\n\nTotal: ${euro(total, "sl")}${shipping === "post" ? ` (postage ${euro(ship, "sl")}, parcel about ${kg} kg)` : ""}\n${shipping === "post" ? `Post to:\n${address}` : "Pickup in the shop"}\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "-"}\nNote: ${note || "-"}\n\nAdmin: ${SITE_URL}/admin/orders`);
     await trySend(email, lang === "sl" ? `Rezervacija #${order.id} – Striparna Stripolis` : `Reservation #${order.id} – Striparna Stripolis`,
       lang === "sl"
-        ? `Pozdravljeni, ${name}!\n\nHvala, rezervirali smo:\n${list}\n\nSkupaj: ${euro(total, "sl")}. Zdaj ne plačate ničesar. ${shipping === "post" ? "Pisali vam bomo s podatki za plačilo in pošiljanje." : "Plačate ob prevzemu v štacuni, Poljanska cesta 11, Ljubljana. Pišemo vam, ko je pripravljeno."}\n\nLep pozdrav,\nStriparna Stripolis`
+        ? `Živjo, ${name}!\n\nHvala, rezervirali smo:\n${list}\n\nSkupaj: ${euro(total, "sl")}. Zdaj ne plačaš ničesar. ${shipping === "post" ? "Pisali ti bomo s podatki za plačilo in pošiljanje." : "Plačaš ob prevzemu v štacuni, Poljanska cesta 11, Ljubljana. Pišemo ti, ko je pripravljeno."}\n\nLep pozdrav,\nStriparna Stripolis`
         : `Hi ${name},\n\nThanks, we've reserved:\n${list}\n\nTotal: ${euro(total, "en")}. You pay nothing now. ${shipping === "post" ? "We'll email you payment and delivery details." : "Pay when you pick it up at the shop, Poljanska cesta 11, Ljubljana. We'll email you when it's ready."}\n\nBest,\nStriparna Stripolis`);
     return NextResponse.json({ id: order.id });
   }

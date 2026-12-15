@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     robots: ALLOW_INDEXING ? undefined : { index: false, follow: false },
     title: { default: sl ? "Striparna Stripolis · stripi v Ljubljani" : "Striparna Stripolis · comic shop in Ljubljana", template: "%s · Striparna Stripolis" },
     description: sl
-      ? "Striparna v centru Ljubljane, Poljanska 11: slovenski in angleški stripi in grafični romani, ki jih izbira naša ekipa. Rezervirajte na spletu, prevzemite v trgovini."
+      ? "Striparna v centru Ljubljane, Poljanska 11: slovenski in angleški stripi in grafični romani, ki jih izbira naša ekipa. Rezerviraj na spletu, prevzemi v trgovini."
       : "Comic shop in central Ljubljana, Poljanska 11: Slovenian and English comics and graphic novels, picked by our team. Reserve online, pick up in the shop.",
     openGraph: { siteName: "Striparna Stripolis", locale: sl ? "sl_SI" : "en_GB", type: "website", images: ["/img/shop-room.jpg"] },
     twitter: { card: "summary_large_image" },

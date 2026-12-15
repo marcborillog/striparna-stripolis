@@ -49,7 +49,7 @@ export async function pageTexts<T>(group: string, texts: T, lang: Lang, sub?: st
 export const GROUPS: { id: string; sl: string; en: string }[] = [
   { id: "site", sl: "Skupno (meni, gumbi, domača stran, trgovina, košarica …)", en: "Shared (menu, buttons, home, shop, cart …)" },
   { id: "about", sl: "O nas", en: "About" },
-  { id: "visit", sl: "Obiščite nas", en: "Visit us" },
+  { id: "visit", sl: "Obišči nas", en: "Visit us" },
   { id: "hero", sl: "Domača stran: uvod (naslov in gumba)", en: "Home: opening (title and buttons)" },
   { id: "home", sl: "Domača stran (božič, Izarjev kotiček, sprehod v striparno)", en: "Home (Christmas, Izar's corner, walk into the shop)" },
   { id: "gifts", sl: "Ideje za darila", en: "Gift ideas" },

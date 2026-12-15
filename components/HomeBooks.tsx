@@ -64,7 +64,7 @@ export function SpineShelf({ lang, books, texts }: { lang: string; books: HBook[
   return (
     <section className="band hb-shelf" id="polica">
       <div className="wrap">
-        <div className="sec-head"><div><h2>{sl ? "Polica" : "The shelf"}</h2><p>{sl ? "Izvlecite knjigo s police. Vse, kar vidite, je v trgovini." : "Pull a book off the shelf. Everything you see is in the shop."}</p></div></div>
+        <div className="sec-head"><div><h2>{sl ? "Polica" : "The shelf"}</h2><p>{sl ? "Izvleci knjigo s police. Vse, kar vidiš, je v trgovini." : "Pull a book off the shelf. Everything you see is in the shop."}</p></div></div>
         <div className="hb-spines" role="list">
           {books.map(b => (
             <button key={b.id} role="listitem" className="hb-spine" onClick={e => openFrom(e.currentTarget, b)}

@@ -1,11 +1,11 @@
 // The home page's opening (hero) texts (defaults; editable in Admin → Texts).
 export const HERO = {
   sl: {
-    title: "Ljubljanski dom neodvisnega stripa",
+    title: "Tu je doma neodvisni strip",
     // Marc, 12 Dec (Slovene: my translation, for Izar to check)
-    sub: "Neodvisna striparna, ustvarjalni studio in kulturno središče v srcu Ljubljane.",
-    text: "Prostor, kjer odkrivaš nove zgodbe, spoznavaš umetnike, izmenjuješ ideje in postaneš del ustvarjalne skupnosti.",
-    shop: "Razišči trgovino", about: "Obiščite nas",
+    sub: "Striparna, atelje in prireditveni prostor sredi Ljubljane.",
+    text: "Tu brskaš po novih stripih, spoznavaš avtorje, debatiraš in se družiš z ljudmi, ki imajo stripe radi prav tako kot ti.",
+    shop: "V trgovino", about: "Obišči nas",
   },
   en: {
     title: "Ljubljana's home for independent comics",

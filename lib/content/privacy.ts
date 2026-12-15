@@ -3,14 +3,14 @@ export const PRIVACY = {
   sl: {
     title: "Varstvo osebnih podatkov",
     blocks: [
-      ["Kdo smo", "Upravljavec osebnih podatkov je Zavod Stripolis (Striparna Stripolis), sedež Ziherlova ulica 6, 1000 Ljubljana, matična številka 6709842000, davčna številka 12354520. Trgovina je na Poljanski cesti 11, 1000 Ljubljana, e-pošta info@striparnastripolis.com. Za vsa vprašanja o vaših podatkih nam pišite na ta naslov."],
-      ["Naročila", "Ko naročite na spletu, potrebujemo ime, e-pošto, po želji telefon, pri pošiljanju še naslov, ter kaj ste naročili. Te podatke uporabimo, da naročilo pripravimo, vam pišemo o njem in ga pošljemo (naslov dobi Pošta Slovenije). Hranimo jih toliko časa, kot to zahteva računovodska in davčna zakonodaja."],
-      ["Plačila", "Plačila s kartico obdela Stripe. Številke vaše kartice nikoli ne vidimo in je ne hranimo."],
-      ["Iskanje stripa", "Če nas prek obrazca prosite, da poiščemo strip, hranimo vaš kontakt in kaj iščete, dokler zadeve ne zaključimo."],
-      ["E-novice", "Če se prijavite na e-novice, hranimo vaš e-naslov in jezik ter vam enkrat na mesec pišemo o novostih in dogodkih. Odjavite se lahko kadarkoli: pišite nam in vaš naslov izbrišemo."],
-      ["Piškotki", "Ne uporabljamo piškotkov za oglaševanje ali analitiko in vas ne sledimo. Obiske štejemo s Cloudflare Web Analytics, ki ne uporablja piškotkov in ne zbira osebnih podatkov (le skupno število obiskov, ogledane strani, državo in vrsto naprave). Vsebino košarice si zapomni vaš brskalnik (lokalna shramba), dokler ne oddate naročila."],
-      ["Kdo še obdeluje podatke", "Spletna stran teče pri Vercelu, podatki so v bazi pri Neonu, e-pošto pošiljamo prek Zoho Mail, plačila obdela Stripe, pošiljke dostavi Pošta Slovenije. Vsak dobi le to, kar potrebuje za svoje delo. Vaših podatkov ne prodajamo in jih ne dajemo drugim."],
-      ["Vaše pravice", "Lahko zahtevate vpogled v svoje podatke, popravek, izbris ali omejitev obdelave in ugovarjate obdelavi. Pišite nam na info@striparnastripolis.com. Če menite, da z vašimi podatki ne ravnamo prav, se lahko pritožite pri Informacijskem pooblaščencu (www.ip-rs.si)."],
+      ["Kdo smo", "Upravljavec osebnih podatkov je Zavod Stripolis (Striparna Stripolis), sedež Ziherlova ulica 6, 1000 Ljubljana, matična številka 6709842000, davčna številka 12354520. Trgovina je na Poljanski cesti 11, 1000 Ljubljana, e-pošta info@striparnastripolis.com. Za vsa vprašanja o tvojih podatkih nam piši na ta naslov."],
+      ["Naročila", "Ko naročiš na spletu, potrebujemo ime, e-pošto, po želji telefon, pri pošiljanju še naslov, ter seznam naročenega. Te podatke uporabimo, da naročilo pripravimo, ti pišemo o njem in ga pošljemo (naslov dobi Pošta Slovenije). Hranimo jih toliko časa, kot to zahteva računovodska in davčna zakonodaja."],
+      ["Plačila", "Plačila s kartico obdela Stripe. Številke tvoje kartice nikoli ne vidimo in je ne hranimo."],
+      ["Iskanje stripa", "Če nas prek obrazca prosiš, da poiščemo strip, hranimo tvoj kontakt in kaj iščeš, dokler zadeve ne zaključimo."],
+      ["E-novice", "Če se prijaviš na e-novice, hranimo tvoj e-naslov in jezik ter ti enkrat na mesec pišemo o novostih in dogodkih. Odjaviš se lahko kadar koli: piši nam in tvoj naslov izbrišemo."],
+      ["Piškotki", "Ne uporabljamo piškotkov za oglaševanje ali analitiko in ti ne sledimo. Obiske štejemo s Cloudflare Web Analytics, ki ne uporablja piškotkov in ne zbira osebnih podatkov (le skupno število obiskov, ogledane strani, državo in vrsto naprave). Vsebino košarice si zapomni tvoj brskalnik (lokalna shramba), dokler ne oddaš naročila."],
+      ["Kdo še obdeluje podatke", "Spletna stran teče pri Vercelu, podatki so v bazi pri Neonu, e-pošto pošiljamo prek Zoho Mail, plačila obdela Stripe, pošiljke dostavi Pošta Slovenije. Vsak dobi le to, kar potrebuje za svoje delo. Tvojih podatkov ne prodajamo in jih ne dajemo drugim."],
+      ["Tvoje pravice", "Lahko zahtevaš vpogled v svoje podatke, popravek, izbris ali omejitev obdelave in ugovarjaš obdelavi. Piši nam na info@striparnastripolis.com. Če meniš, da s tvojimi podatki ne ravnamo prav, se lahko pritožiš pri Informacijskem pooblaščencu (www.ip-rs.si)."],
     ],
   },
   en: {
