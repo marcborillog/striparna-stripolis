@@ -67,6 +67,8 @@ export function Intro({ covers }: { covers: string[] }) {
         </div>
       </div>
       <div className="ld-count"><span className="ld-n">000</span></div>
+      {/* Credit (Marc, 15 Dec 2026). */}
+      <a className="ld-credit" href="https://marcborillo.com/developer" target="_blank" rel="noopener" tabIndex={-1}>Website designed by Marc Borillo</a>
     </div>
   );
 }
