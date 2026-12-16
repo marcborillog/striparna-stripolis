@@ -597,6 +597,8 @@ if (n > 0) {
   });
   await sql`alter table products add column if not exists publisher text not null default ''`;
   await sql`alter table products add column if not exists house boolean not null default false`;
+  // Marc 2026-12-16: items too heavy to post (the stone Pinocchio relief): bought online, picked up in the shop only.
+  await sql`alter table products add column if not exists pickup_only boolean not null default false`;
   await once("migration:recount-2026-12-11", applyRecount);
   await once("migration:prices-2026-12-11", applyPrices20261211);
   await once("migration:price-fixes-2026-12-11a", () => applyPriceFixes(PRICE_FIXES_2026_12_11));

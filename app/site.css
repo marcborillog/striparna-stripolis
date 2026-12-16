@@ -424,6 +424,10 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .buynote { list-style: none; padding: 0; margin: -8px 0 24px; color: var(--soft); }
 .buynote li { padding: 2px 0 2px 18px; position: relative; }
 .buynote li::before { content: "✓"; position: absolute; left: 0; color: var(--ink); }
+.warn-heavy { border: 2px solid var(--pink); background: var(--card); padding: 12px 14px; margin: -8px 0 24px; }
+.warn-heavy b:first-child { color: var(--pink); }
+.warn-heavy p { margin: 4px 0 0; }
+form .warn-heavy { margin: 8px 0 0; }
 .card .ttl .fmt { display: inline-block; margin-left: 6px; padding: 1px 6px; font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; background: var(--paper2); vertical-align: 2px; }
 /* Shop filters: price, in stock, new in, sort (next to the result count) */
 .shopf { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: center; }

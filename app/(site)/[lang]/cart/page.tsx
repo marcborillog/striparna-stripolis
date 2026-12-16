@@ -24,6 +24,7 @@ export default async function CartPage({ params }: { params: Promise<{ lang: str
   const rows = process.env.DATABASE_URL ? (await getProducts().catch(() => [])).filter(p => p.online) : [];
   // Weight for postage: stored estimate, else from the page count, else a cautious guess from the format.
   const weights = Object.fromEntries(rows.map(r => [r.id, productGrams(r)]));
+  const pickupOnly = rows.filter(r => r.pickup_only).map(r => r.id);
   // "Other comics you might like" under the cart (Marc, 12 Dec): everything in stock with a cover; the cart picks from it.
   const products = process.env.DATABASE_URL ? await getProducts({ onlineOnly: true }).catch(() => []) : [];
   const sequel = (title: string) => /\b(vol\.?|volume|book|part|tome|knjiga|del|zv\.?)\s*([2-9]|\d{2})\b|\s[2-9]$|\s[2-9]:|\b[2-9]\s*[–-]\s*\d/i.test(title);
@@ -36,7 +37,7 @@ export default async function CartPage({ params }: { params: Promise<{ lang: str
   return (
     <>
       <Header lang={lang} path="/cart" state={state} announcement={announcement} />
-      <main className="band"><div className="wrap"><CartView lang={lang} t={labels} stripe={stripe} weights={weights} picks={picks} picksTexts={await pageTexts("cart", CART_PICKS[lang], lang)} /></div></main>
+      <main className="band"><div className="wrap"><CartView lang={lang} t={labels} stripe={stripe} weights={weights} pickupOnly={pickupOnly} picks={picks} picksTexts={await pageTexts("cart", CART_PICKS[lang], lang)} /></div></main>
       <Footer lang={lang} hours={hours} />
     </>
   );

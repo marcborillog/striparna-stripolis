@@ -60,7 +60,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
           availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", itemCondition: "https://schema.org/NewCondition",
           seller: { "@id": `${SITE_URL}/#shop` },
           // Postage inside Slovenia for this one book (our real Pošta rate by weight). No delivery times: we don't promise any.
-          ...(() => { const c = ONLINE_PAYMENTS ? postage("SI", parcelGrams([{ grams: productGrams(p), qty: 1 }])) : null;
+          ...(() => { const c = ONLINE_PAYMENTS && !p.pickup_only ? postage("SI", parcelGrams([{ grams: productGrams(p), qty: 1 }])) : null;
             return c === null ? {} : { shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: (c / 100).toFixed(2), currency: "EUR" },
               shippingDestination: { "@type": "DefinedRegion", addressCountry: "SI" } } }; })(),
           // The legal 14-day right to withdraw from an online purchase (ZVPot-1): the buyer pays the return postage, or brings it to the shop.
@@ -78,7 +78,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
               <div className="who">{authorSlug ? <Link href={`/${lang}/avtor/${authorSlug}`}>{p.author}</Link> : p.author}</div>
               <h1>{p.title}</h1>
               <div className="facts">
-                <span>{t.edition}: <b>{t.langNames[p.lang] || p.lang}</b></span>
+                {!(p.kind === "merch" && p.lang === "-") && <span>{t.edition}: <b>{t.langNames[p.lang] || p.lang}</b></span>}
                 <span>{p.stock > 1 ? <b>● {t.inStockN(p.stock)}</b> : p.stock === 1 ? <b>● {t.lastCopy}</b> : <b>{t.soldOut}</b>}</span>
               </div>
               <div className="buy">
@@ -88,6 +88,13 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
               {p.stock > 0 && (() => {
                 const si = postage("SI", parcelGrams([{ grams: productGrams(p), qty: 1 }]));
                 const en = lang === "en";
+                if (p.pickup_only) return (
+                  <div className="warn-heavy">
+                    <b>⚠ {en ? "Very heavy: pickup only" : "Zelo težko: samo prevzem v štacuni"}</b>
+                    <p>{en ? "It's a solid piece of stone, so we can't post it. You can buy it online, then pick it up at the shop, Poljanska 11, Ljubljana."
+                      : "Gre za masiven kos kamna, zato ga ne pošiljamo po pošti. Kupiš ga lahko na spletu, potem pa ga prevzameš v štacuni, Poljanska 11, Ljubljana."}</p>
+                  </div>
+                );
                 return (
                   <ul className="buynote small">
                     <li>{en ? "Free pickup in the shop, Poljanska 11, Ljubljana" : "Brezplačen prevzem v štacuni, Poljanska 11, Ljubljana"}</li>

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "./cart";
 import { Cover } from "./Cover";
@@ -8,11 +8,14 @@ import { CartPicks, type Pick } from "./CartPicks";
 import type { CartPicksTexts } from "@/lib/content/home";
 import { COUNTRIES, DEFAULT_G, countryName, parcelGrams, postage } from "@/lib/shipping";
 
-export function CartView({ lang, t, stripe, weights, picks = [], picksTexts }: { lang: "sl" | "en"; t: Record<string, string>; stripe: boolean; weights: Record<number, number>; picks?: Pick[]; picksTexts?: CartPicksTexts }) {
+export function CartView({ lang, t, stripe, weights, pickupOnly = [], picks = [], picksTexts }: { lang: "sl" | "en"; t: Record<string, string>; stripe: boolean; weights: Record<number, number>; pickupOnly?: number[]; picks?: Pick[]; picksTexts?: CartPicksTexts }) {
   const { items, setQty, clear } = useCart();
   const router = useRouter();
   const [ship, setShip] = useState<"pickup" | "post">("pickup");
   const [country, setCountry] = useState("SI");
+  // Something too heavy to post (Marc, 16 Dec: the stone relief) → the whole order is picked up in the shop.
+  const heavy = items.filter(i => pickupOnly.includes(i.id));
+  useEffect(() => { if (heavy.length) setShip("pickup"); }, [heavy.length]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [nl, setNl] = useState(false);
@@ -85,7 +88,10 @@ export function CartView({ lang, t, stripe, weights, picks = [], picksTexts }: {
         <fieldset style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
           <legend style={{ fontWeight: 700, marginBottom: 8 }}>{t.shipping}</legend>
           <label className="radio"><input type="radio" name="ship" checked={ship === "pickup"} onChange={() => setShip("pickup")} />{t.pickup}</label>
-          <label className="radio"><input type="radio" name="ship" checked={ship === "post"} onChange={() => setShip("post")} />{t.post}</label>
+          <label className="radio" style={heavy.length ? { opacity: .45 } : undefined}><input type="radio" name="ship" checked={ship === "post"} disabled={heavy.length > 0} onChange={() => setShip("post")} />{t.post}</label>
+          {heavy.length > 0 && <p className="small warn-heavy">{lang === "sl"
+            ? <>⚠ <b>{heavy.map(h => h.title).join(", ")}</b> je pretežak za pošiljanje, zato to naročilo prevzameš v štacuni (Poljanska 11, Ljubljana).</>
+            : <>⚠ <b>{heavy.map(h => h.title).join(", ")}</b> is too heavy to post, so this order is pickup only, at the shop (Poljanska 11, Ljubljana).</>}</p>}
         </fieldset>
         <div className="field"><label htmlFor="c-name">{t.name}</label><input className="input" id="c-name" name="name" required autoComplete="name" /></div>
         <div className="field"><label htmlFor="c-email">{t.email}</label><input className="input" id="c-email" name="email" type="email" required autoComplete="email" /></div>

@@ -51,6 +51,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: msg, stock: { id: short.p.id, left: short.p.stock } }, { status: 409 });
   }
 
+  const heavy = lines.find(l => l.p.pickup_only);
+  if (shipping === "post" && heavy) return NextResponse.json({ error: lang === "sl"
+    ? `»${heavy.p.title}« je pretežak za pošiljanje: prevzameš ga lahko samo v štacuni. Izberi prevzem v štacuni.`
+    : `“${heavy.p.title}” is too heavy to post: it can only be picked up in the shop. Please choose pickup.` }, { status: 400 });
+
   const grams = parcelGrams(lines.map(l => ({ grams: productGrams(l.p), qty: l.qty })));
   const ship = shipping === "post" ? postage(code, grams) : 0;
   if (ship === null) return NextResponse.json({ error: lang === "sl" ? "Paket je pretežak za spletno naročilo. Piši nam na info@striparnastripolis.com." : "This parcel is too heavy to order online. Please email us at info@striparnastripolis.com." }, { status: 400 });

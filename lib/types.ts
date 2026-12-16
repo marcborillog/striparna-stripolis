@@ -23,6 +23,8 @@ export type Product = {
   pages?: number | null;
   publisher?: string;
   house?: boolean;
+  /** Too heavy to post: can be bought online but only picked up in the shop. */
+  pickup_only?: boolean;
   weight_g?: number | null;
   weight_src?: string;
   format?: string;
