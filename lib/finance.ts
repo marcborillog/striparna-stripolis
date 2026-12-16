@@ -76,8 +76,8 @@ export async function moneyIn(from: string | null, to: string | null) {
            -- Real cost from an invoice first; else the estimate from Pinceel's price (Marc 2026-12-12). Worked out when the
            -- page loads, so a month's figures adjust by themselves once the invoice for a title arrives.
            coalesce(p.cost_cents, p.cost_est_cents) as cost_cents,
-           -- Marc 2026-12-11: our own editions (Striparna / Stripolis) keep a 50 % margin.
-           case when p.house then 50 else s.discount_pct end as discount_pct
+           -- Our own editions (Striparna / Stripolis): 55 % margin (Marc 2026-12-16; was 50 % from 2026-12-11).
+           case when p.house then 55 else s.discount_pct end as discount_pct
     from order_items oi join orders o on o.id = oi.order_id
     left join products p on p.id = oi.product_id left join suppliers s on s.id = p.supplier_id
     where (o.channel = 'shop' and o.status = 'done'
