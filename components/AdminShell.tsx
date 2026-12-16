@@ -44,6 +44,8 @@ export async function AdminShell({ active, children }: { active: string; childre
   return (
     <div className="adm">
       <Suspense fallback={null}><AdminBusy /></Suspense>
+      {/* This browser belongs to us: its visits to the website never count in the statistics (Marc, 16 Dec 2026). */}
+      <script dangerouslySetInnerHTML={{ __html: `try{localStorage.setItem("stripolis-staff","1")}catch(e){}` }} />
       <nav className="side" aria-label="Admin">
         <Link href="/admin" className="brand"><b>Stripolis</b><span>{a.title}</span></Link>
         {items.map(([k, label, count]) => (

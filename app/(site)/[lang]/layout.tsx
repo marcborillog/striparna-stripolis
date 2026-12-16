@@ -37,6 +37,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 }
 
 
+const STATS_BEACON = `try{if(localStorage.getItem("stripolis-staff"))throw 0;var s=document.createElement("script");s.defer=true;s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",'{"token": "c348a1fc70384d7281c1f72bff70e1d8"}');document.head.appendChild(s)}catch(e){}`;
+
 export default async function SiteLayout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLang(lang)) notFound();
@@ -51,9 +53,11 @@ export default async function SiteLayout({ children, params }: { children: React
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        {/* Visit statistics (Marc, 13 Dec 2026): Cloudflare Web Analytics, no cookies and no personal data; public pages only, not the admin. */}
-        {process.env.VERCEL_ENV === "production" && (
-          <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c348a1fc70384d7281c1f72bff70e1d8"}' />
+        {/* Visit statistics (Marc, 13 Dec 2026): Cloudflare Web Analytics, no cookies and no personal data; public pages only, not the admin.
+            Marc, 16 Dec: our own visits don't count. No beacon when logged in to the admin, nor in a browser that has ever
+            opened the admin (it leaves a "staff" mark in localStorage), so the figures are real customers only. */}
+        {process.env.VERCEL_ENV === "production" && !admin && (
+          <script dangerouslySetInnerHTML={{ __html: STATS_BEACON }} />
         )}
       </head>
       <body>
