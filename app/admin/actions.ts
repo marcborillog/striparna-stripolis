@@ -160,6 +160,31 @@ export async function addToCart(f: FormData) {
   await sql`update purchase_orders set lines = ${sql.json(c.lines)} where id = ${c.id}`;
   done("/admin/supply");
 }
+/** Ask Pinceel which of our missing titles they have on the shelf right now (Marc, 16 Dec 2026: we only order what they have in stock). */
+export async function checkPinceel() {
+  await guard();
+  const { pinceelLookupAll } = await import("@/lib/pinceel");
+  const rows = await sql<{ id: number; isbn: string }[]>`select p.id, p.isbn from products p left join suppliers s on s.id = p.supplier_id
+    where p.stock < p.min_stock and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
+      and coalesce(s.name, '') !~* 'sloven|stripolis' and coalesce(p.house, false) = false`;
+  const hits = await pinceelLookupAll(rows.map(r => r.isbn));
+  const items = Object.fromEntries(rows.map(r => { const h = hits.get(r.isbn)!; return [r.id, { state: h.state, price_cents: h.price_cents }]; }));
+  await sql`insert into settings values ('pinceel_check', ${sql.json({ at: new Date().toISOString(), items })}) on conflict (key) do update set value = excluded.value`;
+  done("/admin/supply");
+}
+/** Put every missing title that Pinceel has in stock (last check) into the Pinceel cart, one copy each. */
+export async function addPinceelInStock() {
+  await guard();
+  const [row] = await sql<{ value: { items: Record<string, { state: string }> } }[]>`select value from settings where key = 'pinceel_check'`;
+  const ids = Object.entries(row?.value?.items || {}).filter(([, v]) => v.state === "stock").map(([k]) => Number(k));
+  if (!ids.length) return;
+  const [pin] = await sql<{ id: number }[]>`select id from suppliers where name ilike 'pinceel%' order by id limit 1`;
+  const ps = await sql<{ id: number; author: string; title: string; isbn: string }[]>`select id, author, title, isbn from products where id in ${sql(ids)} and stock < min_stock and on_order = 0`;
+  const c = await cartFor(pin?.id ?? null);
+  for (const p of ps) if (!c.lines.some(l => l.product_id === p.id)) c.lines.push({ product_id: p.id, title: p.author ? `${p.author}: ${p.title}` : p.title, isbn: p.isbn || undefined, qty: 1 });
+  await sql`update purchase_orders set lines = ${sql.json(c.lines)} where id = ${c.id}`;
+  done("/admin/supply");
+}
 export async function updateCart(f: FormData) {
   await guard();
   const id = n(f, "id");

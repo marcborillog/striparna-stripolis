@@ -5,9 +5,11 @@ import type { Product, Supplier } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { mailFrom, mailReady } from "@/lib/mail";
 import { mailLang, orderMail, type Line } from "@/lib/order-mail";
-import { addRequest, addToCart, markSent, receivePO, saveSupplier, sendOrder, updateCart, updateRequest } from "../actions";
+import { addPinceelInStock, addRequest, addToCart, checkPinceel, markSent, receivePO, saveSupplier, sendOrder, updateCart, updateRequest } from "../actions";
 
 export const dynamic = "force-dynamic";
+// The Pinceel stock check looks up every missing title on pinceel.be: give it time.
+export const maxDuration = 60;
 
 const T = {
   sl: {
@@ -43,17 +45,34 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
   const a = adict(lang).sup;
   const t = T[lang];
   const RS: Record<string, string> = lang === "sl" ? { open: "čaka", ordered: "naročeno", arrived: "prispelo" } : { open: "waiting", ordered: "ordered", arrived: "arrived" };
-  const [suppliers, low, requests, pos] = await Promise.all([
+  const [suppliers, low, requests, pos, [pinRow]] = await Promise.all([
     sql<Supplier[]>`select * from suppliers order by name`,
     sql<Product[]>`select * from products where stock < min_stock and on_order = 0 order by author, title`,
     sql<Req[]>`select id, what, contact, source, status, supplier_id, to_char(created_at,'DD. MM.') as created from requests where status in ('open','ordered','arrived') order by status, id desc`,
     sql<PO[]>`select id, supplier_id, status, to_char(created_at,'DD. MM. YYYY') as created, to_char(sent_at,'DD. MM. YYYY') as sent, lines from purchase_orders where status in ('draft','ordered') order by id desc`,
+    sql<{ value: { at: string; items: Record<string, { state: string; price_cents: number | null }> } }[]>`select value from settings where key = 'pinceel_check'`,
   ]);
+  // Last Pinceel stock check (button under Missing): what they have on the shelf right now.
+  const pin = pinRow?.value;
+  const pinOf = (id: number) => pin?.items?.[String(id)];
   const carts = pos.filter(p => p.status === "draft");
   const onWay = pos.filter(p => p.status === "ordered");
   const inCart = new Set(carts.flatMap(c => c.lines.map(l => (l.product_id ? `p${l.product_id}` : l.request_id ? `r${l.request_id}` : ""))));
   const openReqs = requests.filter(r => r.status === "open" && !inCart.has(`r${r.id}`));
-  const missing = low.filter(p => !inCart.has(`p${p.id}`));
+  const rank = (id: number) => ({ stock: 0, nostock: 1, absent: 2, error: 2 } as Record<string, number>)[pinOf(id)?.state || ""] ?? 3;
+  const missing = low.filter(p => !inCart.has(`p${p.id}`)).sort((x, y) => rank(x.id) - rank(y.id));
+  const pinInStock = missing.filter(p => pinOf(p.id)?.state === "stock");
+  const sl = lang === "sl";
+  const pinAt = pin?.at ? new Date(pin.at).toLocaleString(sl ? "sl-SI" : "en-GB", { timeZone: "Europe/Ljubljana", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const PinTag = ({ id }: { id: number }) => {
+    const h = pinOf(id);
+    if (!h) return null;
+    const price = h.price_cents ? ` · ${(h.price_cents / 100).toFixed(2).replace(".", ",")} €` : "";
+    if (h.state === "stock") return <span className="tag pin-ok">Pinceel: {sl ? "na zalogi" : "in stock"}{price}</span>;
+    if (h.state === "nostock") return <span className="tag pin-no">Pinceel: {sl ? "ni na zalogi" : "not in stock"}</span>;
+    if (h.state === "absent") return <span className="tag">{sl ? "ni pri Pinceelu" : "not at Pinceel"}</span>;
+    return <span className="tag">Pinceel: ?</span>;
+  };
   const sup = (id: number | null) => suppliers.find(s => s.id === id);
   const supName = (id: number | null) => sup(id)?.name || a.unassigned;
   const ready = mailReady();
@@ -121,6 +140,17 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
 
       <h2 style={{ marginTop: 28 }}>{t.missing}</h2>
       <p className="muted small" style={{ marginTop: -6 }}>{t.missingHint}</p>
+      <div className="box pin-check">
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <form action={checkPinceel}><button className="sbtn dark">{sl ? "Preveri, kaj ima Pinceel na zalogi" : "Check what Pinceel has in stock"}</button></form>
+          {pinInStock.length > 0 && <form action={addPinceelInStock}><button className="sbtn">+ {sl ? `Vseh ${pinInStock.length} na zalogi v košarico Pinceel` : `All ${pinInStock.length} in stock to the Pinceel cart`}</button></form>}
+        </div>
+        <p className="small muted" style={{ margin: "8px 0 0" }}>{pinAt
+          ? (sl ? `Zadnje preverjanje: ${pinAt}. Na zalogi pri Pinceelu: ${pinInStock.length}. Naročamo samo, kar imajo na zalogi; drugo predolgo čakamo.`
+                : `Last check: ${pinAt}. In stock at Pinceel: ${pinInStock.length}. We only order what they have in stock; anything else takes too long.`)
+          : (sl ? "Pogleda na pinceel.be vsak naslov, ki ga nimamo, in pokaže, kaj imajo na zalogi. Traja nekaj sekund."
+                : "Looks up every title we're out of on pinceel.be and shows what they have in stock. Takes a few seconds.")}</p>
+      </div>
       <div className="box">
         {missing.length === 0 && openReqs.length === 0 && <p className="muted" style={{ margin: 0 }}>{a.empty}</p>}
         {openReqs.map(r => (
@@ -134,7 +164,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
         {missing.map(p => (
           <form action={addToCart} className="li" key={p.id}>
             <input type="hidden" name="product_id" value={p.id} />
-            <span className="grow">{p.author}: {p.title} <span className="muted small">· {adict(lang).inv.stock}: {p.stock}</span></span>
+            <span className="grow">{p.author ? `${p.author}: ` : ""}{p.title} <span className="muted small">· {adict(lang).inv.stock}: {p.stock}</span> <PinTag id={p.id} /></span>
             <SupplierSelect value={p.supplier_id} />
             <button className="sbtn">+ {t.add}</button>
           </form>

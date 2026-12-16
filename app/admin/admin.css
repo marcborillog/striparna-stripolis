@@ -255,3 +255,7 @@ form.li .grow { flex: 1 1 14em; }
 .os-hints button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 10px 12px; font: inherit; cursor: pointer; }
 .os-hints button:hover { background: var(--tint, #f2efe9); }
 .othersale .sbtn { min-height: 40px; padding: 0 14px; }
+/* Supply: Pinceel stock check */
+.tag.pin-ok { background: #e3f1dc; color: #2f6b1f; border-color: #9cc78a; }
+.tag.pin-no { background: #f6e6e3; color: #9a3324; border-color: #e0b0a6; }
+.pin-check { margin-bottom: 10px; }
