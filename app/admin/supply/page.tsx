@@ -86,7 +86,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
   );
 
   return (
-    <AdminShell active="orders">
+    <AdminShell active="supply">
       <nav className="tabs">
         <Link href="/admin/orders">{lang === "sl" ? "Stranke (splet)" : "Customers (web)"}</Link>
         <Link href="/admin/supply" aria-current="page">{lang === "sl" ? "Dobavitelji" : "Suppliers"}</Link>
