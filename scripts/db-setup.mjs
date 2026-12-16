@@ -662,6 +662,11 @@ if (n > 0) {
     }
     console.log(`Added old shop order #444 as order ${o.id}.`);
   });
+  // Marc 2026-12-16: JOJ! cost us nothing, so every copy sold is 100 % profit (cost 0, no estimate).
+  await once("migration:joj-free-2026-12-16", async () => {
+    const r = await sql`update products set cost_cents = 0, cost_est_cents = null, updated_at = now() where title ilike 'JOJ!%' returning title`;
+    console.log(`Cost set to 0 for: ${r.map(x => x.title).join(", ") || "nothing"}.`);
+  });
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();
