@@ -81,7 +81,7 @@ type AD = typeof sl;
 
 const en: AD = {
   title: "Shop",
-  nav: { home: "Money", till: "Sell", boxes: "Boxes", expenses: "Expenses", inventory: "Stock", online: "Online stock", supply: "Order comics", orders: "Orders", accounts: "Price settings", more: "More", marketing: "Marketing", hours: "Hours", tasks: "Tasks", events: "Events", site: "Website ↗", logout: "Log out" },
+  nav: { home: "Finances", till: "Sell", boxes: "Boxes", expenses: "Expenses", inventory: "Stock", online: "Online stock", supply: "Order comics", orders: "Orders", accounts: "Price settings", more: "More", marketing: "Marketing", hours: "Hours", tasks: "Tasks", events: "Events", site: "Website ↗", logout: "Log out" },
   login: { title: "Shop login", password: "Password", go: "Enter", wrong: "Wrong password." },
   hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."),
   next: "Next step",
