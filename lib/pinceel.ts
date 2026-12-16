@@ -30,7 +30,7 @@ export async function pinceelLookup(isbn: string): Promise<PinceelHit> {
 }
 
 /** Look up many ISBNs, a few at a time so Pinceel's server isn't hammered. */
-export async function pinceelLookupAll(isbns: string[], at = 5) {
+export async function pinceelLookupAll(isbns: string[], at = 8) {
   const out = new Map<string, PinceelHit>();
   const queue = [...new Set(isbns)];
   await Promise.all(Array.from({ length: at }, async () => {

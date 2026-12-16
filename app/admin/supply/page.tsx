@@ -51,7 +51,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
   const [low, pos, [pinRow], coming] = await Promise.all([
     // The same titles the Pinceel check looks up: foreign comics with an ISBN, not Slovenian publishers or our own editions.
     sql<Product[]>`select p.* from products p left join suppliers s on s.id = p.supplier_id
-      where p.stock < p.min_stock and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
+      where (p.stock < p.min_stock or (p.stock = 1 and p.min_stock >= 1)) and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
         and coalesce(s.name, '') !~* 'sloven|stripolis' and coalesce(p.house, false) = false
         -- Already in a box on its way (Admin → Boxes, "coming"): not missing, don't suggest it again (Marc, 16 Dec 2026).
         and not exists (select 1 from boxes b, jsonb_array_elements(b.lines) l where b.status = 'coming' and l->>'isbn' = p.isbn)
@@ -62,7 +62,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
     // Sold-out titles that are in a box on its way: shown apart, so nobody orders them twice.
     sql<{ id: number; title: string; box: number; doc_no: string }[]>`select distinct on (p.id) p.id, (case when p.author <> '' then p.author || ': ' else '' end) || p.title as title, b.id as box, b.doc_no
       from products p join boxes b on b.status = 'coming' join lateral jsonb_array_elements(b.lines) l on l->>'isbn' = p.isbn
-      where p.stock < p.min_stock and p.isbn ~ '^[0-9]{13}$' order by p.id, b.id`,
+      where (p.stock < p.min_stock or p.stock <= 1) and p.isbn ~ '^[0-9]{13}$' order by p.id, b.id`,
   ]);
   const pin = pinRow?.value;
   const comingIds = new Set(coming.map(c => c.id));
@@ -71,7 +71,12 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
   const onWay = pos.filter(p => p.status === "ordered");
   const inCart = new Set(carts.flatMap(c => c.lines.map(l => l.product_id ?? 0)));
   const rank = (id: number) => ({ stock: 0, nostock: 1, absent: 2, error: 2 } as Record<string, number>)[pinOf(id)?.state || ""] ?? 3;
-  const missing = low.filter(p => !inCart.has(p.id)).sort((x, y) => rank(x.id) - rank(y.id));
+  const notInCart = low.filter(p => !inCart.has(p.id)).sort((x, y) => rank(x.id) - rank(y.id));
+  const missing = notInCart.filter(p => p.stock < p.min_stock);
+  // The last copy on the shelf (Marc, 16 Dec 2026): suggested only when Pinceel has it in stock; the rest folded away.
+  const lastOnes = notInCart.filter(p => p.stock >= p.min_stock);
+  const lastIn = lastOnes.filter(p => pinOf(p.id)?.state === "stock");
+  const lastOther = lastOnes.filter(p => pinOf(p.id)?.state !== "stock");
   const pinInStock = missing.filter(p => pinOf(p.id)?.state === "stock");
   const pinAt = pin?.at ? new Date(pin.at).toLocaleString(sl ? "sl-SI" : "en-GB", { timeZone: "Europe/Ljubljana", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
   const PinTag = ({ id }: { id: number }) => {
@@ -149,8 +154,8 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
         <p className="small muted" style={{ margin: "8px 0 0" }}>{pinAt
           ? (sl ? `Zadnje preverjanje: ${pinAt}. Na zalogi pri Pinceelu: ${pinInStock.length}. Naročamo samo, kar imajo na zalogi; drugo predolgo čakamo.`
                 : `Last check: ${pinAt}. In stock at Pinceel: ${pinInStock.length}. We only order what they have in stock; anything else takes too long.`)
-          : (sl ? "Pogleda na pinceel.be vsak naslov, ki ga nimamo, in pokaže, kaj imajo na zalogi. Traja nekaj sekund."
-                : "Looks up every title we're out of on pinceel.be and shows what they have in stock. Takes a few seconds.")}</p>
+          : (sl ? "Pogleda na pinceel.be vsak naslov, ki ga nimamo ali nam je ostal le en izvod, in pokaže, kaj imajo na zalogi. Traja do pol minute."
+                : "Looks up on pinceel.be every title we're out of or down to the last copy, and shows what they have in stock. Takes up to half a minute.")}</p>
       </div>
       <div className="box">
         {missing.length === 0 && <p className="muted" style={{ margin: 0 }}>{a.empty}</p>}
@@ -169,10 +174,40 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
         </form>
       </div>
 
+      <h2 style={{ marginTop: 28 }}>{sl ? "Zadnji izvod" : "Last copy"}</h2>
+      <p className="muted small" style={{ marginTop: -6 }}>{sl
+        ? "Na polici je le še en izvod. Predlagamo tiste, ki jih ima Pinceel na zalogi."
+        : "Only one copy left on the shelf. Suggested: the ones Pinceel has in stock."}</p>
+      <div className="box">
+        {!pinAt && <p className="muted small" style={{ margin: 0 }}>{sl ? "Najprej klikni »Preveri, kaj ima Pinceel na zalogi«." : "Click \"Check what Pinceel has in stock\" first."}</p>}
+        {pinAt && lastIn.length === 0 && <p className="muted small" style={{ margin: 0 }}>{sl ? "Nobenega od njih Pinceel nima na zalogi." : "Pinceel has none of them in stock."}</p>}
+        {lastIn.map(p => (
+          <form action={addToCart} className="li" key={p.id}>
+            <input type="hidden" name="product_id" value={p.id} />
+            <input type="hidden" name="supplier_id" value={pid} />
+            <span className="grow">{p.author ? `${p.author}: ` : ""}{p.title} <span className="muted small">· {adict(lang).inv.stock}: {p.stock}</span> <PinTag id={p.id} /></span>
+            <button className="sbtn">+ {t.add}</button>
+          </form>
+        ))}
+        {lastOther.length > 0 && (
+          <details style={{ marginTop: lastIn.length ? 10 : 8 }}>
+            <summary className="small muted" style={{ cursor: "pointer" }}>{sl ? `Ostali z enim izvodom (${lastOther.length})` : `Other last copies (${lastOther.length})`}</summary>
+            {lastOther.map(p => (
+              <form action={addToCart} className="li" key={p.id}>
+                <input type="hidden" name="product_id" value={p.id} />
+                <input type="hidden" name="supplier_id" value={pid} />
+                <span className="grow small">{p.author ? `${p.author}: ` : ""}{p.title} <PinTag id={p.id} /></span>
+                <button className="sbtn">+ {t.add}</button>
+              </form>
+            ))}
+          </details>
+        )}
+      </div>
+
       {coming.length > 0 && (
         <details className="box">
           <summary style={{ cursor: "pointer" }}><b>{sl ? `Že na poti v škatli (${coming.length})` : `Already on the way in a box (${coming.length})`}</b>
-            <span className="muted small"> · {sl ? "jih nimamo, a pridejo; zato niso med »Manjka«" : "out of stock, but coming; so they're not under Missing"}</span></summary>
+            <span className="muted small"> · {sl ? "pridejo; zato jih ne predlagamo" : "coming; so they're not suggested"}</span></summary>
           <div style={{ marginTop: 8 }}>
             {coming.map((c, i) => <div className="li small" key={i}><span className="grow">{c.title}</span><Link className="muted" href="/admin/boxes">{sl ? "Škatla" : "Box"} {c.doc_no || `#${c.box}`}</Link></div>)}
           </div>

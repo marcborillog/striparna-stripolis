@@ -165,7 +165,8 @@ export async function checkPinceel() {
   await guard();
   const { pinceelLookupAll } = await import("@/lib/pinceel");
   const rows = await sql<{ id: number; isbn: string }[]>`select p.id, p.isbn from products p left join suppliers s on s.id = p.supplier_id
-    where p.stock < p.min_stock and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
+    -- Sold out, and (Marc, 16 Dec 2026) the last copy on the shelf too.
+    where (p.stock < p.min_stock or (p.stock = 1 and p.min_stock >= 1)) and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
       and coalesce(s.name, '') !~* 'sloven|stripolis' and coalesce(p.house, false) = false
       -- Already in a box that is on its way (Admin → Boxes, "coming"): not missing (Marc, 16 Dec 2026).
       and not exists (select 1 from boxes b, jsonb_array_elements(b.lines) l where b.status = 'coming' and l->>'isbn' = p.isbn)`;
