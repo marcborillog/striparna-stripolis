@@ -7,7 +7,7 @@ import { addDaysISO, nowInLjubljana } from "@/lib/format";
 export type Repeat = "" | "weekly" | "biweekly" | "monthly";
 export type EventRow = {
   id: number; day: string; time: string; title_sl: string; title_en: string; body_sl: string; body_en: string;
-  repeat: Repeat; until: string | null; image_v: number; has_image: boolean;
+  repeat: Repeat; until: string | null; image_v: number; has_image: boolean; highlighted: boolean;
 };
 export type BookOfMonth = {
   month: string; // YYYY-MM-01
@@ -59,9 +59,24 @@ export function occurrences(e: Pick<EventRow, "day" | "repeat" | "until">, from:
 export async function listEvents(): Promise<EventRow[]> {
   return sql<EventRow[]>`
     select id, to_char(day,'YYYY-MM-DD') as day, time, title_sl, title_en, body_sl, body_en, repeat,
-           to_char(until,'YYYY-MM-DD') as until, image_v, (image is not null) as has_image
+           to_char(until,'YYYY-MM-DD') as until, image_v, (image is not null) as has_image, highlighted
     from events where kind <> 'club' order by day, time, id`;
 }
+
+/** The starred event for the home page (Marc, 16 Dec 2026): its next date from today on, or null (then the section is hidden). */
+export type Highlight = EventRow & { date: string };
+export async function getHighlight(today: string): Promise<Highlight | null> {
+  const rows = await sql<EventRow[]>`
+    select id, to_char(day,'YYYY-MM-DD') as day, time, title_sl, title_en, body_sl, body_en, repeat,
+           to_char(until,'YYYY-MM-DD') as until, image_v, (image is not null) as has_image, highlighted
+    from events where highlighted and kind <> 'club' order by id desc limit 1`;
+  const e = rows[0];
+  if (!e) return null;
+  const next = occurrences(e, today, addDaysISO(today, 400))[0];
+  return next ? { ...e, date: next } : null;
+}
+/** Kept between requests; any admin save clears it ("site"). Keyed by day, so a past date drops off by itself. */
+export const getHighlightCached = unstable_cache(async (today: string) => getHighlight(today), ["highlight-event"], { tags: ["site"], revalidate: 3600 });
 
 /** The Book of the Month for the month `date` falls in (default: this month), or null if none is set. */
 export async function getBookOfMonth(date = nowInLjubljana().date): Promise<BookOfMonth | null> {

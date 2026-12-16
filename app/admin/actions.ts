@@ -965,13 +965,16 @@ export async function saveEvent(f: FormData) {
   const v = {
     day, time: s(f, "time", 20), title_sl: titleSl, title_en: titleEn,
     body_sl: s(f, "body_sl", 1500), body_en: s(f, "body_en", 1500), repeat, weekly: repeat !== "", until, kind: "", product_id: null,
+    highlighted: f.get("highlighted") === "on",
   };
   const [row] = id
     ? await sql<{ id: number }[]>`update events set ${sql(v)} where id = ${id} returning id`
     : await sql<{ id: number }[]>`insert into events ${sql(v)} returning id`;
   const m = s(f, "photo", 12_000_000).match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
   if (row && m) await sql`update events set image_mime = ${m[1]}, image = ${Buffer.from(m[2], "base64")}, image_v = ${Date.now()} where id = ${row.id}`;
-  done("/admin/events");
+  // Only one highlighted event at a time: starring this one takes the star from the others.
+  if (row && v.highlighted) await sql`update events set highlighted = false where highlighted and id <> ${row.id}`;
+  done("/admin/events", "/sl", "/en");
 }
 export async function deleteEvent(f: FormData) {
   await guard();

@@ -36,6 +36,10 @@ function EventForm({ a, e }: { a: A; e?: EventRow }) {
         <label className="small" style={field(220)}>{a.bodySl}<textarea className="ainput" name="body_sl" defaultValue={e?.body_sl} style={{ minHeight: 80 }} /></label>
         <label className="small" style={field(220)}>{a.bodyEn}<textarea className="ainput" name="body_en" defaultValue={e?.body_en} style={{ minHeight: 80 }} /></label>
       </div>
+      <label className="chk small" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <input type="checkbox" name="highlighted" defaultChecked={e?.highlighted} />
+        <span>★ <b>{a.star}</b> · <span className="muted">{a.starHint}</span></span>
+      </label>
       <div style={{ ...row, alignItems: "center", gap: 12 }}>
         <EventPhoto label={a.photo} has={e?.has_image} />
         <button className="sbtn dark">{e ? a.save : `+ ${a.add}`}</button>
@@ -77,7 +81,7 @@ function EventItem({ a, e, sl }: { a: A; e: EventRow; sl: boolean }) {
         ? <img src={`/img/e/${e.id}?v=${e.image_v}`} alt="" width={56} height={56} style={{ objectFit: "cover", borderRadius: 4 }} />
         : <span style={{ width: 56, height: 56, borderRadius: 4, background: "var(--line)" }} />}
       <div className="grow">
-        <b>{sl ? e.title_sl || e.title_en : e.title_en || e.title_sl}</b>
+        <b>{e.highlighted && <span title={a.star} style={{ color: "#c79100" }}>★ </span>}{sl ? e.title_sl || e.title_en : e.title_en || e.title_sl}</b>
         <div className="small muted">{e.day.split("-").reverse().join(". ")}{e.time ? ` · ${e.time}` : ""} · {reps[e.repeat]}{e.until ? ` → ${e.until.split("-").reverse().join(". ")}` : ""}</div>
         <details style={{ marginTop: 6 }}>
           <summary className="small" style={{ cursor: "pointer" }}>{a.edit}</summary>
