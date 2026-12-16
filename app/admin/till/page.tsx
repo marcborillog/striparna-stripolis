@@ -5,7 +5,8 @@ import { euro, nowInLjubljana } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { Cover } from "@/components/Cover";
-import { sellInShop, undoSale } from "../actions";
+import { sellInShop, sellOther, undoSale } from "../actions";
+import { OtherSale } from "@/components/OtherSale";
 import { SellButtons } from "@/components/SellButtons";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ type Sale = { id: number; payment: string; status: string; total_cents: number; 
 export default async function Till({ searchParams }: { searchParams: Promise<{ q?: string; sold?: string; short?: string; other?: string }> }) {
   const lang = await adminLang();
   const sl = lang === "sl";
-  const { q = "", sold, short } = await searchParams;
+  const { q = "", sold, short, other } = await searchParams;
   await releaseStaleCheckouts().catch(() => {});
   const like = `%${q.trim()}%`;
   const today = nowInLjubljana().date;
@@ -42,7 +43,10 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
 
   return (
     <AdminShell active="till">
-      <h1>{sl ? "Blagajna" : "Till"}</h1>
+      <div className="till-head">
+        <h1>{sl ? "Blagajna" : "Till"}</h1>
+        <OtherSale key={other || "x"} sl={sl} action={sellOther} />
+      </div>
       <p className="lead">{sl
         ? "Ko v štacuni kaj prodaš, ga poišči in klikni Gotovina ali Kartica. Zaloga na spletu se takoj zmanjša."
         : "When you sell something in the shop, find it and tap Cash or Card. Stock on the website goes down straight away."}</p>
@@ -57,6 +61,8 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
         <div className="kpi"><b>{euro(sum(shop.filter(x => x.payment === "card")), lang)}</b><span>{sl ? "kartica" : "card"}</span></div>
         <div className="kpi"><b>{euro(sum(web), lang)}</b><span>{sl ? "danes na spletu" : "online today"} · {web.length}</span></div>
       </div>
+
+      {other && (() => { const o = sales.find(x => x.id === Number(other)); return o ? <p className="box" role="status" style={{ fontWeight: 600 }}>✓ {sl ? "Prodano" : "Sold"}: {o.title} · {euro(o.total_cents, lang)} · {o.payment === "card" ? (sl ? "kartica" : "card") : (sl ? "gotovina" : "cash")}</p> : null; })()}
 
       {justSold && <p className="box" role="status" style={{ fontWeight: 600 }}>✓ {sl ? "Prodano" : "Sold"}: {justSold.title} · {sl ? "ostane" : "left"} {justSold.stock}</p>}
 

@@ -407,7 +407,7 @@ export async function sellOther(f: FormData) {
     values ('Štacuna', '', 'shop', ${pay}, 'done', ${amount}, 'pickup', ${what}) returning id`;
   await sql`insert into order_items (order_id, product_id, title, qty, price_cents) values (${o.id}, null, ${what}, 1, ${amount})`;
   done("/admin/till", "/admin");
-  redirect("/admin/till?other=1");
+  redirect(`/admin/till?other=${o.id}`);
 }
 export async function undoSale(f: FormData) {
   await guard();

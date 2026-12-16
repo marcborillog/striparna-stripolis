@@ -244,3 +244,14 @@ form.li .grow { flex: 1 1 14em; }
 .evcal .evhead { text-align: center; }
 .evcal .post { font-size: 12px; padding: 4px 5px; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .evcal .day { min-height: 60px; padding: 3px; } .evcal .post { font-size: 10px; padding: 2px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; } .evcal .post b { display: none; } }
+/* Till: "Sell something else" (second-hand and other things not in the system), top right */
+.till-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.till-head h1 { margin-bottom: 0; }
+.othersale-open { min-height: 44px; padding: 0 16px; }
+.othersale { display: grid; gap: 10px; width: min(100%, 340px); margin: 0; }
+.othersale label { display: block; margin-bottom: 3px; }
+.othersale .osw { position: relative; }
+.os-hints { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-top: 2px; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.os-hints button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 10px 12px; font: inherit; cursor: pointer; }
+.os-hints button:hover { background: var(--tint, #f2efe9); }
+.othersale .sbtn { min-height: 40px; padding: 0 14px; }
