@@ -764,66 +764,34 @@ html.txe-on :is(.site-top, .header) { top: 52px; }
 .txe-links a:hover { background: var(--paper); color: var(--ink); }
 
 
-/* ---------- Highlighted event on the home page (Marc, 16 Dec 2026): the event starred in Admin → Events ---------- */
-.hl h2 { font: 400 clamp(48px, 6.4vw, 96px)/.9 var(--display); text-transform: uppercase; margin: 0 0 18px; }
-.hl .hl-foot { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 26px; }
-.hl .hl-where { font: 500 12px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
-.hl .hl-photo img, .hl .hl-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-/* A · Poster: dark band, big photo, date in huge pink letters */
-.hl-poster { background: var(--deep); color: var(--paper); border-block: 1.5px solid var(--ink); }
-.hl-poster .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
-.hl-poster .hl-photo { aspect-ratio: 4 / 3; border: 1.5px solid var(--paper); box-shadow: 10px 10px 0 var(--pink); overflow: hidden; }
-.hl-poster .hl-date { font: 400 clamp(40px, 5vw, 76px)/.9 var(--display); color: var(--pink); text-transform: uppercase; margin: 0 0 12px; letter-spacing: .02em; }
-.hl-poster .hl-date span { color: var(--paper); }
-.hl-poster .hl-date em { font-style: normal; display: inline-block; margin-left: .35em; padding: 0 .2em; background: var(--pink); color: var(--ink); }
-.hl-poster .hl-text { font: 15px/1.75 var(--mono); color: color-mix(in srgb, var(--paper) 82%, transparent); max-width: 40em; white-space: pre-line; margin: 0; }
-.hl-poster .hl-where { color: color-mix(in srgb, var(--paper) 70%, transparent); }
-.hl-poster .btn.pink:hover { box-shadow: 4px 4px 0 var(--paper); }
-
-/* B · Ticket: a ticket with a tear-off date stub */
-.hl-ticket { background: var(--paper2); border-block: 1.5px solid var(--ink); }
-.hl-tk { display: grid; grid-template-columns: 170px minmax(0, .9fr) minmax(0, 1.1fr); background: var(--card); border: 1.5px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); }
-.hl-tk.nophoto { grid-template-columns: 170px minmax(0, 1fr); }
-.hl-stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 28px 12px; background: var(--pink); color: var(--ink);
-  border-right: 2px dashed var(--ink); text-transform: uppercase; text-align: center; }
-.hl-stub::before, .hl-stub::after { content: ""; position: absolute; right: -14px; width: 26px; height: 26px; border-radius: 50%; background: var(--paper2); border: 1.5px solid var(--ink); }
-.hl-stub::before { top: -14px; } .hl-stub::after { bottom: -14px; }
-.hl-wd, .hl-mon { font: 500 13px/1 var(--mono); letter-spacing: .16em; }
-.hl-day { font: 400 104px/.8 var(--display); }
-.hl-time { margin-top: 8px; font: 400 30px/1 var(--display); background: var(--ink); color: var(--pink); padding: 4px 10px 2px; }
-.hl-ticket .hl-photo { min-height: 320px; border-right: 1.5px solid var(--ink); overflow: hidden; }
-.hl-ticket .hl-copy { padding: clamp(26px, 3.4vw, 48px); align-self: center; }
-.hl-ticket .hl-copy p { font: 15px/1.75 var(--mono); color: var(--soft); white-space: pre-line; margin: 0; }
-.hl-ticket .hl-where { color: var(--soft); }
-
-/* C · Panel: pink band, the photo as a tilted comic panel with a date sticker, a speech-bubble label */
-.hl-panel { background: var(--pink); color: var(--ink); border-block: 1.5px solid var(--ink); overflow: hidden; }
-.hl-panel .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
-.hl-art { position: relative; aspect-ratio: 4 / 3; border: 3px solid var(--ink); background: var(--paper); transform: rotate(-2.5deg); box-shadow: 12px 12px 0 var(--ink); }
-.hl-art img { border: 0; }
-.hl-noimg { width: 100%; height: 100%; background: repeating-linear-gradient(45deg, var(--paper), var(--paper) 10px, var(--paper2) 10px, var(--paper2) 20px); }
-.hl-sticker { position: absolute; right: -22px; top: -26px; width: 128px; height: 128px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-content: center; text-align: center;
-  transform: rotate(10deg); border: 3px solid var(--paper); text-transform: uppercase; }
-.hl-sticker b { font: 400 62px/.85 var(--display); }
-.hl-sticker span { display: block; font: 500 12px/1.3 var(--mono); letter-spacing: .12em; }
-.hl-bubble { position: relative; display: inline-block; margin-bottom: 26px; padding: 10px 16px; background: var(--paper); border: 2px solid var(--ink); border-radius: 18px;
-  font: 700 18px/1 var(--marker); letter-spacing: -.01em; }
-.hl-bubble::after { content: ""; position: absolute; left: 26px; bottom: -14px; width: 20px; height: 20px; background: var(--paper); border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: skewX(-30deg) rotate(45deg); }
-.hl-panel .hl-when { font: 500 14px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; margin: -6px 0 14px; }
-.hl-panel .hl-copy p:not(.hl-when) { font: 15px/1.75 var(--mono); white-space: pre-line; margin: 0; max-width: 40em; }
-.hl-panel .btn:hover { box-shadow: 4px 4px 0 var(--paper); }
-
-@media (max-width: 900px) {
-  .hl-poster .wrap, .hl-panel .wrap { grid-template-columns: minmax(0, 1fr); }
-  .hl-tk, .hl-tk.nophoto { grid-template-columns: minmax(0, 1fr); }
-  .hl-stub { flex-direction: row; gap: 12px; padding: 16px 20px; border-right: 0; border-bottom: 2px dashed var(--ink); }
-  .hl-stub::before, .hl-stub::after { top: auto; bottom: -14px; right: auto; }
-  .hl-stub::before { left: -14px; } .hl-stub::after { right: -14px; }
-  .hl-day { font-size: 64px; }
-  .hl-time { margin: 0 0 0 auto; font-size: 26px; }
-  .hl-ticket .hl-photo { min-height: 0; aspect-ratio: 4 / 3; border-right: 0; border-bottom: 1.5px solid var(--ink); }
-  .hl-sticker { width: 96px; height: 96px; right: 8px; top: -26px; }
-  .hl-sticker b { font-size: 46px; }
-  .hl-panel .hl-art { margin-top: 14px; }
+/* ---------- Highlighted event on the home page (Marc, 16 Dec 2026): the event starred in Admin → Events ----------
+   Under the comic of the month (paper) and above the shop tour (dark): a logo-red band with white text, never red on black.
+   The event's picture is pinned up whole like a flyer: event pictures are often posters with text, so it is never cropped. */
+.hl { background: var(--orange); color: #fff; border-block: 1.5px solid var(--ink); overflow: hidden; overflow: clip; padding-block: clamp(48px, 5.5vw, 84px); }
+.hl .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(36px, 5.5vw, 88px); align-items: center; }
+.hl.noimg .wrap { grid-template-columns: minmax(0, 1fr); max-width: 980px; }
+.hl-flyer { position: relative; margin: 0; justify-self: center; padding: 10px; background: #fff; box-shadow: 10px 10px 0 var(--ink); transform: rotate(-2.2deg); }
+.hl-flyer::before { content: ""; position: absolute; z-index: 1; top: -15px; left: 50%; width: 112px; height: 30px; transform: translateX(-50%) rotate(3deg);
+  background: rgba(250, 248, 244, .72); box-shadow: 0 1px 3px rgba(15, 13, 11, .2); }
+.hl-flyer img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(62vh, 540px); }
+.hl-label { display: inline-block; margin-bottom: 28px; padding: 9px 14px 7px; background: #fff; color: var(--ink); font: 400 clamp(19px, 1.6vw, 23px)/1 var(--f-post), Arial, sans-serif;
+  box-shadow: 4px 4px 0 var(--ink); transform: rotate(-1.5deg); }
+.hl h2 { margin: 0 0 18px; color: #fff; font: 400 clamp(44px, 4.8vw, 76px)/.92 var(--display); letter-spacing: .015em; text-transform: uppercase; text-wrap: balance; }
+.hl-when { display: inline-block; margin: 0 0 22px; padding: 10px 14px 8px; background: var(--ink); color: #fff; font: 400 clamp(21px, 1.9vw, 27px)/1.05 var(--f-post), Arial, sans-serif; }
+.hl-text { max-width: 54ch; }
+.hl-text p { margin: 0 0 .75em; font: 500 17px/1.6 var(--text); color: #fff; }
+.hl-text p:last-child { margin-bottom: 0; }
+.hl-foot { display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; margin-top: 28px; }
+.hl-cal { display: inline-flex; align-items: center; min-height: 56px; padding: 0 24px; border: 2px solid var(--ink); background: #fff; color: var(--ink); text-decoration: none;
+  font: 400 24px/1 var(--f-post), Arial, sans-serif; box-shadow: 4px 4px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
+.hl-cal:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.hl-cal:active { transform: none; box-shadow: none; }
+.hl-cal:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.hl-where { font: 500 12px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #fff; }
+@media (max-width: 860px) {
+  .hl .wrap { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .hl-flyer { width: min(90%, 400px); }
+  .hl-flyer img { width: 100%; max-height: none; }
+  .hl-text p { font-size: 16px; }
 }
+@media (prefers-reduced-motion: reduce) { .hl-cal { transition: none; } }

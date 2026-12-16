@@ -20,7 +20,7 @@ import { euro } from "@/lib/format";
 import { ShopTour } from "@/components/ShopTour";
 import { HeroWall } from "@/components/HeroWall";
 import { getBookOfMonthCached, getHighlightCached, type Highlight } from "@/lib/events";
-import { HighlightEvent, type HighlightLook } from "@/components/HighlightEvent";
+import { HighlightEvent } from "@/components/HighlightEvent";
 import { nowInLjubljana } from "@/lib/format";
 import { Intro } from "@/components/Intro";
 import { isAdult } from "@/lib/adult";
@@ -39,9 +39,8 @@ export default async function Home({ params, searchParams }: { params: Promise<{
   const { lang, hours, today } = await pageBase(params);
   // Highlighted event (Marc, 16 Dec 2026): the one starred in Admin → Events; no star, no section.
   let highlight: Highlight | null = await getHighlightCached(nowInLjubljana().date).catch(() => null);
-  // DESIGN PREVIEW, on this computer only (never on the live site): ?hl=ticket|poster|panel with a made-up example event.
+  // DESIGN PREVIEW, on this computer only (never on the live site): ?hl=1 with a made-up example event when none is starred.
   const hlAsk = (await searchParams).hl;
-  const look: HighlightLook = hlAsk === "poster" || hlAsk === "panel" ? hlAsk : "ticket"; // B, the ticket, is the live design
   if (!highlight && process.env.NODE_ENV !== "production" && hlAsk) highlight = {
     id: 0, day: "2027-01-09", date: "2027-01-09", time: "20:00", repeat: "", until: null, image_v: 0, has_image: false, highlighted: true,
     title_sl: "Open mic v štacuni", title_en: "Open mic in the shop",
@@ -133,8 +132,8 @@ export default async function Home({ params, searchParams }: { params: Promise<{
           </section>
         )}
 
-        {/* Highlighted event, just under the comic of the month (Marc picked design B, the ticket, 16 Dec). */}
-        {highlight && <HighlightEvent e={highlight} lang={lang} look={look} photo={highlight.id === 0 ? "/img/shop-room.jpg" : undefined} />}
+        {/* Highlighted event, just under the comic of the month (Marc, 16 Dec). */}
+        {highlight && <HighlightEvent e={highlight} lang={lang} photo={highlight.id === 0 ? "/img/shop-room.jpg" : undefined} />}
 
         <ShopTour lang={lang} texts={hx} />
 
