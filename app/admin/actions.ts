@@ -166,7 +166,9 @@ export async function checkPinceel() {
   const { pinceelLookupAll } = await import("@/lib/pinceel");
   const rows = await sql<{ id: number; isbn: string }[]>`select p.id, p.isbn from products p left join suppliers s on s.id = p.supplier_id
     where p.stock < p.min_stock and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
-      and coalesce(s.name, '') !~* 'sloven|stripolis' and coalesce(p.house, false) = false`;
+      and coalesce(s.name, '') !~* 'sloven|stripolis' and coalesce(p.house, false) = false
+      -- Already in a box that is on its way (Admin → Boxes, "coming"): not missing (Marc, 16 Dec 2026).
+      and not exists (select 1 from boxes b, jsonb_array_elements(b.lines) l where b.status = 'coming' and l->>'isbn' = p.isbn)`;
   const hits = await pinceelLookupAll(rows.map(r => r.isbn));
   const items = Object.fromEntries(rows.map(r => { const h = hits.get(r.isbn)!; return [r.id, { state: h.state, price_cents: h.price_cents }]; }));
   await sql`insert into settings values ('pinceel_check', ${sql.json({ at: new Date().toISOString(), items })}) on conflict (key) do update set value = excluded.value`;
@@ -179,7 +181,8 @@ export async function addPinceelInStock() {
   const ids = Object.entries(row?.value?.items || {}).filter(([, v]) => v.state === "stock").map(([k]) => Number(k));
   if (!ids.length) return;
   const [pin] = await sql<{ id: number }[]>`select id from suppliers where name ilike 'pinceel%' order by id limit 1`;
-  const ps = await sql<{ id: number; author: string; title: string; isbn: string }[]>`select id, author, title, isbn from products where id in ${sql(ids)} and stock < min_stock and on_order = 0`;
+  const ps = await sql<{ id: number; author: string; title: string; isbn: string }[]>`select id, author, title, isbn from products p where id in ${sql(ids)} and stock < min_stock and on_order = 0
+    and not exists (select 1 from boxes b, jsonb_array_elements(b.lines) l where b.status = 'coming' and l->>'isbn' = p.isbn)`;
   const c = await cartFor(pin?.id ?? null);
   for (const p of ps) if (!c.lines.some(l => l.product_id === p.id)) c.lines.push({ product_id: p.id, title: p.author ? `${p.author}: ${p.title}` : p.title, isbn: p.isbn || undefined, qty: 1 });
   await sql`update purchase_orders set lines = ${sql.json(c.lines)} where id = ${c.id}`;

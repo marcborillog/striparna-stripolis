@@ -48,16 +48,24 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
   const sl = lang === "sl";
   const [pinSup] = await sql<Supplier[]>`select * from suppliers where name ilike 'pinceel%' order by id limit 1`;
   const pid = pinSup?.id ?? -1;
-  const [low, pos, [pinRow]] = await Promise.all([
+  const [low, pos, [pinRow], coming] = await Promise.all([
     // The same titles the Pinceel check looks up: foreign comics with an ISBN, not Slovenian publishers or our own editions.
     sql<Product[]>`select p.* from products p left join suppliers s on s.id = p.supplier_id
       where p.stock < p.min_stock and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
-        and coalesce(s.name, '') !~* 'sloven|stripolis' and coalesce(p.house, false) = false order by p.author, p.title`,
+        and coalesce(s.name, '') !~* 'sloven|stripolis' and coalesce(p.house, false) = false
+        -- Already in a box on its way (Admin → Boxes, "coming"): not missing, don't suggest it again (Marc, 16 Dec 2026).
+        and not exists (select 1 from boxes b, jsonb_array_elements(b.lines) l where b.status = 'coming' and l->>'isbn' = p.isbn)
+      order by p.author, p.title`,
     sql<PO[]>`select id, supplier_id, status, to_char(created_at,'DD. MM. YYYY') as created, to_char(sent_at,'DD. MM. YYYY') as sent, lines
       from purchase_orders where status in ('draft','ordered') and supplier_id = ${pid} order by id desc`,
     sql<{ value: { at: string; items: Record<string, { state: string; price_cents: number | null }> } }[]>`select value from settings where key = 'pinceel_check'`,
+    // Sold-out titles that are in a box on its way: shown apart, so nobody orders them twice.
+    sql<{ id: number; title: string; box: number; doc_no: string }[]>`select distinct on (p.id) p.id, (case when p.author <> '' then p.author || ': ' else '' end) || p.title as title, b.id as box, b.doc_no
+      from products p join boxes b on b.status = 'coming' join lateral jsonb_array_elements(b.lines) l on l->>'isbn' = p.isbn
+      where p.stock < p.min_stock and p.isbn ~ '^[0-9]{13}$' order by p.id, b.id`,
   ]);
   const pin = pinRow?.value;
+  const comingIds = new Set(coming.map(c => c.id));
   const pinOf = (id: number) => pin?.items?.[String(id)];
   const carts = pos.filter(p => p.status === "draft");
   const onWay = pos.filter(p => p.status === "ordered");
@@ -100,7 +108,8 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
               <input type="hidden" name="id" value={c.id} />
               {c.lines.map((l, i) => (
                 <div className="li" key={`${ver}-${i}`}>
-                  <span className="grow">{l.title}{l.isbn && <span className="muted small"> · ISBN {l.isbn}</span>}</span>
+                  <span className="grow">{l.title}{l.isbn && <span className="muted small"> · ISBN {l.isbn}</span>}
+                    {comingIds.has(l.product_id ?? 0) && <> <span className="tag pin-no">{sl ? "že prihaja v škatli: odstrani?" : "already coming in a box: remove?"}</span></>}</span>
                   <input className="ainput" name={`q_${i}`} type="number" min="0" max="99" defaultValue={l.qty} aria-label={t.qty} style={{ width: 70, minHeight: 36, padding: "4px 8px" }} />
                   <button className="sbtn" name="remove" value={i} aria-label={`${t.remove}: ${l.title}`}>✕</button>
                 </div>
@@ -159,6 +168,16 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
           <button className="sbtn">+ {t.add}</button>
         </form>
       </div>
+
+      {coming.length > 0 && (
+        <details className="box">
+          <summary style={{ cursor: "pointer" }}><b>{sl ? `Že na poti v škatli (${coming.length})` : `Already on the way in a box (${coming.length})`}</b>
+            <span className="muted small"> · {sl ? "jih nimamo, a pridejo; zato niso med »Manjka«" : "out of stock, but coming; so they're not under Missing"}</span></summary>
+          <div style={{ marginTop: 8 }}>
+            {coming.map((c, i) => <div className="li small" key={i}><span className="grow">{c.title}</span><Link className="muted" href="/admin/boxes">{sl ? "Škatla" : "Box"} {c.doc_no || `#${c.box}`}</Link></div>)}
+          </div>
+        </details>
+      )}
 
       <h2 style={{ marginTop: 28 }}>{t.onTheWay}</h2>
       <div className="box">
