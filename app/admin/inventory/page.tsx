@@ -52,6 +52,8 @@ export default async function Inventory({ searchParams }: { searchParams: Promis
             const qs = new URLSearchParams({ ...(q.trim() ? { q: q.trim() } : {}), ...(k ? { show: k } : {}) }).toString();
             return <Link key={k} className={`sbtn${show === k ? " dark" : ""}`} href={`/admin/inventory${qs ? `?${qs}` : ""}`} aria-current={show === k ? "true" : undefined}>{label}</Link>;
           })}
+          {/* Restock: what's missing, the Pinceel stock check and the order carts (Marc, 16 Dec 2026). */}
+          <Link className="sbtn restock" href="/admin/supply">↻ {lang === "sl" ? "Naroči (restock)" : "Restock"}</Link>
         </span>
       </form>
       {dups.length > 0 && (

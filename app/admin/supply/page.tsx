@@ -86,11 +86,9 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
   );
 
   return (
-    <AdminShell active="supply">
-      <nav className="tabs">
-        <Link href="/admin/orders">{lang === "sl" ? "Stranke (splet)" : "Customers (web)"}</Link>
-        <Link href="/admin/supply" aria-current="page">{lang === "sl" ? "Dobavitelji" : "Suppliers"}</Link>
-      </nav>
+    <AdminShell active="inventory">
+      {/* Under Stock, next to "Sold out" (Marc, 16 Dec 2026). */}
+      <p><Link className="sbtn" href="/admin/inventory?show=low">← {lang === "sl" ? "Zaloga" : "Stock"}</Link></p>
       <h1>{a.title}</h1>
       <p className="lead">{t.lead}</p>
       {err && <p className="box" role="alert" style={{ borderColor: "var(--red, #b3261e)" }}>{err}</p>}

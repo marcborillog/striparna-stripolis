@@ -259,3 +259,4 @@ form.li .grow { flex: 1 1 14em; }
 .tag.pin-ok { background: #e3f1dc; color: #2f6b1f; border-color: #9cc78a; }
 .tag.pin-no { background: #f6e6e3; color: #9a3324; border-color: #e0b0a6; }
 .pin-check { margin-bottom: 10px; }
+.sbtn.restock { margin-left: 6px; border-color: var(--ink); font-weight: 600; }
