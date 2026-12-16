@@ -90,7 +90,7 @@ export async function saveProduct(f: FormData) {
     description_sl: s(f, "description_sl", 5000), description_en: s(f, "description_en", 5000), image_url: s(f, "image_url", 1000),
     stock: Math.max(0, n(f, "stock")), min_stock: Math.max(0, n(f, "min_stock")),
     supplier_id: n(f, "supplier_id") || null, online: f.get("online") === "on", featured: f.get("featured") === "on",
-    cost_cents: s(f, "cost") ? euroCents(s(f, "cost")) : null,
+    cost_cents: s(f, "cost") ? euroCents(s(f, "cost"), true) : null, // 0 is a real cost: a gift, our own merch (Marc 16 Dec)
     isbn: s(f, "isbn", 20).replace(/[^0-9Xx]/g, ""),
     format: ["volume", "complete", "boxset", "issue"].includes(s(f, "format")) ? s(f, "format") : "",
     volume: Math.max(0, n(f, "volume")) || null,
