@@ -667,6 +667,22 @@ if (n > 0) {
     const r = await sql`update products set cost_cents = 0, cost_est_cents = null, updated_at = now() where title ilike 'JOJ!%' returning title`;
     console.log(`Cost set to 0 for: ${r.map(x => x.title).join(", ") || "nothing"}.`);
   });
+  await once("migration:pinceel-prices-2026-12-16", async () => {
+    // Marc 16 Dec: after comparing with Pinceel, these get a new price; everything else stays as it was.
+    const set = [
+      ["The Butchery", 2500],
+      ["Life of Che", 2500],
+      ["Colonel Baxter's Dutch Safari", 2000],
+      ["Pittsburgh", 3000],
+      ["The Life and Death of Fritz the Cat", 2500],
+      ["The Calvin and Hobbes Portable Compendium, Books 3%", 2500],
+      ["The Eternaut", 5000],
+    ];
+    for (const [t, c] of set) {
+      const r = await sql`update products set price_cents = ${c}, updated_at = now() where title ilike ${t} returning title`;
+      console.log(`Price ${c / 100} € for: ${r.map(x => x.title).join(", ") || "nothing (" + t + ")"}.`);
+    }
+  });
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();
