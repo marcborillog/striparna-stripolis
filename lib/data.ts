@@ -11,7 +11,7 @@ export const VISIBLE = sql`online and price_cents > 0 and (kind = 'merch' or coa
  * and it is read again at most every 6 hours anyway. Pages take what they need from it instead of asking the database. */
 const productList = unstable_cache(async () => [...await sql<Product[]>`
     select * from products
-    order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`], ["products-all-5"], { tags: ["products"], revalidate: 21600 });
+    order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`], ["products-all-6"], { tags: ["products"], revalidate: 21600 });
 /** Same rule as VISIBLE, for the cached list. */
 export const isVisible = (p: Product) => p.online && p.price_cents > 0 && (p.kind === "merch" || (p.pages ?? 0) > 0);
 
