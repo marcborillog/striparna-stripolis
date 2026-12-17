@@ -17,7 +17,7 @@ export const getTextStore = unstable_cache(async (): Promise<TextStore> => {
     const v = row?.value || {};
     return { sl: v.sl || {}, en: v.en || {}, check: { en: v.check?.en || [], sl: v.check?.sl || [] } };
   } catch { return EMPTY; }
-}, ["texts"], { tags: ["site"], revalidate: 21600 });
+}, ["texts-2"], { tags: ["site"], revalidate: 21600 });
 
 /** Every editable text (strings only, not the little functions) in an object, with its path. */
 export function leaves(obj: unknown, prefix: string, out: [string, string][] = []): [string, string][] {
