@@ -64,7 +64,7 @@ export function PinceelSearch({ lang }: { lang: "sl" | "en" }) {
                 <span className="grow" />
                 {inCart ? <span className="small muted">✓ {sl ? "v košarici" : "in the cart"}</span>
                   : r.state === "stock" && <button className="sbtn" disabled={busy} onClick={() => act(r, "cart")}>+ {sl ? "V košarico" : "Add to cart"}</button>}
-                {listed ? <span className="small muted">✓ {sl ? "med »Manjka«" : "in Missing"}</span>
+                {listed ? <span className="small muted">✓ {sl ? "že med »Naroči«" : "already in Restock"}</span>
                   : !inCart && !(r.ours !== null && r.ours >= 2) && <button className="sbtn" disabled={busy} onClick={() => act(r, "missing")}>+ {sl ? "Med »Manjka«" : "Add to Missing"}</button>}
               </div>
             </div>

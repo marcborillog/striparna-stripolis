@@ -707,6 +707,12 @@ if (n > 0) {
     for (const [t, pin, back] of byTitle) await sql`update products set price_cents = ${back}, updated_at = now() where title ilike ${t} and price_cents = ${pin}`;
     console.log("Pinceel prices put back, except Marc's seven.");
   });
+  // 17 Dec 2026: a test of "+ Add to Missing" in the Restock search box created this product; nobody asked for it.
+  await once("migration:remove-test-hilda-2026-12-17", async () => {
+    const r = await sql`delete from products where isbn = '9781909263147' and title = 'Hilda 1 Troll' and stock = 0 and online = false
+      and created_at > '2026-12-17' and not exists (select 1 from purchase_orders po, jsonb_array_elements(po.lines) l where l->>'product_id' = products.id::text) returning id`;
+    console.log("removed test product", r.map(x => x.id));
+  });
   await selfHostCovers();
   await coversByIsbn();
   await backfillWeights();
