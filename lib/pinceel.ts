@@ -18,12 +18,12 @@ export type PinceelHit = {
   other?: string;                         // our ISBN is this other book at Pinceel
 };
 export type Want = { isbn: string; title: string; author: string };
-type Entry = { title: string; author: string; isbn: string; label: string; price_cents: number };
+export type Entry = { title: string; author: string; isbn: string; label: string; price_cents: number };
 
 const UA = { "user-agent": "StripolisShop/1.0 (comic shop)" };
 
 /** One search on pinceel.be, every result as {title, author, isbn, label, price}. */
-async function search(q: string): Promise<Entry[] | null> {
+export async function pinceelSearch(q: string): Promise<Entry[] | null> {
   try {
     const r = await fetch(`https://www.pinceel.be/search3.php?lang=nl&q=${encodeURIComponent(q).replace(/%20/g, "+")}`, {
       headers: UA, signal: AbortSignal.timeout(12000), cache: "no-store",
@@ -55,7 +55,7 @@ const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 const numbers = (ws: string[]) => [...new Set(ws.filter(w => /^\d{1,3}$/.test(w)))].sort();
 const words = (ws: string[]) => ws.filter(w => !/^\d+$/.test(w) && !STOP.has(w));
 const surnames = (author: string) => author.replace(/\(.*?\)/g, " ").split(/[,;&]| - | and /i).map(a => norm(a).filter(w => w.length > 2).pop() || "").filter(Boolean);
-const stateOf = (label: string): PinceelState => /NIET OP STOCK/i.test(label) ? "nostock" : /OP STOCK/i.test(label) ? "stock" : "nostock";
+export const stateOf = (label: string): PinceelState => /NIET OP STOCK/i.test(label) ? "nostock" : /OP STOCK/i.test(label) ? "stock" : "nostock";
 const sameAuthor = (want: Want, e: Entry) => { const t = norm(e.author).join(" "); return surnames(want.author).some(s => t.includes(s)); };
 
 /** Found by title: is this Pinceel entry our book (maybe another edition)? null = no; else a score, higher is closer. */
@@ -76,7 +76,7 @@ function fit(want: Want, e: Entry): number | null {
 
 /** Look one book up: by ISBN first, then by title and author when the ISBN isn't there or isn't clearly our book. */
 export async function pinceelFind(want: Want, cache = new Map<string, Promise<Entry[] | null>>()): Promise<PinceelHit> {
-  const look = (q: string) => { if (!cache.has(q)) cache.set(q, search(q)); return cache.get(q)!; };
+  const look = (q: string) => { if (!cache.has(q)) cache.set(q, pinceelSearch(q)); return cache.get(q)!; };
   const hit = (e: Entry, via: "isbn" | "title", other?: string): PinceelHit =>
     ({ state: stateOf(e.label), price_cents: e.price_cents, label: e.label, isbn: e.isbn, title: e.title, via, other });
   let byIsbn: Entry | undefined;

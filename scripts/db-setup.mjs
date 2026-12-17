@@ -601,6 +601,7 @@ if (n > 0) {
   await sql`alter table products add column if not exists pickup_only boolean not null default false`;
   // Marc 2026-12-16: the starred event is shown big on the home page (one at a time).
   await sql`alter table events add column if not exists highlighted boolean not null default false`;
+  await sql`create table if not exists pinceel_watch (id serial primary key, isbn text not null unique, title text not null, product_id int references products(id) on delete set null, added_by text not null default '', last_state text not null default '', last_checked timestamptz, created_at timestamptz not null default now())`;
   await once("migration:recount-2026-12-11", applyRecount);
   await once("migration:prices-2026-12-11", applyPrices20261211);
   await once("migration:price-fixes-2026-12-11a", () => applyPriceFixes(PRICE_FIXES_2026_12_11));

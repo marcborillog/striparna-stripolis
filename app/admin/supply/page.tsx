@@ -6,7 +6,8 @@ import type { Product, Supplier } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { mailFrom, mailReady } from "@/lib/mail";
 import { mailLang, orderMail, type Line } from "@/lib/order-mail";
-import { addPinceelInStock, addToCart, checkPinceel, markSent, receivePO, saveSupplier, sendOrder, updateCart, switchToPinceelEdition } from "../actions";
+import { addPinceelInStock, addToCart, checkPinceel, markSent, receivePO, saveSupplier, sendOrder, updateCart, switchToPinceelEdition, unwatchPinceel, watchProduct } from "../actions";
+import { PinceelSearch } from "@/components/PinceelSearch";
 
 export const dynamic = "force-dynamic";
 // The Pinceel stock check looks up every missing title on pinceel.be: give it time.
@@ -48,7 +49,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
   const sl = lang === "sl";
   const [pinSup] = await sql<Supplier[]>`select * from suppliers where name ilike 'pinceel%' order by id limit 1`;
   const pid = pinSup?.id ?? -1;
-  const [low, pos, [pinRow], coming] = await Promise.all([
+  const [low, pos, [pinRow], coming, watch] = await Promise.all([
     // The same titles the Pinceel check looks up: foreign comics with an ISBN, not Slovenian publishers or our own editions.
     sql<Product[]>`select p.* from products p left join suppliers s on s.id = p.supplier_id
       where (p.stock < p.min_stock or (p.stock = 1 and p.min_stock >= 1)) and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
@@ -63,6 +64,9 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
     sql<{ id: number; title: string; box: number; doc_no: string }[]>`select distinct on (p.id) p.id, (case when p.author <> '' then p.author || ': ' else '' end) || p.title as title, b.id as box, b.doc_no
       from products p join boxes b on b.status = 'coming' join lateral jsonb_array_elements(b.lines) l on l->>'isbn' = p.isbn
       where (p.stock < p.min_stock or p.stock <= 1) and p.isbn ~ '^[0-9]{13}$' order by p.id, b.id`,
+    // Reminder list: told by email when Pinceel has these in stock again (Marc, 17 Dec 2026).
+    sql<{ id: number; isbn: string; title: string; product_id: number | null; last_state: string; created: string }[]>`
+      select id, isbn, title, product_id, last_state, to_char(created_at,'DD. MM.') as created from pinceel_watch order by id desc`,
   ]);
   const pin = pinRow?.value;
   const comingIds = new Set(coming.map(c => c.id));
@@ -90,6 +94,13 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
     if (h.state === "nostock") return <><span className="tag pin-no">{sl ? "ni na zalogi" : "not in stock"}</span>{as}{wrong}</>;
     if (h.state === "absent") return <><span className="tag">{sl ? "Pinceel ga nima" : "not at Pinceel"}</span>{wrong}</>;
     return <span className="tag">?</span>;
+  };
+  // 🔔 on a missing / last-copy row that Pinceel has but not in stock: remind us when it's back (Marc, 17 Dec 2026).
+  const Bell = ({ id }: { id: number }) => {
+    const w = watch.find(x => x.product_id === id);
+    if (w) return <button className="sbtn" formAction={unwatchPinceel.bind(null, w.id)} title={sl ? "Odstrani opomnik" : "Remove the reminder"}>🔔 ✓</button>;
+    if (pinOf(id)?.state !== "nostock") return null;
+    return <button className="sbtn" formAction={watchProduct.bind(null, id)} title={sl ? "Pošlji e-pošto, ko bo na zalogi" : "Email us when it's in stock"}>🔔 {sl ? "Opomni" : "Remind"}</button>;
   };
   const ready = mailReady();
   const err = sp.err === "confirm" ? t.errConfirm : sp.err === "send" ? t.errSend : sp.err === "noemail" ? t.errNoEmail : "";
@@ -179,6 +190,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
             <input type="hidden" name="product_id" value={p.id} />
             <input type="hidden" name="supplier_id" value={pid} />
             <span className="grow">{p.author ? `${p.author}: ` : ""}{p.title} <span className="muted small">· {adict(lang).inv.stock}: {p.stock}</span> <PinTag id={p.id} /></span>
+            <Bell id={p.id} />
             <button className="sbtn">+ {t.add}</button>
           </form>
         ))}
@@ -201,6 +213,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
             <input type="hidden" name="product_id" value={p.id} />
             <input type="hidden" name="supplier_id" value={pid} />
             <span className="grow">{p.author ? `${p.author}: ` : ""}{p.title} <span className="muted small">· {adict(lang).inv.stock}: {p.stock}</span> <PinTag id={p.id} /></span>
+            <Bell id={p.id} />
             <button className="sbtn">+ {t.add}</button>
           </form>
         ))}
@@ -212,6 +225,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
                 <input type="hidden" name="product_id" value={p.id} />
                 <input type="hidden" name="supplier_id" value={pid} />
                 <span className="grow small">{p.author ? `${p.author}: ` : ""}{p.title} <PinTag id={p.id} /></span>
+                <Bell id={p.id} />
                 <button className="sbtn">+ {t.add}</button>
               </form>
             ))}
@@ -272,6 +286,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
           </form>
         </details>
       )}
+      <PinceelSearch lang={lang} watch={watch} />
     </AdminShell>
   );
 }
