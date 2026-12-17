@@ -6,7 +6,7 @@ import type { Product, Supplier } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { mailFrom, mailReady } from "@/lib/mail";
 import { mailLang, orderMail, type Line } from "@/lib/order-mail";
-import { addPinceelInStock, addToCart, checkPinceel, markSent, receivePO, saveSupplier, sendOrder, updateCart } from "../actions";
+import { addPinceelInStock, addToCart, checkPinceel, markSent, receivePO, saveSupplier, sendOrder, updateCart, switchToPinceelEdition } from "../actions";
 
 export const dynamic = "force-dynamic";
 // The Pinceel stock check looks up every missing title on pinceel.be: give it time.
@@ -58,7 +58,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
       order by p.author, p.title`,
     sql<PO[]>`select id, supplier_id, status, to_char(created_at,'DD. MM. YYYY') as created, to_char(sent_at,'DD. MM. YYYY') as sent, lines
       from purchase_orders where status in ('draft','ordered') and supplier_id = ${pid} order by id desc`,
-    sql<{ value: { at: string; items: Record<string, { state: string; price_cents: number | null }> } }[]>`select value from settings where key = 'pinceel_check'`,
+    sql<{ value: { at: string; items: Record<string, { state: string; price_cents: number | null; isbn?: string; title?: string; via?: string; other?: string }> } }[]>`select value from settings where key = 'pinceel_check'`,
     // Sold-out titles that are in a box on its way: shown apart, so nobody orders them twice.
     sql<{ id: number; title: string; box: number; doc_no: string }[]>`select distinct on (p.id) p.id, (case when p.author <> '' then p.author || ': ' else '' end) || p.title as title, b.id as box, b.doc_no
       from products p join boxes b on b.status = 'coming' join lateral jsonb_array_elements(b.lines) l on l->>'isbn' = p.isbn
@@ -83,9 +83,12 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
     const h = pinOf(id);
     if (!h) return null;
     const price = h.price_cents ? ` · ${(h.price_cents / 100).toFixed(2).replace(".", ",")} €` : "";
-    if (h.state === "stock") return <span className="tag pin-ok">{sl ? "na zalogi" : "in stock"}{price}</span>;
-    if (h.state === "nostock") return <span className="tag pin-no">{sl ? "ni na zalogi" : "not in stock"}</span>;
-    if (h.state === "absent") return <span className="tag">{sl ? "Pinceel ga nima" : "not at Pinceel"}</span>;
+    // Found as another edition (another ISBN): say which, so it's clear what gets ordered.
+    const as = h.via === "title" && h.title ? <span className="small muted"> {sl ? "kot" : "as"} «{h.title}» · ISBN {h.isbn}</span> : null;
+    const wrong = h.other ? <span className="small muted"> · {sl ? "naš ISBN je pri Pinceelu druga knjiga" : "our ISBN is another book at Pinceel"}: «{h.other}»</span> : null;
+    if (h.state === "stock") return <><span className="tag pin-ok">{sl ? "na zalogi" : "in stock"}{price}</span>{as}{wrong}</>;
+    if (h.state === "nostock") return <><span className="tag pin-no">{sl ? "ni na zalogi" : "not in stock"}</span>{as}{wrong}</>;
+    if (h.state === "absent") return <><span className="tag">{sl ? "Pinceel ga nima" : "not at Pinceel"}</span>{wrong}</>;
     return <span className="tag">?</span>;
   };
   const ready = mailReady();
@@ -114,7 +117,19 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
               {c.lines.map((l, i) => (
                 <div className="li" key={`${ver}-${i}`}>
                   <span className="grow">{l.title}{l.isbn && <span className="muted small"> · ISBN {l.isbn}</span>}
-                    {comingIds.has(l.product_id ?? 0) && <> <span className="tag pin-no">{sl ? "že prihaja v škatli: odstrani?" : "already coming in a box: remove?"}</span></>}</span>
+                    {comingIds.has(l.product_id ?? 0) && <> <span className="tag pin-no">{sl ? "že prihaja v škatli: odstrani?" : "already coming in a box: remove?"}</span></>}
+                    {(() => { // Added before the last check found it under another ISBN at Pinceel: say so, with what Pinceel really has.
+                      const h = l.product_id ? pinOf(l.product_id) : undefined;
+                      if (!h || h.via !== "title" || !h.isbn || l.isbn === h.isbn) return null;
+                      const st = h.state === "stock" ? (sl ? "na zalogi" : "in stock") : (sl ? "ni na zalogi" : "not in stock");
+                      return <>
+                        <br /><span className={`tag ${h.state === "stock" ? "pin-ok" : "pin-no"}`}>
+                          {h.other ? (sl ? `Ta ISBN je pri Pinceelu druga knjiga («${h.other}»). Prava: ` : `This ISBN is another book at Pinceel («${h.other}»). The right one: `)
+                                   : (sl ? "Pinceel ima to pod drugim ISBN: " : "Pinceel has this under another ISBN: ")}
+                          «{h.title}» · {h.isbn} · {st}</span>{" "}
+                        <button className="sbtn" formAction={switchToPinceelEdition.bind(null, c.id, i)} style={{ minHeight: 28, padding: "2px 10px", fontSize: 13 }}>{sl ? "Naroči to izdajo" : "Order this edition"}</button>
+                      </>;
+                    })()}</span>
                   <input className="ainput" name={`q_${i}`} type="number" min="0" max="99" defaultValue={l.qty} aria-label={t.qty} style={{ width: 70, minHeight: 36, padding: "4px 8px" }} />
                   <button className="sbtn" name="remove" value={i} aria-label={`${t.remove}: ${l.title}`}>✕</button>
                 </div>

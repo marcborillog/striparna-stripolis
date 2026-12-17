@@ -140,6 +140,13 @@ async function cartFor(supplier: number | null) {
   const [created] = await sql<{ id: number; lines: Line[] }[]>`insert into purchase_orders (supplier_id, status, lines) values (${supplier}, 'draft', '[]') returning id, lines`;
   return created;
 }
+/** A cart line for a product: when the last Pinceel check found it as another edition, order that one (its ISBN and Pinceel's title). */
+async function pinceelLine(p: { id: number; author: string; title: string; isbn: string }) {
+  const [row] = await sql<{ value: { items: Record<string, { via?: string; isbn?: string; title?: string }> } }[]>`select value from settings where key = 'pinceel_check'`;
+  const h = row?.value?.items?.[String(p.id)];
+  const title = p.author ? `${p.author}: ${p.title}` : p.title;
+  return h?.via === "title" && h.isbn ? { title: `${title} — Pinceel: ${h.title}`, isbn: h.isbn } : { title, isbn: p.isbn || undefined };
+}
 /** Puts a sold-out title, a customer request or any free-text title into the supplier's order cart. */
 export async function addToCart(f: FormData) {
   await guard();
@@ -148,7 +155,7 @@ export async function addToCart(f: FormData) {
   let line: Line | null = null;
   if (n(f, "product_id")) {
     const [p] = await sql<{ id: number; author: string; title: string; isbn: string; supplier_id: number | null }[]>`select id, author, title, isbn, supplier_id from products where id = ${n(f, "product_id")}`;
-    if (p) { line = { product_id: p.id, title: `${p.author}: ${p.title}`, isbn: p.isbn || undefined, qty }; supplier ??= p.supplier_id; }
+    if (p) { line = { product_id: p.id, ...await pinceelLine(p), qty }; supplier ??= p.supplier_id; }
   } else if (n(f, "request_id")) {
     const [r] = await sql<{ id: number; what: string; supplier_id: number | null }[]>`select id, what, supplier_id from requests where id = ${n(f, "request_id")}`;
     if (r) { line = { request_id: r.id, title: r.what, qty }; supplier ??= r.supplier_id; }
@@ -163,15 +170,17 @@ export async function addToCart(f: FormData) {
 /** Ask Pinceel which of our missing titles they have on the shelf right now (Marc, 16 Dec 2026: we only order what they have in stock). */
 export async function checkPinceel() {
   await guard();
-  const { pinceelLookupAll } = await import("@/lib/pinceel");
-  const rows = await sql<{ id: number; isbn: string }[]>`select p.id, p.isbn from products p left join suppliers s on s.id = p.supplier_id
+  const { pinceelFindAll } = await import("@/lib/pinceel");
+  const rows = await sql<{ id: number; isbn: string; title: string; author: string }[]>`select p.id, p.isbn, p.title, p.author from products p left join suppliers s on s.id = p.supplier_id
     -- Sold out, and (Marc, 16 Dec 2026) the last copy on the shelf too.
     where (p.stock < p.min_stock or (p.stock = 1 and p.min_stock >= 1)) and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
       and coalesce(s.name, '') !~* 'sloven|stripolis' and coalesce(p.house, false) = false
       -- Already in a box that is on its way (Admin → Boxes, "coming"): not missing (Marc, 16 Dec 2026).
       and not exists (select 1 from boxes b, jsonb_array_elements(b.lines) l where b.status = 'coming' and l->>'isbn' = p.isbn)`;
-  const hits = await pinceelLookupAll(rows.map(r => r.isbn));
-  const items = Object.fromEntries(rows.map(r => { const h = hits.get(r.isbn)!; return [r.id, { state: h.state, price_cents: h.price_cents }]; }));
+  // By ISBN, and by title and author when the ISBN isn't there or is another book there (Marc, 17 Dec 2026).
+  const hits = await pinceelFindAll(rows);
+  const items = Object.fromEntries(rows.map(r => { const h = hits.get(r.isbn)!;
+    return [r.id, { state: h.state, price_cents: h.price_cents, isbn: h.isbn, title: h.title, via: h.via, other: h.other }]; }));
   await sql`insert into settings values ('pinceel_check', ${sql.json({ at: new Date().toISOString(), items })}) on conflict (key) do update set value = excluded.value`;
   done("/admin/supply");
 }
@@ -185,8 +194,20 @@ export async function addPinceelInStock() {
   const ps = await sql<{ id: number; author: string; title: string; isbn: string }[]>`select id, author, title, isbn from products p where id in ${sql(ids)} and stock < min_stock and on_order = 0
     and not exists (select 1 from boxes b, jsonb_array_elements(b.lines) l where b.status = 'coming' and l->>'isbn' = p.isbn)`;
   const c = await cartFor(pin?.id ?? null);
-  for (const p of ps) if (!c.lines.some(l => l.product_id === p.id)) c.lines.push({ product_id: p.id, title: p.author ? `${p.author}: ${p.title}` : p.title, isbn: p.isbn || undefined, qty: 1 });
+  for (const p of ps) if (!c.lines.some(l => l.product_id === p.id)) c.lines.push({ product_id: p.id, ...await pinceelLine(p), qty: 1 });
   await sql`update purchase_orders set lines = ${sql.json(c.lines)} where id = ${c.id}`;
+  done("/admin/supply");
+}
+/** A cart line added with our ISBN when Pinceel has the book under another one: switch it to Pinceel's edition (Marc, 17 Dec 2026). */
+export async function switchToPinceelEdition(id: number, i: number) {
+  await guard();
+  const [c] = await sql<{ lines: Line[] }[]>`select lines from purchase_orders where id = ${id} and status = 'draft'`;
+  const l = c?.lines[i];
+  if (!l?.product_id) return;
+  const [p] = await sql<{ id: number; author: string; title: string; isbn: string }[]>`select id, author, title, isbn from products where id = ${l.product_id}`;
+  if (!p) return;
+  c.lines[i] = { ...l, ...await pinceelLine(p) };
+  await sql`update purchase_orders set lines = ${sql.json(c.lines)} where id = ${id}`;
   done("/admin/supply");
 }
 export async function updateCart(f: FormData) {
