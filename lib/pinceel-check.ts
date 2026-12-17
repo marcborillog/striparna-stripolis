@@ -1,87 +1,74 @@
 import { sql } from "@/lib/db";
-import { pinceelFind, pinceelFindAll, type PinceelHit } from "@/lib/pinceel";
+import { pinceelFindAll, type PinceelHit } from "@/lib/pinceel";
 import { mailReady, notifyTo, sendMail } from "@/lib/mail";
 
 /**
  * The Pinceel stock check behind Admin → Stock → Restock (Marc, 16–17 Dec 2026), shared by the "Check" button and the
- * weekly run (Mondays, Vercel cron → /api/cron/pinceel), which emails us when something we're out of, or something on
- * the reminder list, is back in stock at Pinceel.
+ * weekly run (Mondays, Vercel cron → /api/cron/pinceel). The weekly run emails us what changed at Pinceel for the
+ * titles in Missing and Last copy since the last check; a check we ran ourselves with the button needs no email,
+ * so the weekly run compares with whichever check came last.
  */
 export type CheckItem = { state: string; price_cents: number | null; isbn?: string; title?: string; via?: string; other?: string };
-export type Watch = { id: number; isbn: string; title: string; product_id: number | null; added_by: string; last_state: string; created: string };
 
 /** Sold out, or (Marc, 16 Dec) down to the last copy; foreign comics with an ISBN; not Slovenian publishers or our own
- *  editions; not on order; not in a box that is on its way. */
+ *  editions; not on order; not in a box that is on its way. Titles added from the search box are here too (min_stock 1). */
 export async function restockRows() {
-  return sql<{ id: number; isbn: string; title: string; author: string; stock: number }[]>`
-    select p.id, p.isbn, p.title, p.author, p.stock from products p left join suppliers s on s.id = p.supplier_id
+  return sql<{ id: number; isbn: string; title: string; author: string; stock: number; min_stock: number }[]>`
+    select p.id, p.isbn, p.title, p.author, p.stock, p.min_stock from products p left join suppliers s on s.id = p.supplier_id
     where (p.stock < p.min_stock or (p.stock = 1 and p.min_stock >= 1)) and p.on_order = 0 and p.isbn ~ '^[0-9]{13}$'
       and coalesce(s.name, '') !~* 'sloven|stripolis' and coalesce(p.house, false) = false
       and not exists (select 1 from boxes b, jsonb_array_elements(b.lines) l where b.status = 'coming' and l->>'isbn' = p.isbn)`;
 }
 
-const item = (h: PinceelHit): CheckItem => ({ state: h.state, price_cents: h.price_cents, isbn: h.isbn, title: h.title, via: h.via, other: h.other });
+export const checkItem = (h: PinceelHit): CheckItem => ({ state: h.state, price_cents: h.price_cents, isbn: h.isbn, title: h.title, via: h.via, other: h.other });
 
-/** Look up every restock title and every reminder at Pinceel and store the result (the Restock page shows it). */
+/** Look up every restock title at Pinceel and store the result (the Restock page shows it). A lookup that failed keeps
+ *  the last known answer, so a Pinceel hiccup never looks like a change. */
 export async function runPinceelCheck() {
-  const [rows, watch] = await Promise.all([
+  const [rows, [prevRow]] = await Promise.all([
     restockRows(),
-    sql<Watch[]>`select id, isbn, title, product_id, added_by, last_state, to_char(created_at,'DD. MM.') as created from pinceel_watch order by id`,
+    sql<{ value: { items: Record<string, CheckItem> } }[]>`select value from settings where key = 'pinceel_check'`,
   ]);
+  const prev = prevRow?.value?.items || {};
   const hits = await pinceelFindAll(rows);
-  const items = Object.fromEntries(rows.map(r => [r.id, item(hits.get(r.isbn)!)]));
+  const items: Record<string, CheckItem> = Object.fromEntries(rows.map(r => {
+    const h = hits.get(r.isbn)!;
+    return [r.id, h.state === "error" && prev[r.id] ? prev[r.id] : checkItem(h)];
+  }));
   await sql`insert into settings values ('pinceel_check', ${sql.json({ at: new Date().toISOString(), items })}) on conflict (key) do update set value = excluded.value`;
-  // Reminders: by the exact ISBN we chose (Pinceel's).
-  const watchState = new Map<number, PinceelHit>();
-  for (const w of watch) {
-    const h = await pinceelFind({ isbn: w.isbn, title: w.title, author: "" });
-    watchState.set(w.id, h);
-    if (h.state !== "error") await sql`update pinceel_watch set last_state = ${h.state}, last_checked = now() where id = ${w.id}`;
-  }
-  return { rows, items, watch, watchState };
+  return { rows, items, prev };
 }
 
 /**
- * The weekly run: check, then email the shop what is in stock at Pinceel now and wasn't at last week's run
- * (sold-out titles, 0 on our shelf, and the reminder list). Compared with the last weekly run, not the last click
- * on "Check", so a click in between never swallows the email.
+ * The weekly run: check Missing and Last copy at Pinceel and email the shop what changed since the last check
+ * (now in stock / no longer in stock). Nothing changed: no email.
  */
 export async function weeklyPinceel() {
-  const [[weekRow], [checkRow]] = await Promise.all([
-    sql<{ value: { stock?: string[] } }[]>`select value from settings where key = 'pinceel_weekly'`,
-    sql<{ value: { items: Record<string, CheckItem> } }[]>`select value from settings where key = 'pinceel_check'`,
-  ]);
-  // First run ever: last check is the baseline, so the first email isn't everything Pinceel has.
-  const before = new Set(weekRow?.value?.stock ?? Object.entries(checkRow?.value?.items || {}).filter(([, v]) => v.state === "stock").map(([k]) => `p${k}`));
-  const { rows, items, watch, watchState } = await runPinceelCheck();
-  const now: string[] = [];
-  const back: { title: string; isbn: string; price_cents: number | null; why: "out" | "watch" }[] = [];
+  const { rows, items, prev } = await runPinceelCheck();
+  type L = { title: string; isbn: string; price_cents: number | null; shelf: number };
+  const nowIn: L[] = [], gone: L[] = [];
   for (const r of rows) {
-    const h = items[r.id];
-    if (h.state !== "stock") continue;
-    now.push(`p${r.id}`);
-    if (r.stock <= 0 && !before.has(`p${r.id}`)) back.push({ title: `${r.author ? r.author + ": " : ""}${r.title}${h.via === "title" && h.title ? ` (Pinceel: ${h.title})` : ""}`, isbn: h.isbn || r.isbn, price_cents: h.price_cents, why: "out" });
-  }
-  for (const w of watch) {
-    const h = watchState.get(w.id)!;
-    if (h.state !== "stock") continue;
-    now.push(`w${w.isbn}`);
-    if (!before.has(`w${w.isbn}`) && !back.some(b => b.isbn === w.isbn)) back.push({ title: w.title, isbn: w.isbn, price_cents: h.price_cents, why: "watch" });
+    const h = items[r.id], was = prev[r.id]?.state;
+    if (!h || h.state === "error" || was === "error") continue;
+    const line: L = { title: `${r.author ? r.author + ": " : ""}${r.title}${h.via === "title" && h.title ? ` (Pinceel: ${h.title})` : ""}`, isbn: h.isbn || r.isbn, price_cents: h.price_cents, shelf: r.stock };
+    if (h.state === "stock" && was !== "stock") nowIn.push(line);
+    else if (h.state !== "stock" && was === "stock") gone.push(line);
   }
   let mailed = false;
-  if (back.length && mailReady()) {
+  if ((nowIn.length || gone.length) && mailReady()) {
     const eur = (c: number | null) => (c ? ` · ${(c / 100).toFixed(2).replace(".", ",")} €` : "");
-    const list = (why: "out" | "watch") => back.filter(b => b.why === why).map(b => `- ${b.title} (ISBN ${b.isbn})${eur(b.price_cents)}`).join("\n");
-    const out = list("out"), wl = list("watch");
+    const shelf = (n: number) => n <= 0 ? "pošlo / sold out" : "zadnji izvod / last copy";
+    const list = (ls: L[]) => ls.map(b => `- ${b.title} (ISBN ${b.isbn})${eur(b.price_cents)} · ${shelf(b.shelf)}`).join("\n");
     const body = [
-      `Pinceel ima spet na zalogi / Pinceel has these back in stock:`,
-      wl && `\nS seznama opomnikov / From the reminder list:\n${wl}`,
-      out && `\nPošlo pri nas / Sold out here:\n${out}`,
+      `Tedenski pregled pri Pinceelu / Weekly Pinceel check: ${nowIn.length + gone.length} sprememb / changes.`,
+      nowIn.length && `\nZdaj NA ZALOGI / Now IN STOCK:\n${list(nowIn)}`,
+      gone.length && `\nNi več na zalogi / No longer in stock:\n${list(gone)}`,
       `\nV košarico jih dodaš tu / Add them to the cart here:\nhttps://striparnastripolis.com/admin/supply`,
     ].filter(Boolean).join("\n");
-    try { await sendMail(notifyTo(), `Pinceel: ${back.length} spet na zalogi / back in stock`, body, false); mailed = true; }
+    const subject = nowIn.length ? `Pinceel: ${nowIn.length} spet na zalogi / back in stock` : `Pinceel: ${gone.length} ni več na zalogi / out of stock`;
+    try { await sendMail(notifyTo(), subject, body, false); mailed = true; }
     catch (e) { console.error("weeklyPinceel mail", e); }
   }
-  await sql`insert into settings values ('pinceel_weekly', ${sql.json({ at: new Date().toISOString(), checked: rows.length + watch.length, back: back.length, mailed, stock: back.length && !mailed ? [...before] : now })}) on conflict (key) do update set value = excluded.value`;
-  return { checked: rows.length + watch.length, back, mailed };
+  await sql`insert into settings values ('pinceel_weekly', ${sql.json({ at: new Date().toISOString(), checked: rows.length, in: nowIn.length, out: gone.length, mailed })}) on conflict (key) do update set value = excluded.value`;
+  return { checked: rows.length, back: nowIn, gone, mailed };
 }

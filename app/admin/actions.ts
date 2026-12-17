@@ -165,11 +165,10 @@ export async function addToCart(f: FormData) {
   const same = c.lines.find(l => (line.product_id && l.product_id === line.product_id) || (line.request_id && l.request_id === line.request_id));
   if (same) same.qty += qty; else c.lines.push(line);
   await sql`update purchase_orders set lines = ${sql.json(c.lines)} where id = ${c.id}`;
-  if (line.product_id) await sql`delete from pinceel_watch where product_id = ${line.product_id}`;   // ordered: no reminder needed
   done("/admin/supply");
 }
 /** Ask Pinceel which of our missing titles they have on the shelf right now (Marc, 16 Dec 2026: we only order what they have in stock).
- *  By ISBN, and by title and author when the ISBN isn't there or is another book there (Marc, 17 Dec 2026). Also refreshes the reminders. */
+ *  By ISBN, and by title and author when the ISBN isn't there or is another book there (Marc, 17 Dec 2026). */
 export async function checkPinceel() {
   await guard();
   const { runPinceelCheck } = await import("@/lib/pinceel-check");
@@ -177,10 +176,10 @@ export async function checkPinceel() {
   done("/admin/supply");
 }
 
-/* ---------- Pinceel search box and reminders (Restock, Marc 17 Dec 2026) ---------- */
+/* ---------- Pinceel search box (Restock, Marc 17 Dec 2026) ---------- */
 const en = (isbn: string) => /^(978[01]|9798)/.test(isbn);
-export type PinceelResult = { title: string; author: string; isbn: string; state: string; price_cents: number; ours: number | null; watching: boolean; inCart: boolean };
-/** Search pinceel.be (books only: real 978/979 ISBNs), with what we have of each and whether it's already on a list. */
+export type PinceelResult = { title: string; author: string; isbn: string; state: string; price_cents: number; ours: number | null; listed: boolean; inCart: boolean };
+/** Search pinceel.be (books only: real 978/979 ISBNs), with what we have of each and whether it's already in Missing / Last copy. */
 export async function searchPinceel(q: string): Promise<PinceelResult[] | null> {
   await guard();
   q = String(q || "").trim().slice(0, 120);
@@ -194,14 +193,17 @@ export async function searchPinceel(q: string): Promise<PinceelResult[] | null> 
     .sort((x, y) => (Number(en(y.isbn)) - Number(en(x.isbn))) || (Number(stateOf(y.label) === "stock") - Number(stateOf(x.label) === "stock"))).slice(0, 30);
   if (!books.length) return [];
   const isbns = books.map(b => b.isbn);
-  const [ours, watch, carts] = await Promise.all([
-    sql<{ isbn: string; stock: number }[]>`select isbn, stock from products where isbn in ${sql(isbns)}`,
-    sql<{ isbn: string }[]>`select isbn from pinceel_watch where isbn in ${sql(isbns)}`,
+  const [ours, carts] = await Promise.all([
+    sql<{ isbn: string; stock: number; min_stock: number }[]>`select isbn, stock, min_stock from products where isbn in ${sql(isbns)}`,
     sql<{ lines: Line[] }[]>`select lines from purchase_orders where status = 'draft'`,
   ]);
   const inCart = new Set(carts.flatMap(c => c.lines.map(l => l.isbn || "")));
-  return books.map(b => ({ title: b.title, author: b.author, isbn: b.isbn, state: stateOf(b.label), price_cents: b.price_cents,
-    ours: ours.find(o => o.isbn === b.isbn)?.stock ?? null, watching: watch.some(w => w.isbn === b.isbn), inCart: inCart.has(b.isbn) }));
+  return books.map(b => {
+    const o = ours.find(x => x.isbn === b.isbn);
+    return { title: b.title, author: b.author, isbn: b.isbn, state: stateOf(b.label), price_cents: b.price_cents, ours: o?.stock ?? null,
+      // Already followed by the Restock check (Missing or Last copy).
+      listed: !!o && (o.stock < o.min_stock || (o.stock === 1 && o.min_stock >= 1)), inCart: inCart.has(b.isbn) };
+  });
 }
 /** A search result into the Pinceel cart (as our product when we carry that ISBN, so receiving it adds stock). */
 export async function addPinceelResult(r: { isbn: string; title: string; author: string }) {
@@ -213,32 +215,40 @@ export async function addPinceelResult(r: { isbn: string; title: string; author:
   if (!c.lines.some(l => l.isbn === r.isbn || (p && l.product_id === p.id)))
     c.lines.push({ ...(p ? { product_id: p.id } : {}), title: (r.author ? `${r.author}: ` : "") + r.title.slice(0, 250), isbn: r.isbn, qty: 1 });
   await sql`update purchase_orders set lines = ${sql.json(c.lines)} where id = ${c.id}`;
-  await sql`delete from pinceel_watch where isbn = ${r.isbn}`;
   done("/admin/supply");
 }
-async function who() { return (await verifySession((await cookies()).get(COOKIE)?.value)) || ""; }
-/** Remind us when Pinceel has it in stock: checked every Monday, with an email (and on every "Check" click). */
-export async function watchPinceel(r: { isbn: string; title: string; author?: string; state?: string; product_id?: number }) {
+/**
+ * A search result into Missing (Marc, 17 Dec 2026): from then on the Restock check, and the weekly email, follow it.
+ * We carry that ISBN: it just needs at least 1 on the shelf. New to us: a hidden product with 0 in stock, Pinceel as
+ * supplier, price to confirm (Pinceel's price rounded up) and the usual cost estimate (64 % of Pinceel's price).
+ */
+export async function addPinceelToMissing(r: { isbn: string; title: string; author: string; price_cents: number; state: string }) {
   await guard();
   if (!/^\d{13}$/.test(r.isbn)) return;
-  const title = ((r.author ? `${r.author}: ` : "") + r.title).slice(0, 300);
-  await sql`insert into pinceel_watch (isbn, title, product_id, added_by, last_state) values (${r.isbn}, ${title}, ${r.product_id ?? null}, ${await who()}, ${r.state || ""})
-    on conflict (isbn) do nothing`;
-  done("/admin/supply");
-}
-/** The 🔔 button on a missing / last-copy row: watch the edition Pinceel has (its ISBN when found as another edition). */
-export async function watchProduct(id: number) {
-  await guard();
-  const [p] = await sql<{ id: number; author: string; title: string; isbn: string }[]>`select id, author, title, isbn from products where id = ${id}`;
-  if (!p) return;
-  const [row] = await sql<{ value: { items: Record<string, { state?: string; isbn?: string }> } }[]>`select value from settings where key = 'pinceel_check'`;
-  const h = row?.value?.items?.[String(id)];
-  await watchPinceel({ isbn: h?.isbn || p.isbn, title: p.title, author: p.author, state: h?.state, product_id: p.id });
-}
-export async function unwatchPinceel(id: number) {
-  await guard();
-  await sql`delete from pinceel_watch where id = ${id}`;
-  done("/admin/supply");
+  const [pin] = await sql<{ id: number }[]>`select id from suppliers where name ilike 'pinceel%' order by id limit 1`;
+  const [p] = await sql<{ id: number }[]>`select id from products where isbn = ${r.isbn} order by stock desc limit 1`;
+  let id = p?.id;
+  if (id) await sql`update products set min_stock = greatest(min_stock, 1), updated_at = now() where id = ${id}`;
+  else {
+    const c = cleanInvoiceTitle(r.title);
+    const title = titleCase(c.title || r.title).slice(0, 250);
+    const author = r.author.split(" - ").map(a => a.trim()).filter(a => a && a !== "()" && !/^various$/i.test(a)).join(", ").slice(0, 200);
+    const price = r.price_cents > 0 ? Math.ceil(r.price_cents / 100) * 100 : 0;
+    const base = slugify(`${author.split(",")[0]} ${title}`) || `knjiga-${r.isbn}`;
+    const [{ taken }] = await sql<{ taken: boolean }[]>`select exists(select 1 from products where slug = ${base}) as taken`;
+    [{ id }] = await sql<{ id: number }[]>`insert into products (slug, title, author, price_cents, price_tbc, cost_est_cents, isbn, stock, min_stock, online, supplier_id, lang, kind, format, volume)
+      values (${taken ? `${base}-${r.isbn.slice(-4)}` : base}, ${title}, ${author}, ${price}, true, ${r.price_cents > 0 ? Math.round(r.price_cents * 0.64) : null},
+              ${r.isbn}, 0, 1, false, ${pin?.id ?? null}, 'en', 'comic', ${c.format}, ${c.volume}) returning id`;
+  }
+  // Show Pinceel's answer on the Restock page right away, without a new check.
+  const { pinceelFind } = await import("@/lib/pinceel");
+  const [row] = await sql<{ value: { at?: string; items?: Record<string, unknown> } }[]>`select value from settings where key = 'pinceel_check'`;
+  const [me] = await sql<{ title: string; author: string }[]>`select title, author from products where id = ${id!}`;
+  const h = await pinceelFind({ isbn: r.isbn, title: me?.title || r.title, author: me?.author || r.author });
+  const { checkItem } = await import("@/lib/pinceel-check");
+  const value = { at: row?.value?.at || new Date().toISOString(), items: { ...(row?.value?.items || {}), [id!]: checkItem(h) } };
+  await sql`insert into settings values ('pinceel_check', ${sql.json(value)}) on conflict (key) do update set value = excluded.value`;
+  done("/admin/supply", "/admin/inventory");
 }
 /** Put every missing title that Pinceel has in stock (last check) into the Pinceel cart, one copy each. */
 export async function addPinceelInStock() {
