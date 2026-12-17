@@ -117,13 +117,13 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
               {c.lines.map((l, i) => (
                 <div className="li" key={`${ver}-${i}`}>
                   <span className="grow">{l.title}{l.isbn && <span className="muted small"> · ISBN {l.isbn}</span>}
-                    {comingIds.has(l.product_id ?? 0) && <> <span className="tag pin-no">{sl ? "že prihaja v škatli: odstrani?" : "already coming in a box: remove?"}</span></>}
+                    {comingIds.has(l.product_id ?? 0) && <> <span className="tag long pin-no">{sl ? "že prihaja v škatli: odstrani?" : "already coming in a box: remove?"}</span></>}
                     {(() => { // Added before the last check found it under another ISBN at Pinceel: say so, with what Pinceel really has.
                       const h = l.product_id ? pinOf(l.product_id) : undefined;
                       if (!h || h.via !== "title" || !h.isbn || l.isbn === h.isbn) return null;
                       const st = h.state === "stock" ? (sl ? "na zalogi" : "in stock") : (sl ? "ni na zalogi" : "not in stock");
                       return <>
-                        <br /><span className={`tag ${h.state === "stock" ? "pin-ok" : "pin-no"}`}>
+                        <br /><span className={`tag long ${h.state === "stock" ? "pin-ok" : "pin-no"}`}>
                           {h.other ? (sl ? `Ta ISBN je pri Pinceelu druga knjiga («${h.other}»). Prava: ` : `This ISBN is another book at Pinceel («${h.other}»). The right one: `)
                                    : (sl ? "Pinceel ima to pod drugim ISBN: " : "Pinceel has this under another ISBN: ")}
                           «{h.title}» · {h.isbn} · {st}</span>{" "}
