@@ -276,6 +276,17 @@ export async function switchToPinceelEdition(id: number, i: number) {
   await sql`update purchase_orders set lines = ${sql.json(c.lines)} where id = ${id}`;
   done("/admin/supply");
 }
+/** The ✕ on a cart line. Its own action (Marc, 17 Dec 2026: the ✕ did nothing): in a form that also has the
+ *  "Order this edition" button, React encodes the fields differently and the pressed button's name/value got lost. */
+export async function removeCartLine(id: number, i: number) {
+  await guard();
+  const [c] = await sql<{ lines: Line[] }[]>`select lines from purchase_orders where id = ${id} and status = 'draft'`;
+  if (!c || !c.lines[i]) return;
+  const lines = c.lines.filter((_, k) => k !== i);
+  if (lines.length === 0) await sql`delete from purchase_orders where id = ${id}`;
+  else await sql`update purchase_orders set lines = ${sql.json(lines)} where id = ${id}`;
+  done("/admin/supply");
+}
 export async function updateCart(f: FormData) {
   await guard();
   const id = n(f, "id");

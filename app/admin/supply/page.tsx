@@ -6,7 +6,7 @@ import type { Product, Supplier } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { mailFrom, mailReady } from "@/lib/mail";
 import { mailLang, orderMail, type Line } from "@/lib/order-mail";
-import { addPinceelInStock, addToCart, checkPinceel, markSent, receivePO, saveSupplier, sendOrder, updateCart, switchToPinceelEdition} from "../actions";
+import { addPinceelInStock, addToCart, checkPinceel, markSent, receivePO, saveSupplier, sendOrder, updateCart, switchToPinceelEdition, removeCartLine } from "../actions";
 import { PinceelSearch } from "@/components/PinceelSearch";
 
 export const dynamic = "force-dynamic";
@@ -132,7 +132,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
                       </>;
                     })()}</span>
                   <input className="ainput" name={`q_${i}`} type="number" min="0" max="99" defaultValue={l.qty} aria-label={t.qty} style={{ width: 70, minHeight: 36, padding: "4px 8px" }} />
-                  <button className="sbtn" name="remove" value={i} aria-label={`${t.remove}: ${l.title}`}>✕</button>
+                  <button className="sbtn" formAction={removeCartLine.bind(null, c.id, i)} aria-label={`${t.remove}: ${l.title}`}>✕</button>
                 </div>
               ))}
               <button className="sbtn" style={{ marginTop: 10 }}>{t.saveQty}</button>
