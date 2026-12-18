@@ -27,7 +27,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
     <AdminShell active="orders">
       <h1>{a.title}</h1>
       {tabs}
-      <p className="lead">{lang === "sl" ? "Novo → pripravljeno (obvesti stranko) → prevzeto ali poslano." : "New → ready (email the customer) → collected or shipped."}</p>
+      <p className="lead">{lang === "sl" ? "Novo → pripravljeno (stranka za prevzem v štacuni samodejno dobi e-pošto) → prevzeto ali poslano." : "New → ready (a customer collecting at the shop gets an email by itself) → collected or shipped."}</p>
       {orders.length === 0 && <p className="box muted">{a.empty}</p>}
       {orders.map(o => {
         const to = next[o.status];
@@ -53,7 +53,9 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
             {!["done", "cancelled", "pending_payment"].includes(o.status) && (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
                 {to && <form action={setOrderStatus}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value={to} /><button className="sbtn dark">{a.to[to]}</button></form>}
-                {o.status === "ready" && <a className="sbtn" href={`mailto:${o.email}?subject=${encodeURIComponent(a.readySubject)}&body=${encodeURIComponent(a.readyBody(o.id))}`}>{a.mailReady} ✉</a>}
+                {/* Marked ready: a pickup order emails the customer by itself (Marc, 18 Dec 2026). The button stays to write again. */}
+                {o.status === "ready" && (o as Order & { ready_mailed_at?: string | null }).ready_mailed_at && <span className="tag ok" style={{ alignSelf: "center" }}>✓ {lang === "sl" ? "stranka je dobila e-pošto" : "customer emailed"}</span>}
+                {o.status === "ready" && <a className="sbtn" href={`mailto:${o.email}?subject=${encodeURIComponent(a.readySubject)}&body=${encodeURIComponent(a.readyBody(o.id))}`}>{(o as Order & { ready_mailed_at?: string | null }).ready_mailed_at ? (lang === "sl" ? "Piši znova" : "Write again") : a.mailReady} ✉</a>}
                 <form action={setOrderStatus}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="cancelled" /><button className="sbtn" data-confirm={o.payment === "stripe" && o.status !== "new" ? (lang === "sl" ? `Prekličem naročilo #${o.id}? Izvodi gredo nazaj na polico. Plačano je s kartico: denar vrnite v Stripe.` : `Cancel order #${o.id}? The copies go back on the shelf. It was paid by card: refund it in Stripe.`) : (lang === "sl" ? `Prekličem naročilo #${o.id}? Izvodi gredo nazaj na polico.` : `Cancel order #${o.id}? The copies go back on the shelf.`)}>{a.cancel}</button></form>
               </div>
             )}

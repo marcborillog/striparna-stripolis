@@ -390,6 +390,24 @@ export async function saveAccounts(f: FormData) {
 }
 
 /* ---------- orders ---------- */
+/** A web order to collect at the shop is marked ready: tell the customer by email, in their language (Marc, 18 Dec 2026).
+ *  Once per order; posted orders get no "come and collect it" email. Best effort: a mail problem never blocks the click. */
+async function mailPickupReady(id: number) {
+  const [o] = await sql<{ name: string; email: string; lang: string; payment: string; total_cents: number }[]>`
+    select name, email, lang, payment, total_cents from orders
+    where id = ${id} and channel = 'web' and shipping <> 'post' and email <> '' and ready_mailed_at is null`;
+  if (!o) return;
+  const items = await sql<{ title: string; qty: number }[]>`select title, qty from order_items where order_id = ${id} order by id`;
+  const list = items.map(i => `- ${i.title} × ${i.qty}`).join("\n");
+  const sl = o.lang === "sl";
+  const paid = o.payment === "stripe";
+  const subject = sl ? `Naročilo #${id} je pripravljeno – Striparna Stripolis` : `Order #${id} is ready – Striparna Stripolis`;
+  const body = sl
+    ? `Živjo, ${o.name}!\n\nTvoje naročilo #${id} je pripravljeno in te čaka v štacuni:\n${list}\n\n${paid ? "Plačano je že, samo pridi ponj." : `Plačaš ob prevzemu: ${euro(o.total_cents, "sl")}.`}\n\nStriparna Stripolis, Poljanska cesta 11, Ljubljana\nDelovni čas: https://striparnastripolis.com/sl#obisk\n\nSe vidimo!\nStriparna Stripolis`
+    : `Hi ${o.name},\n\nyour order #${id} is ready and waiting for you at the shop:\n${list}\n\n${paid ? "It's already paid, just come and pick it up." : `You pay when you pick it up: ${euro(o.total_cents, "en")}.`}\n\nStriparna Stripolis, Poljanska cesta 11, Ljubljana\nOpening hours: https://striparnastripolis.com/en#obisk\n\nSee you soon!\nStriparna Stripolis`;
+  const { trySend } = await import("@/lib/mail");
+  if (await trySend(o.email, subject, body)) await sql`update orders set ready_mailed_at = now() where id = ${id}`;
+}
 export async function setOrderStatus(f: FormData) {
   await guard();
   const status = s(f, "status", 20);
@@ -399,6 +417,7 @@ export async function setOrderStatus(f: FormData) {
   // A cancelled order puts its copies back on the shelf (once, and only if it had taken them); reopened, takes them again.
   if (o && status === "cancelled") await putBackStock(id);
   else if (o) await takeStock(id);
+  if (o && status === "ready") await mailPickupReady(id);
   done("/admin/inventory");
   done("/admin/orders", "/admin");
 }

@@ -601,6 +601,7 @@ if (n > 0) {
   await sql`alter table products add column if not exists pickup_only boolean not null default false`;
   // Marc 2026-12-16: the starred event is shown big on the home page (one at a time).
   await sql`alter table events add column if not exists highlighted boolean not null default false`;
+  await sql`alter table orders add column if not exists ready_mailed_at timestamptz`;
   // The reminder list (17 Dec 2026) was replaced the same day by Missing + the weekly check (Marc).
   await sql`drop table if exists pinceel_watch`;
   await once("migration:recount-2026-12-11", applyRecount);
