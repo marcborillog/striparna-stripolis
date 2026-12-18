@@ -6,6 +6,8 @@ import { staticMeta } from "@/lib/seo";
 import { pageBase } from "@/lib/page";
 import { Header, Footer, statusText } from "@/components/Chrome";
 import { NewsletterForm } from "@/components/forms";
+import { ShopTour } from "@/components/ShopTour";
+import { HOME } from "@/lib/content/home";
 import "./visit.css";
 
 export const generateMetadata = staticMeta("/visit", ["Pridi brskat: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana: police dobrih stripov, udobni kavči in nekdo, ki ti zna kaj priporočiti. Kako do nas in kontakt."], ["Come and browse: Poljanska 11, Ljubljana", "Striparna Stripolis, Poljanska cesta 11, Ljubljana: good shelves, comfortable sofas and someone who knows what you'll like. How to find us and get in touch."]);
@@ -23,6 +25,7 @@ export default async function Visit({ params }: { params: Promise<{ lang: string
   const { lang, state, hours, closures, today, announcement } = await pageBase(params);
   const t = await getDict(lang);
   const x = await pageTexts("visit", VISIT[lang === "en" ? "en" : "sl"], lang);
+  const hx = await pageTexts("home", HOME[lang === "en" ? "en" : "sl"], lang);
   return (
     <>
       <Header lang={lang} path="/visit" state={state} announcement={announcement} active="visit" />
@@ -37,6 +40,8 @@ export default async function Visit({ params }: { params: Promise<{ lang: string
               {x.text.map(p => <p key={p}>{p}</p>)}
               <a className="vs-btn" href="#find">{x.findKicker} ↓</a>
             </div>
+            {/* Computer: the walk into the shop in place of the photo (Marc, 18 Dec). Phone: the photo, as before. */}
+            <div className="vs-tour"><ShopTour lang={lang} texts={hx} frame hoursHref="#find" /></div>
             <figure className="vs-photo">
               <img src="/img/shop-room.jpg" alt={lang === "sl" ? "Fotelja in police v Striparni Stripolis" : "Armchairs and shelves at Striparna Stripolis"} />
             </figure>

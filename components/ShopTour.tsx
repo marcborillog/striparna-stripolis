@@ -32,7 +32,8 @@ const crop = (r: { l: number; t: number; w: number; h: number }) => ({
   pos: `${(r.l / (100 - r.w)) * 100}% ${(r.t / (100 - r.h)) * 100}%`,
 });
 
-export function ShopTour({ lang, texts }: { lang: string; texts?: HomeTexts }) {
+/** frame: inside the Visit page, in place of the photo (Marc, 18 Dec): framed like the photo, and "Hours" points down the page. */
+export function ShopTour({ lang, texts, frame, hoursHref }: { lang: string; texts?: HomeTexts; frame?: boolean; hoursHref?: string }) {
   const x = texts ?? HOME[lang === "sl" ? "sl" : "en"];
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<Box>({ w: 0, h: 0 });
@@ -73,7 +74,7 @@ export function ShopTour({ lang, texts }: { lang: string; texts?: HomeTexts }) {
   const inside = scene !== "front";
 
   return (
-    <section className="space tour" aria-label={x.tourLabel}>
+    <section className={`space tour${frame ? " tour-frame" : ""}`} aria-label={x.tourLabel}>
       <div className="tour-box" ref={ref} data-scene={scene} style={{ ["--door-x" as string]: `${door.x}px`, ["--door-y" as string]: `${door.y}px` }}>
         {box.w > 0 && (<div className="tour-layers" key={round}>
           {/* The room: behind the street picture from the start, seen through the doorway, then all around us. */}
@@ -115,11 +116,11 @@ export function ShopTour({ lang, texts }: { lang: string; texts?: HomeTexts }) {
           <p>{x.tourInviteBefore} <b>{x.tourInviteAddress}</b>{/^[,.]/.test(x.tourInviteAfter) ? "" : " "}{x.tourInviteAfter}</p>
           <div className="tour-invite-ctas">
             <a className="btn" href="https://maps.google.com/?q=Poljanska+cesta+11,+Ljubljana" target="_blank" rel="noreferrer" tabIndex={scene === "room" ? 0 : -1}>{x.tourDirections} →</a>
-            <a className="btn ghost" href={`/${lang}/visit`} tabIndex={scene === "room" ? 0 : -1}>{x.tourHours}</a>
+            <a className="btn ghost" href={hoursHref || `/${lang}/visit`} tabIndex={scene === "room" ? 0 : -1}>{x.tourHours}</a>
           </div>
         </div>
 
-        <div className="tour-cap wrap">
+        <div className={`tour-cap${frame ? "" : " wrap"}`}>
           <span className="eyebrow">{x.tourEyebrow}{scene === "room" ? x.tourInside : ""}</span>
           {scene !== "room" && <b>Poljanska 11, Ljubljana</b>}
           {inside && scene !== "opening" && <button className="tour-back" onClick={back}>↺ {x.tourBack}</button>}

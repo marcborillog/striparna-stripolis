@@ -17,7 +17,6 @@ import { SHOW_HOURS } from "@/lib/site";
 import { hoursText, hoursSchema } from "@/lib/hours";
 import { pageMeta } from "@/lib/seo";
 import { euro } from "@/lib/format";
-import { ShopTour } from "@/components/ShopTour";
 import { HeroWall } from "@/components/HeroWall";
 import { getBookOfMonthCached, getHighlightCached, type Highlight } from "@/lib/events";
 import { HighlightEvent } from "@/components/HighlightEvent";
@@ -136,7 +135,16 @@ export default async function Home({ params, searchParams }: { params: Promise<{
         {/* Highlighted event, just under the comic of the month (Marc, 16 Dec). */}
         {highlight && <HighlightEvent e={highlight} lang={lang} photo={highlight.id === 0 ? "/img/shop-room.jpg" : undefined} />}
 
-        <ShopTour lang={lang} texts={hx} />
+        {/* Fresh on the shelf: right after the event, before Christmas (Marc, 18 Dec). The walk into the shop moved to Visit. */}
+        {fresh.length > 0 && (
+          <section className="band">
+            <div className="wrap">
+              <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.newTitle}</h2><Link className="link-arrow" href={`/${lang}/shop`}>{t.allBooks} →</Link></div>}>
+                {fresh.map((p, i) => <BookCard key={p.id} p={p} lang={lang} i={i + 2} />)}
+              </Shelf>
+            </div>
+          </section>
+        )}
 
         {/* The shelf of spines is off for now (Marc, 14 Dec); to bring it back: <SpineShelf lang={lang} books={spines} /> */}
 
@@ -163,15 +171,6 @@ export default async function Home({ params, searchParams }: { params: Promise<{
           </div>
         </>} />
 
-        {fresh.length > 0 && (
-          <section className="band">
-            <div className="wrap">
-              <Shelf className="cards" prev="←" next="→" head={<div><h2>{t.newTitle}</h2><Link className="link-arrow" href={`/${lang}/shop`}>{t.allBooks} →</Link></div>}>
-                {fresh.map((p, i) => <BookCard key={p.id} p={p} lang={lang} i={i + 2} />)}
-              </Shelf>
-            </div>
-          </section>
-        )}
 
         <IzarCorner lang={lang} books={izar} texts={hx} />
 

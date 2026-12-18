@@ -16,6 +16,22 @@ html:has(.vs) { scroll-behavior: smooth; }
 .vs-btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--ink); }
 .vs-photo { margin: 0; border: 2px solid var(--ink); box-shadow: -12px 12px 0 var(--pink); transform: rotate(-1.5deg); }
 .vs-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+/* Computer: the walk into the shop takes the photo's place, a little bigger (Marc, 18 Dec). Phone: the photo. */
+.vs-tour { display: none; }
+@media (min-width: 901px) {
+  .vs-browse .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 4.5vw, 72px); }
+  .vs-browse .vs-photo { display: none; }
+  .vs-tour { display: block; border: 2px solid var(--ink); box-shadow: -12px 12px 0 var(--pink); transform: rotate(-1deg); }
+  .vs-tour .tour-box { height: auto; aspect-ratio: 4 / 3; }
+  .vs-tour .tour-cap { left: 18px; right: 18px; bottom: 18px; }
+  .vs-tour .tour-cap b { font-size: clamp(22px, 2.1vw, 30px); }
+  .vs-tour .tour-tag { font-size: clamp(16px, 1.4vw, 21px); }
+  .vs-tour .tour-invite { width: min(470px, calc(100% - 48px)); padding: clamp(18px, 2.2vw, 28px); box-shadow: 6px 6px 0 var(--orange); }
+  .vs-tour .tour-invite h3 { font-size: clamp(26px, 2.5vw, 36px); }
+  .vs-tour .tour-invite p { font-size: 16px; margin-bottom: 16px; }
+  .vs-tour [data-scene="room"] .tour-invite { top: 45%; }
+  .vs-tour [data-scene="room"] .tour-cap .eyebrow { display: none; }
+}
 
 /* 2 · more than a comic shop: dark, stickers, newsletter */
 .vs-more { background: var(--ink); color: var(--paper); padding-block: clamp(64px, 8vw, 120px); }
