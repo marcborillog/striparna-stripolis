@@ -52,7 +52,8 @@ export default async function Home({ params, searchParams }: { params: Promise<{
   // The home page only shows what is actually on the shelf
   const online = await getProducts({ onlineOnly: true });
   const products = online.filter(p => p.stock > 0);
-  const desc = (p: (typeof products)[number]) => (lang === "en" ? p.description_en : p.description_sl);
+  // English comics may have only the publisher's English text: shown on the Slovenian site too (Marc, 18 Dec 2026).
+  const desc = (p: (typeof products)[number]) => (lang === "en" ? p.description_en || p.description_sl : p.description_sl || p.description_en);
   const withCover = products.filter(p => p.image_url);
   const gift = products.find(p => p.slug === "skrivnostna-skatla-bozic");
   // Fresh on the shelf: what came in the latest Pinceel boxes (newest first), topped up with titles marked "new".

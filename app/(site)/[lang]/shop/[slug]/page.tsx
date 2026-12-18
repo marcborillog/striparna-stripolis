@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang, slug } = await params;
   const p = await getProduct(slug);
   if (!p) return {};
-  const d = (lang === "en" ? p.description_en : p.description_sl).replace(/\s+/g, " ").trim();
+  const d = ((lang === "en" ? p.description_en || p.description_sl : p.description_sl || p.description_en) || "").replace(/\s+/g, " ").trim();
   const fallback = lang === "en"
     ? `${p.title} by ${p.author}. ${euro(p.price_cents, "en")} at Striparna Stripolis, Poljanska 11, Ljubljana. Reserve online, pick up in the shop.`
     : `${p.title}, ${p.author}. ${euro(p.price_cents, "sl")} v Striparni Stripolis, Poljanska 11, Ljubljana. Rezerviraj na spletu, prevzemi v trgovini.`;
@@ -37,7 +37,8 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   const t = await getDict(lang);
   const p = await getProduct(slug);
   if (!p || !p.online || !p.price_cents || (p.kind !== "merch" && !p.pages)) notFound();
-  const text = lang === "en" ? p.description_en : p.description_sl;
+  // Only one language written (often the publisher's English text): show it on both sites (Marc, 18 Dec 2026).
+  const text = lang === "en" ? p.description_en || p.description_sl : p.description_sl || p.description_en;
   const all = await getProducts({ onlineOnly: true });
   const authorSlug = [...authorPages(all)].find(([, a]) => a.items.some(x => x.id === p.id))?.[0];
   // Related: in stock only; the same author first, then the same kind and edition language.

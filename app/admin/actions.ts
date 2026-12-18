@@ -958,7 +958,8 @@ export async function onlineFill(id: number): Promise<{ filled: string[]; missin
  *  never guesses: a value no reliable source gives stays empty (and the card says so). */
 async function enrichOne(p: Prod): Promise<{ filled: string[]; missing: string[] }> {
   const book = p.kind !== "merch";
-  const needCover = !p.image_url, needDesc = !p.description_en || !p.description_sl, needPages = book && !p.pages, needIsbn = book && !p.isbn, needAuthor = book && !p.author;
+  // A description in the comic's own language is enough (English comics: the English text; Marc, 18 Dec 2026).
+  const needCover = !p.image_url, needDesc = p.lang === "sl" ? !p.description_sl : !p.description_en && !p.description_sl, needPages = book && (!p.pages || p.pages < 24), needIsbn = book && !p.isbn, needAuthor = book && !p.author;
   const filled: string[] = [], missing: string[] = [];
   if (!needCover && !needDesc && !needPages && !needIsbn && !needAuthor) {
     await sql`update products set cover_search = '', lookup_at = now() where id = ${p.id}`;
@@ -972,22 +973,22 @@ async function enrichOne(p: Prod): Promise<{ filled: string[]; missing: string[]
   const pagesSure = !!p.isbn || !!r?.isbn_sure || r?.pages_src === "web";
   const pages = needPages && r?.pages && r.pages >= 24 && pagesSure ? r.pages : null;
   const url = quick || (needCover && r?.image_url ? await storeCover(p.id, r.image_url) : null);
-  const sl = needDesc && r?.description_sl && r.description_en ? r.description_sl : null, en = sl ? r!.description_en! : null;
+  const sl = needDesc && r?.description_sl ? r.description_sl : null, en = needDesc && r?.description_en ? r.description_en : null;
   // ISBN only when we are sure of it (two sources agree), otherwise it stays empty for a person to fill.
   const isbn = needIsbn && r?.isbn && r.isbn_sure && /^97[89]\d{10}$/.test(r.isbn) ? r.isbn : null;
   const author = needAuthor && r?.author ? r.author.slice(0, 300) : null;
   await sql`update products set image_url = coalesce(${url}, image_url),
       cover_search = case when ${!!url} or image_url <> '' then '' else 'none' end,
-      pages = case when coalesce(pages, 0) = 0 then coalesce(${pages}, pages) else pages end,
-      weight_g = case when coalesce(pages, 0) = 0 and ${pages}::int is not null then ${pages ? estimateGrams({ pages }) : null} else weight_g end,
-      weight_src = case when coalesce(pages, 0) = 0 and ${pages}::int is not null then 'estimate' else weight_src end,
+      pages = case when coalesce(pages, 0) < 24 then coalesce(${pages}, pages) else pages end,
+      weight_g = case when coalesce(pages, 0) < 24 and ${pages}::int is not null then ${pages ? estimateGrams({ pages }) : null} else weight_g end,
+      weight_src = case when coalesce(pages, 0) < 24 and ${pages}::int is not null then 'estimate' else weight_src end,
       description_sl = case when coalesce(description_sl, '') = '' then coalesce(${sl}, description_sl) else description_sl end,
       description_en = case when coalesce(description_en, '') = '' then coalesce(${en}, description_en) else description_en end,
       isbn = case when coalesce(isbn, '') = '' then coalesce(${isbn}, isbn) else isbn end,
       author = case when coalesce(author, '') = '' then coalesce(${author}, author) else author end,
       lookup_at = now(), updated_at = now() where id = ${p.id}`;
   const note = (need: boolean, got: unknown, k: string) => { if (need) (got ? filled : missing).push(k); };
-  note(needCover, url, "cover"); note(needDesc, sl, "desc"); note(needPages, pages, "pages"); note(needIsbn, isbn, "isbn"); note(needAuthor, author, "author");
+  note(needCover, url, "cover"); note(needDesc, sl || en, "desc"); note(needPages, pages, "pages"); note(needIsbn, isbn, "isbn"); note(needAuthor, author, "author");
   console.log("enrich", p.id, JSON.stringify({ filled, missing, ai: r?.ai || "" }));
   return { filled, missing };
 }
@@ -1009,7 +1010,7 @@ export async function aiFill(input: { title: string; author: string; isbn: strin
 }
 /** Everything about a book from sources: used by "+ Add title" and by the Online stock / box buttons (same rules everywhere). */
 async function lookupBook(input: { title: string; author: string; isbn: string; lang: string; format?: string; volume?: string; noPrice?: boolean; noDesc?: boolean }): Promise<AiFillResult> {
-  const { googleBook, olBook, olEdition, olIsbnBook, findCover, uniqAuthors } = await import("@/lib/invoice");
+  const { googleBook, olBook, olEdition, olIsbnBook, findCover, uniqAuthors, amazonBook } = await import("@/lib/invoice");
   // RULE: every value comes from a source (our invoices, Open Library, Google Books). No AI, no credits. Nothing is invented:
   // when no source has it, the field stays empty.
   const typed = input.isbn.replace(/[^0-9X]/gi, "");
@@ -1023,6 +1024,8 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
     !typed && input.title.trim() ? olEdition({ title: input.title, author: input.author, lang: input.lang, format: fmt, volume: vol }) : Promise.resolve(null),
     typed ? olIsbnBook(typed) : Promise.resolve(null), // Open Library's record for exactly this ISBN
   ]);
+  // Amazon's page for exactly this ISBN (Marc, 18 Dec 2026): description, pages and authors when the catalogues lack them.
+  const az = typed ? await amazonBook(typed).catch(() => null) : null;
   const v = g?.volumeInfo as (NonNullable<typeof g>["volumeInfo"] & { publisher?: string; publishedDate?: string }) | undefined;
   const gIsbn = v?.industryIdentifiers?.find(x => x.type === "ISBN_13")?.identifier || v?.industryIdentifiers?.find(x => x.type === "ISBN_10")?.identifier || "";
   // Google's record is for exactly our ISBN (not a title match that may be another edition)?
@@ -1034,7 +1037,7 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
   if (!title) return { error: "not-found" };
   // Writer: typed by us, or from a record for exactly this ISBN. Never from a title-only match ("Saga" ≠ "Saga of Tanya the Evil").
   const author = input.author.trim() || (typed
-    ? uniqAuthors(gExact && v?.authors?.length ? v.authors : oib?.authors.length ? oib.authors : []).join(", ")
+    ? uniqAuthors(gExact && v?.authors?.length ? v.authors : oib?.authors.length ? oib.authors : az?.authors.length ? az.authors : []).join(", ")
     : "");
   let isbn_src: AiFillResult["isbn_src"] = typed ? undefined : "check";
   if (!isbn) isbn_src = undefined;
@@ -1042,16 +1045,20 @@ async function lookupBook(input: { title: string; author: string; isbn: string; 
   const isbn_sure = !!typed || (!!isbn && [oe?.isbn, gIsbn && gIsbn.length === 13 ? gIsbn : "", ol?.isbn].filter(x => x === isbn).length >= 2);
   // 3. Description: the publisher's text from Google Books, as it is, in the field of its language. None → empty (we write it).
   const facts = gFacts && (!typed || gExact || !isbn || gIsbn === isbn) ? gFacts : null;
-  const d = facts && !input.noDesc ? (input.lang === "sl" ? { sl: facts.synopsis, en: "" } : { sl: "", en: facts.synopsis }) : null;
+  // Google's text, else Amazon's (always English: it goes in the English field; the Slovenian site shows it until we write one).
+  const d = input.noDesc ? null
+    : facts ? (input.lang === "sl" ? { sl: facts.synopsis, en: "" } : { sl: "", en: facts.synopsis })
+    : az?.description ? { sl: "", en: az.description } : null;
   // 4. Cover and pages of that exact edition.
   const p = { title, author, isbn };
   const [found, edPages] = await Promise.all([findCover(p).catch(() => null),
     oe?.isbn === isbn && oe.pages ? Promise.resolve(oe.pages) : typed && isbn === typed ? Promise.resolve(oib?.pages || 0) : isbn ? olIsbnBook(isbn).then(x => x?.pages || 0) : Promise.resolve(0)]);
   const cover = found || null;
   const catPages = !typed || gExact ? v?.pageCount || 0 : 0;
-  let pages = edPages || catPages || 0;
+  const azPages = typed && isbn === typed && az?.pages && az.pages >= 24 ? az.pages : 0;   // Amazon: the page of exactly this ISBN
+  let pages = edPages || catPages || azPages || 0;
   // Where the page count came from: the record for our ISBN, the edition a catalogue picked, a title search, or a cited web page.
-  let pages_src: AiFillResult["pages_src"] = edPages ? (typed && isbn === typed ? "isbn" : "edition") : catPages ? (gExact ? "isbn" : "catalogue") : undefined;
+  let pages_src: AiFillResult["pages_src"] = edPages ? (typed && isbn === typed ? "isbn" : "edition") : catPages ? (gExact ? "isbn" : "catalogue") : azPages ? "isbn" : undefined;
   if (pages && pages < 40 && fmt !== "issue") { pages = 0; pages_src = undefined; } // under 40 pages is a single issue: wrong edition
   // 5. Price: our Pinceel invoice for this ISBN > Google's list price. Never estimated.
   let price: string | undefined, price_src: AiFillResult["price_src"];

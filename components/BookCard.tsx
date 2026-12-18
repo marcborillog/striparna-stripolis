@@ -12,7 +12,7 @@ const TONES = ["orange", "sand", "deep", "olive", "paper", "rust"] as const;
 /** Big colour card for carousels: cover in a rounded frame, small tags, large title, one-line teaser. */
 export async function BookCard({ p, lang, i }: { p: Product; lang: Lang; i: number }) {
   const t = await getDict(lang);
-  const desc = lang === "en" ? p.description_en : p.description_sl;
+  const desc = lang === "en" ? p.description_en || p.description_sl : p.description_sl || p.description_en;
   const tags = [
     p.lang === "sl" ? (lang === "sl" ? "Slovensko" : "Slovenian") : p.lang === "en" ? (lang === "sl" ? "Angleško" : "English") : "",
     p.kind === "kids" ? t.filters.kids : "",

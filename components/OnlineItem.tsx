@@ -23,11 +23,12 @@ export function OnlineItem({ p, t, list, lang, back }: { p: P; t: L; list: strin
   // Red: keeps it off the website. Orange: online but bare. Grey: nice to have.
   const red = [!p.pages && !p.merch && t.noPages, p.price_zero && t.noPrice].filter(Boolean) as string[];
   const orange = [!p.image_url && t.noImg,
-    noSl && noEn ? t.noDesc : noSl ? (sl ? "brez opisa v slovenščini" : "no Slovenian description") : noEn ? (sl ? "brez opisa v angleščini" : "no English description") : "",
+    noSl && noEn ? t.noDesc : "",
     !p.author && !p.merch && t.noAuthor].filter(Boolean) as string[];
-  const grey = [!p.isbn && !p.merch && t.noIsbn].filter(Boolean) as string[];
+  // One language is enough (Marc, 18 Dec 2026: the publisher's English text is fine; the other site shows it too).
+  const grey = [!p.isbn && !p.merch && t.noIsbn, !(noSl && noEn) && (noSl ? (sl ? "opis samo v angleščini" : "description in English only") : noEn ? (sl ? "opis samo v slovenščini" : "description in Slovenian only") : "")].filter(Boolean) as string[];
   // Something the sources could still give us (✨). After a search, the button says "search again" and the card says what wasn't found.
-  const fillable = (!p.pages && !p.merch) || !p.image_url || noSl || noEn || (!p.author && !p.merch) || (!p.isbn && !p.merch);
+  const fillable = (!p.pages && !p.merch) || !p.image_url || (noSl && noEn) || (!p.author && !p.merch) || (!p.isbn && !p.merch);
 
   const photo = async (f?: File) => {
     if (!f) return;

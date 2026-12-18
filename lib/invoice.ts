@@ -254,3 +254,61 @@ export async function pagesForIsbn(isbn: string) {
   } catch { return 0; }
 }
 
+
+/**
+ * Amazon's page for exactly this ISBN (Marc, 18 Dec 2026: descriptions and page counts are there when the catalogues
+ * have none). amazon.co.uk, then amazon.com. The publisher's text, without the award banners and press quotes;
+ * "Print length" for the pages; the byline for the authors. Null when Amazon has no page for the ISBN or won't answer.
+ */
+export async function amazonBook(isbn13: string): Promise<{ title: string; authors: string[]; pages: number; description: string } | null> {
+  const isbn = isbn13.replace(/[^0-9X]/gi, "");
+  // Books only: 977… is a magazine's ISSN barcode, the same for every issue (Stripburger #77 came back as #75).
+  if (!/^97[89]\d{10}$/.test(isbn)) return null;
+  const headers = { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-GB,en;q=0.9" };
+  const get = async (url: string) => {
+    try {
+      const r = await fetch(url, { headers, redirect: "follow", signal: AbortSignal.timeout(12000), cache: "no-store" });
+      const t = r.ok ? await r.text() : "";
+      return /captcha|api-services-support@amazon/i.test(t.slice(0, 20000)) && !t.includes("productTitle") ? "" : t;
+    } catch { return ""; }
+  };
+  const i10 = isbn10(isbn);
+  let html = "";
+  for (const host of ["www.amazon.co.uk", "www.amazon.com"]) {
+    if (i10) html = await get(`https://${host}/dp/${i10}`);
+    if (!html.includes("productTitle")) {
+      // 979 ISBNs have no ISBN-10: find the product through Amazon's search for the ISBN.
+      const s = await get(`https://${host}/s?k=${isbn}&i=stripbooks`);
+      const asin = s.match(/\/dp\/([0-9A-Z]{10})/)?.[1];
+      html = asin ? await get(`https://${host}/dp/${asin}`) : "";
+    }
+    // Make sure it's this ISBN's page (the details list it).
+    if (html.includes("productTitle") && (html.includes(isbn) || html.includes(`${isbn.slice(0, 3)}-${isbn.slice(3)}`) || (i10 && html.includes(i10)))) break;
+    html = "";
+  }
+  if (!html) return null;
+  const named: Record<string, string> = { amp: "&", quot: '"', apos: "'", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", nbsp: " ", hellip: "…", mdash: "—", ndash: "–" };
+  const text = (x: string) => x.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&([a-z]+);/gi, (_, k) => named[k.toLowerCase()] ?? " ").replace(/[ \t]+/g, " ");
+  const title = text(html.match(/id="productTitle"[^>]*>([\s\S]*?)<\/span>/)?.[1] || "").trim();
+  // Byline: <span class="author"> <a>Name</a> … (Author) … — writers and artists only, not translators or editors.
+  const by = html.slice(html.indexOf('id="bylineInfo"'), html.indexOf('id="bylineInfo"') + 8000);
+  const authors = [...by.matchAll(/<span class="author[^"]*"[\s\S]*?<a[^>]*>([^<]+)<\/a>[\s\S]*?\(([^)]+)\)/g)]
+    .filter(m => /author|illustrator|artist|writer|cartoonist/i.test(m[2])).map(m => text(m[1]).trim()).filter(a => a && a.length < 60);
+  const pages = Number(html.match(/fiona_pages[\s\S]{0,600}?<span>\s*(\d{2,4})\s*pages/)?.[1] || html.match(/(\d{2,4}) pages/)?.[1] || 0);
+  // Description: drop banners ("NAMED ONE OF THE BEST BOOKS…"), press quotes and their attributions.
+  const raw = html.match(/id="bookDescription_feature_div"[\s\S]*?a-expander-content[^>]*>([\s\S]*?)<\/div>/)?.[1] || "";
+  const paras = text(raw).split(/\n+/).map(p => p.trim()).filter(Boolean).filter(p => {
+    const letters = p.replace(/[^A-Za-z]/g, "");
+    if (letters.length && p.replace(/[^A-Z]/g, "").length / letters.length > 0.5) return false;          // SHOUTED banner
+    if (/^["“”'‘’«]/.test(p) || /^[–—-]/.test(p)) return false;                                         // a quote, or "—Someone"
+    if (/\b(Kirkus|Publishers Weekly|Booklist|New York Times|Guardian|bestsell|award|praise for)\b/i.test(p) && p.length < 200) return false;
+    return p.length > 40;
+  });
+  let description = "";
+  for (const p of paras) { if ((description + p).length > 1200) break; description += (description ? "\n\n" : "") + p; }
+  // One long block: cut at the last full sentence before 1200 characters.
+  if (!description && paras[0]) { const cut = paras[0].slice(0, 1200); const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! ")); description = end > 300 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, "…"); }
+  return { title, authors, pages, description };
+}

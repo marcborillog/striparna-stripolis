@@ -45,7 +45,7 @@ const T = {
 };
 
 /** Missing something = missing information (red: keeps it off the website; orange: bare) or a price to confirm (can be online). */
-const INFO = sql`(coalesce(image_url, '') = '' or coalesce(description_sl, '') = '' or coalesce(description_en, '') = ''
+const INFO = sql`(coalesce(image_url, '') = '' or (coalesce(description_sl, '') = '' and coalesce(description_en, '') = '')
   or (kind <> 'merch' and (coalesce(pages, 0) = 0 or coalesce(author, '') = '')) or price_cents = 0)`;
 const PRICE = sql`(price_tbc and price_cents > 0)`;
 const LISTS = {
