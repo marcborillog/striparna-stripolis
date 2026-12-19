@@ -43,7 +43,7 @@ export async function getProduct(slug: string) {
 }
 
 /* Opening hours, closed days and the announcement bar: on every page, so kept too. Admin saves clear them ("site"). */
-const hoursCached = unstable_cache(async () => [...await sql<Hours[]>`select * from hours order by dow`], ["hours"], { tags: ["site"], revalidate: 21600 });
+const hoursCached = unstable_cache(async () => [...await sql<Hours[]>`select * from hours order by dow`], ["hours-2"], { tags: ["site"], revalidate: 21600 });
 const closuresCached = unstable_cache(async () => [...await sql<{ day: string; note: string }[]>`
   select to_char(day, 'YYYY-MM-DD') as day, note from closures where day >= current_date - 1 order by day`], ["closures"], { tags: ["site"], revalidate: 21600 });
 const announcementCached = unstable_cache(async () => {

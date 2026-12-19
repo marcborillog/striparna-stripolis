@@ -715,6 +715,13 @@ if (n > 0) {
     console.log("Pinceel prices put back, except Marc's seven.");
   });
   // 17 Dec 2026: a test of "+ Add to Missing" in the Restock search box created this product; nobody asked for it.
+  await once("migration:hours-2026-12-19", async () => {
+    // Marc, 19 Dec: same hours as Google Maps. Mon–Fri 10–18, Sat 10–14 (no lunch break), Sun closed.
+    await sql`update hours set is_open = true, opens = '10:00', closes = '18:00', break_from = '', break_to = '' where dow between 0 and 4`;
+    await sql`update hours set is_open = true, opens = '10:00', closes = '14:00', break_from = '', break_to = '' where dow = 5`;
+    await sql`update hours set is_open = false, break_from = '', break_to = '' where dow = 6`;
+    console.log("Hours: Mon–Fri 10–18, Sat 10–14, Sun closed.");
+  });
   await once("migration:remove-test-hilda-2026-12-17", async () => {
     const r = await sql`delete from products where isbn = '9781909263147' and title = 'Hilda 1 Troll' and stock = 0 and online = false
       and created_at > '2026-12-17' and not exists (select 1 from purchase_orders po, jsonb_array_elements(po.lines) l where l->>'product_id' = products.id::text) returning id`;
