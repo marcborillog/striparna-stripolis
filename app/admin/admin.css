@@ -281,3 +281,28 @@ form.li .grow { flex: 1 1 14em; }
 .psearch-li .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .psearch-li .row .sbtn { min-height: 30px; padding: 3px 12px; font-size: 13px; }
 @media (max-width: 600px) { .psearch-fab { right: 12px; bottom: 12px; } .psearch { right: 12px; bottom: 12px; } }
+
+/* Till basket (Marc, 21 Dec 2026): bottom right, Cash or Card for the whole sale. */
+.tcart { position: fixed; right: 20px; bottom: 20px; z-index: 61; width: min(400px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 40px)); display: flex; flex-direction: column; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.25); overflow: hidden; }
+.tcart-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.tcart-x { border: 0; background: none; font: inherit; font-size: 13px; color: var(--soft); cursor: pointer; text-decoration: underline; }
+.tcart-list { list-style: none; margin: 0; padding: 6px 14px; overflow-y: auto; flex: 1; }
+.tcart-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.tcart-list li:last-child { border-bottom: 0; }
+.tcart-t { min-width: 0; overflow-wrap: anywhere; }
+.tcart-q { display: inline-flex; align-items: center; gap: 6px; }
+.tcart-q button { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font: inherit; cursor: pointer; }
+.tcart-q button:disabled { opacity: .35; cursor: default; }
+.tcart-q span { min-width: 16px; text-align: center; font-weight: 600; }
+.tcart-price { border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; padding: 4px 0; text-align: right; min-width: 64px; text-decoration: underline dotted; text-underline-offset: 3px; color: inherit; }
+.tcart-price.off { color: var(--orange, #c50); }
+.tcart-p { width: 80px; min-height: 32px; padding: 4px 6px; text-align: right; }
+.tcart-hint { margin: 0; padding: 0 14px 8px; }
+.tcart-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--tint); }
+.tcart-foot b { font-size: 20px; margin-left: 6px; }
+.tcart-foot .sbtn { min-height: 44px; padding: 0 16px; }
+@media (max-width: 600px) { .tcart { right: 12px; bottom: 12px; } }
+/* Room under the last comics so the basket never covers them. */
+body:has(.tcart) .till { padding-bottom: 8px; }
+main:has(.tcart) { padding-bottom: 320px; }
+.tcart-fold { border: 0; background: none; font: inherit; padding: 0; cursor: pointer; color: inherit; display: inline-flex; gap: 6px; align-items: center; }

@@ -541,6 +541,32 @@ export async function sellInShop(f: FormData) {
   done("/admin/till", "/admin/inventory", "/admin");
   redirect(`/admin/till?${res}=${id}${s(f, "q") ? `&q=${encodeURIComponent(s(f, "q"))}` : ""}`);
 }
+/** The till basket (Marc, 21 Dec 2026): several comics in one sale, paid in cash or by card. One order, one line per comic. */
+export async function sellCart(f: FormData) {
+  await guard();
+  const pay = s(f, "pay") === "card" ? "card" : "cash";
+  let raw: { id: number; qty: number; price: number }[] = [];
+  try { raw = JSON.parse(String(f.get("lines") || "[]")); } catch { /* nothing to sell */ }
+  const want = raw.map(l => ({ id: Math.floor(Number(l.id)), qty: Math.max(1, Math.min(20, Math.floor(Number(l.qty)) || 1)), price: Math.round(Number(l.price)) }))
+    .filter(l => l.id > 0 && l.price > 0 && l.price < 1_000_000);
+  if (!want.length) redirect("/admin/till");
+  const ps = await sql<{ id: number; author: string; title: string }[]>`select id, author, title from products where id in ${sql(want.map(l => l.id))}`;
+  const lines = want.filter(l => ps.some(p => p.id === l.id));
+  if (!lines.length) redirect("/admin/till");
+  const total = lines.reduce((t, l) => t + l.price * l.qty, 0);
+  const [o] = await sql<{ id: number }[]>`
+    insert into orders (name, email, channel, payment, status, total_cents, shipping)
+    values ('Štacuna', '', 'shop', ${pay}, 'done', ${total}, 'pickup') returning id`;
+  for (const l of lines) {
+    const p = ps.find(x => x.id === l.id)!;
+    await sql`insert into order_items (order_id, product_id, title, qty, price_cents) values (${o.id}, ${p.id}, ${p.author ? `${p.author}: ${p.title}` : p.title}, ${l.qty}, ${l.price})`;
+  }
+  // A copy may be held by someone paying online right now: then nothing is sold, the basket stays and the till says which one.
+  const { ok, short } = await takeStock(o.id, true);
+  done("/admin/till", "/admin/inventory", "/admin");
+  if (!ok) { await sql`delete from orders where id = ${o.id}`; redirect(`/admin/till?cartshort=${encodeURIComponent(short[0] || "")}`); }
+  redirect(`/admin/till?cart=${o.id}`);
+}
 /** A sale with no title: postcards, second-hand, a ticket… */
 export async function sellOther(f: FormData) {
   await guard();

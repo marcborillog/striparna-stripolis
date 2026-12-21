@@ -5,18 +5,18 @@ import { euro, nowInLjubljana } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { AdminShell, adminLang } from "@/components/AdminShell";
 import { Cover } from "@/components/Cover";
-import { sellInShop, sellOther, undoSale } from "../actions";
+import { sellCart, sellOther, undoSale } from "../actions";
 import { OtherSale } from "@/components/OtherSale";
-import { SellButtons } from "@/components/SellButtons";
+import { AddToCart, TillCart } from "@/components/TillCart";
 
 export const dynamic = "force-dynamic";
 
-type Sale = { id: number; payment: string; status: string; total_cents: number; time: string; title: string; qty: number };
+type Sale = { id: number; payment: string; status: string; total_cents: number; time: string; title: string; qty: number; n: number };
 
-export default async function Till({ searchParams }: { searchParams: Promise<{ q?: string; sold?: string; short?: string; other?: string }> }) {
+export default async function Till({ searchParams }: { searchParams: Promise<{ q?: string; sold?: string; short?: string; other?: string; cart?: string; cartshort?: string }> }) {
   const lang = await adminLang();
   const sl = lang === "sl";
-  const { q = "", sold, short, other } = await searchParams;
+  const { q = "", sold, short, other, cart, cartshort } = await searchParams;
   await releaseStaleCheckouts().catch(() => {});
   const like = `%${q.trim()}%`;
   const today = nowInLjubljana().date;
@@ -26,7 +26,8 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
       order by (stock > 0) desc, featured desc, author, title limit ${q.trim() ? 60 : 24}`,
     sql<Sale[]>`select o.id, o.payment, o.status, o.total_cents, to_char(o.created_at at time zone 'Europe/Ljubljana', 'HH24:MI') as time,
         coalesce((select title from order_items where order_id = o.id limit 1), '') as title,
-        coalesce((select qty from order_items where order_id = o.id limit 1), 1) as qty
+        coalesce((select qty from order_items where order_id = o.id limit 1), 1) as qty,
+        (select count(*)::int from order_items where order_id = o.id) as n
       from orders o
       where (o.created_at at time zone 'Europe/Ljubljana')::date = ${today}::date and o.status <> 'cancelled' and o.status <> 'pending_payment'
       order by o.id desc`,
@@ -48,8 +49,8 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
         <OtherSale key={other || "x"} sl={sl} action={sellOther} />
       </div>
       <p className="lead">{sl
-        ? "Ko v štacuni kaj prodaš, ga poišči in klikni Gotovina ali Kartica. Zaloga na spletu se takoj zmanjša."
-        : "When you sell something in the shop, find it and tap Cash or Card. Stock on the website goes down straight away."}</p>
+        ? "Ko v štacuni kaj prodaš, poišči strip in klikni »V košarico« (lahko jih dodaš več). Nato v košarici spodaj desno klikni Gotovina ali Kartica. Zaloga na spletu se takoj zmanjša."
+        : "When you sell something in the shop, find the comic and tap “Add to cart” (add as many as they buy). Then tap Cash or Card in the cart at the bottom right. Stock on the website goes down straight away."}</p>
 
       <p className="small muted" style={{ marginTop: -8 }}>{sl
         ? "To je samo naša evidenca. Davčni račun še naprej izdaj kot do zdaj (davčna blagajna)."
@@ -63,6 +64,10 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
       </div>
 
       {other && (() => { const o = sales.find(x => x.id === Number(other)); return o ? <p className="box" role="status" style={{ fontWeight: 600 }}>✓ {sl ? "Prodano" : "Sold"}: {o.title} · {euro(o.total_cents, lang)} · {o.payment === "card" ? (sl ? "kartica" : "card") : (sl ? "gotovina" : "cash")}</p> : null; })()}
+
+      {cart && (() => { const o = sales.find(x => x.id === Number(cart)); return o ? <p className="box" role="status" style={{ fontWeight: 600 }}>✓ {sl ? "Prodano" : "Sold"}: {o.n > 1 ? `${o.n} ${sl ? "naslovi" : "titles"}` : o.title} · {euro(o.total_cents, lang)} · {o.payment === "card" ? (sl ? "kartica" : "card") : (sl ? "gotovina" : "cash")}</p> : null; })()}
+
+      {cartshort !== undefined && <p className="box warns" role="alert" style={{ fontWeight: 600 }}>✗ {sl ? "Ni prodano" : "Not sold"}{cartshort ? `: ${cartshort}` : ""}. {sl ? "Po sistemu ni več izvoda (morda ga nekdo ravno plačuje na spletu). Odstrani ga iz košarice in preveri zalogo." : "The system has no copy left (someone may be paying for it online right now). Take it out of the cart and check the stock."}</p>}
 
       {justSold && <p className="box" role="status" style={{ fontWeight: 600 }}>✓ {sl ? "Prodano" : "Sold"}: {justSold.title} · {sl ? "ostane" : "left"} {justSold.stock}</p>}
 
@@ -82,7 +87,7 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
               <b>{p.title}</b>
               <span className="muted small">{p.author}</span>
               <span className="small">{euro(p.price_cents, lang)} · {sl ? "na polici" : "in stock"}: <b className={p.stock <= 0 ? "out" : ""}>{p.stock}</b>{heldFor(p.id) > 0 && <> · {heldFor(p.id)} {sl ? "v spletnem plačilu" : "being paid online"}</>}</span>
-              <SellButtons id={p.id} q={q} price={p.price_cents} disabled={p.stock <= 0} sl={sl} action={sellInShop} />
+              <AddToCart id={p.id} title={p.author ? `${p.title} · ${p.author}` : p.title} price={p.price_cents} stock={p.stock} sl={sl} />
             </div>
           </div>
         ))}
@@ -98,7 +103,7 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
             <div className="li" key={x.id}>
               <span className="muted small" style={{ minWidth: 42 }}>{x.time}</span>
               <span className="tag">{inShop ? (x.payment === "cash" ? (sl ? "gotovina" : "cash") : (sl ? "kartica" : "card")) : (sl ? "splet" : "web")}</span>
-              <span className="grow">{x.title}{x.qty > 1 ? ` ×${x.qty}` : ""}</span>
+              <span className="grow">{x.title}{x.n === 1 && x.qty > 1 ? ` ×${x.qty}` : ""}{x.n > 1 ? ` + ${x.n - 1} ${sl ? "več" : "more"}` : ""}</span>
               <b>{euro(x.total_cents, lang)}</b>
               {inShop && <form action={undoSale}><input type="hidden" name="id" value={x.id} /><button className="sbtn" data-confirm={sl ? "Razveljavim to prodajo? Izvodi gredo nazaj na polico." : "Undo this sale? The copies go back on the shelf."} title={sl ? "Razveljavi in vrni na polico" : "Undo and put back on the shelf"}>{sl ? "Razveljavi" : "Undo"}</button></form>}
             </div>
@@ -106,6 +111,7 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
         })}
       </div>
 
+      <TillCart sl={sl} action={sellCart} done={cart} />
     </AdminShell>
   );
 }
