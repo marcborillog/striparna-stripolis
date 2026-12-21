@@ -5,7 +5,7 @@ import { addPinceelResult, addPinceelToMissing, searchPinceel, type PinceelResul
 
 /**
  * Restock's search box, bottom right (Marc, 17 Dec 2026): find any comic at Pinceel and see if they have it in stock.
- * Then: into the cart, or into Missing, which the Restock check follows (and the Monday email reports when it changes).
+ * Then: into the cart, or into Missing, which the Restock check follows (and the Monday email reports when Pinceel has it back).
  */
 export function PinceelSearch({ lang }: { lang: "sl" | "en" }) {
   const sl = lang === "sl";
@@ -46,8 +46,8 @@ export function PinceelSearch({ lang }: { lang: "sl" | "en" }) {
       </form>
       <div className="psearch-body">
         {res === undefined && <p className="muted small">{sl
-          ? "Poišči katerikoli strip na pinceel.be. Dodaš ga lahko v košarico ali med »Manjka«: tam ga preverjamo naprej, vsak ponedeljek tudi sami, in pošljemo e-pošto, če se kaj spremeni."
-          : "Look up any comic on pinceel.be. Add it to the cart, or to \"Missing\": it's checked from then on, every Monday by itself too, with an email when something changes."}</p>}
+          ? "Poišči katerikoli strip na pinceel.be. Dodaš ga lahko v košarico ali med »Manjka«: tam ga preverjamo naprej, vsak ponedeljek tudi sami, in pošljemo e-pošto, ko ga ima Pinceel spet na zalogi."
+          : "Look up any comic on pinceel.be. Add it to the cart, or to \"Missing\": it's checked from then on, every Monday by itself too, with an email when Pinceel has it back in stock."}</p>}
         {res === null && <p className="small" style={{ color: "var(--red)" }}>{sl ? "Pinceel se ne odziva. Poskusi znova." : "Pinceel isn't answering. Try again."}</p>}
         {res && res.length === 0 && <p className="muted small">{sl ? "Pinceel nima ničesar s tem imenom (samo knjige z ISBN)." : "Nothing at Pinceel by that name (books with an ISBN only)."}</p>}
         {res?.map(r => {
