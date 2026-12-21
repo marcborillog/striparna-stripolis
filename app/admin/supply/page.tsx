@@ -21,9 +21,9 @@ const T = {
     to: "Za", subject: "Zadeva", body: "Sporočilo", confirm: (e: string) => `Da, pošlji to naročilo na ${e}`, send: "Pošlji naročilo",
     noEmail: "Pinceel še nima e-pošte. Vpiši jo spodaj.", mailOff: "Pošiljanje iz štacune še ni nastavljeno (Zoho). Odpri v svoji e-pošti in nato označi kot poslano.",
     openMail: "Odpri v e-pošti", sentOther: "Poslal sem drugače, označi kot naročeno", from: "Pošlje",
-    onTheWay: "Na poti", got: "Prišlo", confirmRcv: "Potrdi prejem in dodaj na polico", sentAt: "poslano",
+    onTheWay: "Poslano Pinceelu po e-pošti", wayHint: "Čakamo, da potrdijo. Ko pošljejo račun, ga naložiš v Škatle.", got: "Prišlo", confirmRcv: "Potrdi prejem in dodaj na polico", sentAt: "e-pošta poslana",
     errConfirm: "Za pošiljanje obkljukaj potrditev.", errSend: "E-pošte ni bilo mogoče poslati. Nič ni bilo označeno kot naročeno.", errNoEmail: "Dobavitelj nima e-pošte.",
-    okSent: "Naročilo je poslano. Je med »Na poti«.", discount: "Rabat %", web: "splet", shop: "štacuna",
+    okSent: "E-pošta je poslana Pinceelu. Je med »Poslano Pinceelu po e-pošti«.", discount: "Rabat %", web: "splet", shop: "štacuna",
   },
   en: {
     lead: "Ordering from Pinceel. Check what they have in stock, add it to the cart, send the order. When the parcel arrives, confirm it and the stock updates itself.",
@@ -32,9 +32,9 @@ const T = {
     to: "To", subject: "Subject", body: "Message", confirm: (e: string) => `Yes, send this order to ${e}`, send: "Send order",
     noEmail: "Pinceel has no email yet. Add it below.", mailOff: "Sending from the shop isn't set up yet (Zoho). Open it in your email app, then mark it as sent.",
     openMail: "Open in email app", sentOther: "I sent it another way, mark as ordered", from: "From",
-    onTheWay: "On the way", got: "Arrived", confirmRcv: "Confirm delivery and add to shelf", sentAt: "sent",
+    onTheWay: "Emailed to Pinceel", wayHint: "Waiting for them to confirm. When they send the invoice, upload it in Boxes.", got: "Arrived", confirmRcv: "Confirm delivery and add to shelf", sentAt: "emailed",
     errConfirm: "Tick the confirmation box to send.", errSend: "The email couldn't be sent. Nothing was marked as ordered.", errNoEmail: "This supplier has no email.",
-    okSent: "Order sent. It's now under On the way.", discount: "Discount %", web: "web", shop: "shop",
+    okSent: "Email sent to Pinceel. It's now under Emailed to Pinceel.", discount: "Discount %", web: "web", shop: "shop",
   },
 };
 
@@ -231,6 +231,7 @@ export default async function Supply({ searchParams }: { searchParams: Promise<{
       )}
 
       <h2 style={{ marginTop: 28 }}>{t.onTheWay}</h2>
+      <p className="small muted" style={{ marginTop: -6 }}>{t.wayHint}</p>
       <div className="box">
         {onWay.length === 0 && <p className="muted" style={{ margin: 0 }}>{a.none}</p>}
         {onWay.map(po => (
