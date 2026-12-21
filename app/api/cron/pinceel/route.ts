@@ -13,5 +13,5 @@ export async function GET() {
   const [row] = await sql<{ value: { at: string } }[]>`select value from settings where key = 'pinceel_weekly'`;
   if (row?.value?.at && Date.now() - new Date(row.value.at).getTime() < 5 * 864e5) return Response.json({ skipped: "ran this week", at: row.value.at });
   const r = await weeklyPinceel();
-  return Response.json({ checked: r.checked, in: r.back.length, out: r.gone.length, mailed: r.mailed });
+  return Response.json({ checked: r.checked, in: r.back.length, mailed: r.mailed });
 }

@@ -40,35 +40,37 @@ export async function runPinceelCheck() {
 }
 
 /**
- * The weekly run: check Missing and Last copy at Pinceel and email the shop what changed since the last check
- * (now in stock / no longer in stock). Nothing changed: no email.
+ * The weekly run: check Missing and Last copy at Pinceel (the Restock page shows the result). The email only lists
+ * what we have none of on the shelf, haven't ordered yet (not sent, not in the cart) and Pinceel has back in stock
+ * since the last check (Marc, 21 Dec 2026). Nothing like that: no email.
  */
 export async function weeklyPinceel() {
   const { rows, items, prev } = await runPinceelCheck();
+  // Already in a Pinceel cart that hasn't been sent: we've as good as ordered it.
+  const inCart = new Set((await sql<{ id: number }[]>`select distinct (l->>'product_id')::int as id from purchase_orders po, jsonb_array_elements(po.lines) l
+    where po.status = 'draft' and l->>'product_id' is not null`).map(r => r.id));
   type L = { title: string; isbn: string; price_cents: number | null; shelf: number };
-  const nowIn: L[] = [], gone: L[] = [];
+  const nowIn: L[] = [];
   for (const r of rows) {
     const h = items[r.id], was = prev[r.id]?.state;
     if (!h || h.state === "error" || was === "error") continue;
     const line: L = { title: `${r.author ? r.author + ": " : ""}${r.title}${h.via === "title" && h.title ? ` (Pinceel: ${h.title})` : ""}`, isbn: h.isbn || r.isbn, price_cents: h.price_cents, shelf: r.stock };
+    if (r.stock > 0 || inCart.has(r.id)) continue;   // Last copy, or already in the cart: not in the email
     if (h.state === "stock" && was !== "stock") nowIn.push(line);
-    else if (h.state !== "stock" && was === "stock") gone.push(line);
   }
   let mailed = false;
-  if ((nowIn.length || gone.length) && mailReady()) {
+  if (nowIn.length && mailReady()) {
     const eur = (c: number | null) => (c ? ` · ${(c / 100).toFixed(2).replace(".", ",")} €` : "");
-    const shelf = (n: number) => n <= 0 ? "pošlo / sold out" : "zadnji izvod / last copy";
-    const list = (ls: L[]) => ls.map(b => `- ${b.title} (ISBN ${b.isbn})${eur(b.price_cents)} · ${shelf(b.shelf)}`).join("\n");
+    const list = (ls: L[]) => ls.map(b => `- ${b.title} (ISBN ${b.isbn})${eur(b.price_cents)}`).join("\n");
     const body = [
-      `Tedenski pregled pri Pinceelu / Weekly Pinceel check: ${nowIn.length + gone.length} sprememb / changes.`,
-      nowIn.length && `\nZdaj NA ZALOGI / Now IN STOCK:\n${list(nowIn)}`,
-      gone.length && `\nNi več na zalogi / No longer in stock:\n${list(gone)}`,
+      `Tedenski pregled pri Pinceelu / Weekly Pinceel check.`,
+      `\nPošlo pri nas, zdaj spet na zalogi pri Pinceelu / Sold out here, now back in stock at Pinceel:\n${list(nowIn)}`,
       `\nV košarico jih dodaš tu / Add them to the cart here:\nhttps://striparnastripolis.com/admin/supply`,
     ].filter(Boolean).join("\n");
-    const subject = nowIn.length ? `Pinceel: ${nowIn.length} spet na zalogi / back in stock` : `Pinceel: ${gone.length} ni več na zalogi / out of stock`;
+    const subject = `Pinceel: ${nowIn.length} spet na zalogi / back in stock`;
     try { await sendMail(notifyTo(), subject, body, false); mailed = true; }
     catch (e) { console.error("weeklyPinceel mail", e); }
   }
-  await sql`insert into settings values ('pinceel_weekly', ${sql.json({ at: new Date().toISOString(), checked: rows.length, in: nowIn.length, out: gone.length, mailed })}) on conflict (key) do update set value = excluded.value`;
-  return { checked: rows.length, back: nowIn, gone, mailed };
+  await sql`insert into settings values ('pinceel_weekly', ${sql.json({ at: new Date().toISOString(), checked: rows.length, in: nowIn.length, mailed })}) on conflict (key) do update set value = excluded.value`;
+  return { checked: rows.length, back: nowIn, mailed };
 }
