@@ -115,6 +115,15 @@ export function summarise(rows: SaleRow[], vat: number) {
   return { rev, netRev, cogs, material, units, gross: netRev - cogs - material, margin: netRev ? (netRev - cogs - material) / netRev : 0 };
 }
 
+/** Bottles marked finished in [from, to): their whole price is material that month (Marc, 22 Dec 2026). */
+export async function bottlesFinished(from: string | null, to: string | null) {
+  const [r] = await sql<{ v: number }[]>`select coalesce(sum(cost_cents), 0)::int as v from bottles
+    where finished_at is not null
+      and (${from}::date is null or (finished_at at time zone 'Europe/Ljubljana')::date >= ${from}::date)
+      and (${to}::date is null or (finished_at at time zone 'Europe/Ljubljana')::date < ${to}::date)`;
+  return r?.v ?? 0;
+}
+
 /** Cash that should be in the till: last count + cash sales and cash income since − expenses paid from the till since. */
 export async function cashNow() {
   const [c] = await sql<{ counted: number | null; at: string | null; sales: number; income: number; spent: number }[]>`

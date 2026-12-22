@@ -85,9 +85,9 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
         <div className="till-drinks">
           <b className="small">{sl ? "Pijača" : "Drinks"}</b>
           {drinks.map(d => (
-            <div key={d.id} className={`tdrink ${d.stock <= 0 ? "out" : ""}`}>
-              <span><b>{d.title}</b> <span className="muted small">{euro(d.price_cents, lang)} · {d.stock}</span></span>
-              <AddToCart id={d.id} title={d.title} price={d.price_cents} stock={d.stock} sl={sl} />
+            <div key={d.id} className={`tdrink ${!d.poured && d.stock <= 0 ? "out" : ""}`}>
+              <span><b>{d.title}</b> <span className="muted small">{euro(d.price_cents, lang)}{d.poured ? "" : ` · ${d.stock}`}</span></span>
+              <AddToCart id={d.id} title={d.title} price={d.price_cents} stock={d.poured ? 99 : d.stock} sl={sl} />
             </div>
           ))}
         </div>

@@ -1190,13 +1190,14 @@ export async function addDrink(f: FormData) {
   const name = s(f, "name", 80);
   const price = euroCents(s(f, "price"));
   if (!name || !price) redirect("/admin/drinks?err=new");
-  const units = Math.max(0, Math.min(9999, Math.floor(n(f, "units") || 0)));
-  const paid = s(f, "paid") ? euroCents(s(f, "paid"), true) : null;
-  const cost = units > 0 && paid !== null ? Math.round(paid / units) : null;
+  const poured = f.get("poured") === "on";
+  const units = poured ? 0 : Math.max(0, Math.min(9999, Math.floor(n(f, "units") || 0)));
+  const paid = !poured && s(f, "paid") ? euroCents(s(f, "paid"), true) : null;
+  const cost = poured ? 0 : units > 0 && paid !== null ? Math.round(paid / units) : null;
   const base = `pijaca-${name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
   const [taken] = await sql`select 1 from products where slug = ${base}`;
-  await sql`insert into products (slug, title, price_cents, kind, stock, min_stock, online, cost_cents, lang)
-    values (${taken ? `${base}-${Date.now() % 10000}` : base}, ${name}, ${price}, 'drink', ${cost !== null ? units : 0}, 0, false, ${cost}, '')`;
+  await sql`insert into products (slug, title, price_cents, kind, stock, min_stock, online, cost_cents, lang, poured)
+    values (${taken ? `${base}-${Date.now() % 10000}` : base}, ${name}, ${price}, 'drink', ${cost !== null ? units : 0}, 0, false, ${cost}, '', ${poured})`;
   done("/admin/drinks", "/admin/till");
   redirect("/admin/drinks");
 }
@@ -1221,7 +1222,7 @@ export async function editDrink(f: FormData) {
   const price = euroCents(s(f, "price"));
   const stock = s(f, "stock") === "" ? null : Math.max(0, Math.floor(n(f, "stock")));
   if (price) await sql`update products set price_cents = ${price}, updated_at = now() where id = ${id} and kind = 'drink'`;
-  if (stock !== null) await sql`update products set stock = ${stock}, updated_at = now() where id = ${id} and kind = 'drink'`;
+  if (stock !== null) await sql`update products set stock = ${stock}, updated_at = now() where id = ${id} and kind = 'drink' and not poured`;
   done("/admin/drinks", "/admin/till");
   redirect("/admin/drinks");
 }
@@ -1233,5 +1234,50 @@ export async function deleteDrink(f: FormData) {
   if (sold) await sql`update products set stock = 0, min_stock = -1, updated_at = now() where id = ${id} and kind = 'drink'`;
   else await sql`delete from products where id = ${id} and kind = 'drink'`;
   done("/admin/drinks", "/admin/till");
+  redirect("/admin/drinks");
+}
+
+/* ---------- bottles (Marc, 22 Dec 2026): glasses and cocktails are poured from bottles; a bottle's cost counts when it is finished ---------- */
+/** We bought bottles: name (e.g. "Coca-Cola 1,5 l"), how many, what we paid for all of them. */
+export async function addBottles(f: FormData) {
+  await guard();
+  const name = s(f, "name", 60);
+  const count = Math.max(1, Math.min(50, Math.floor(n(f, "count") || 1)));
+  const paid = euroCents(s(f, "paid"), true);
+  if (!name || paid === null) redirect("/admin/drinks?err=bottle");
+  const each = Math.round(paid / count);
+  for (let i = 0; i < count; i++) await sql`insert into bottles (name, cost_cents) values (${name}, ${i === count - 1 ? paid - each * (count - 1) : each})`;
+  done("/admin/drinks", "/admin");
+  redirect("/admin/drinks?ok=b");
+}
+/** A bottle is empty: the oldest unfinished one with that name; its price becomes this month's material. */
+export async function finishBottle(f: FormData) {
+  await guard();
+  const name = s(f, "name", 60);
+  await sql`update bottles set finished_at = now() where id = (select id from bottles where name = ${name} and finished_at is null order by bought_at, id limit 1)`;
+  done("/admin/drinks", "/admin");
+  redirect("/admin/drinks");
+}
+/** Pressed "finished" by mistake. */
+export async function unfinishBottle(f: FormData) {
+  await guard();
+  await sql`update bottles set finished_at = null where id = ${n(f, "id")}`;
+  done("/admin/drinks", "/admin");
+  redirect("/admin/drinks");
+}
+/** Entered by mistake: take one unfinished bottle with that name off the list. */
+export async function removeBottle(f: FormData) {
+  await guard();
+  const name = s(f, "name", 60);
+  await sql`delete from bottles where id = (select id from bottles where name = ${name} and finished_at is null order by bought_at desc, id desc limit 1)`;
+  done("/admin/drinks", "/admin");
+  redirect("/admin/drinks");
+}
+/** Switch a drink between "by the unit" (beer: stock and cost per unit) and "poured from bottles" (no stock, no cost per glass). */
+export async function setPoured(f: FormData) {
+  await guard();
+  const poured = f.get("poured") === "1";
+  await sql`update products set poured = ${poured}, cost_cents = ${poured ? 0 : null}, stock = 0, updated_at = now() where id = ${n(f, "id")} and kind = 'drink'`;
+  done("/admin/drinks", "/admin/till", "/admin");
   redirect("/admin/drinks");
 }

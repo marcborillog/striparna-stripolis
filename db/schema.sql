@@ -261,3 +261,14 @@ create table if not exists book_of_month (
 );
 
 alter table subscribers add column if not exists kids boolean not null default false;   -- SL-only list: comics for kids (Marc, 12 Dec)
+
+-- Bottles (Marc, 22 Dec 2026): glasses and cocktails are poured from bottles. They sell without a stock count and
+-- cost nothing at the till; a bottle's whole price counts as material the day it is marked finished.
+alter table products add column if not exists poured boolean not null default false;
+create table if not exists bottles (
+  id serial primary key,
+  name text not null,
+  cost_cents integer not null default 0,
+  bought_at timestamptz not null default now(),
+  finished_at timestamptz
+);

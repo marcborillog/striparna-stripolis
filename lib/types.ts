@@ -14,6 +14,7 @@ export type Product = {
   image_url: string;
   stock: number;
   min_stock: number;
+  poured?: boolean;
   supplier_id: number | null;
   online: boolean;
   featured: boolean;

@@ -22,7 +22,9 @@ export async function takeStock(orderId: number, strict = false): Promise<{ ok: 
         where order_id = ${orderId} and product_id is not null group by product_id`;
       const short: string[] = [];
       for (const i of items) {
-        const [r] = await tx`update products set stock = stock - ${i.qty}, updated_at = now() where id = ${i.product_id} and stock >= ${i.qty} returning id`;
+        // Glasses and cocktails poured from bottles (Marc, 22 Dec 2026) have no stock count.
+        const [r] = await tx`update products set stock = case when poured then stock else stock - ${i.qty} end, updated_at = now()
+          where id = ${i.product_id} and (poured or stock >= ${i.qty}) returning id`;
         if (r) continue;
         if (strict) throw new Short(i.title);
         short.push(i.title);
@@ -44,7 +46,7 @@ export async function putBackStock(orderId: number) {
     if (!o) return;
     await tx`update products p set stock = p.stock + x.qty, updated_at = now()
       from (select product_id, sum(qty)::int as qty from order_items where order_id = ${orderId} and product_id is not null group by product_id) x
-      where x.product_id = p.id`;
+      where x.product_id = p.id and not p.poured`;
   });
   stockChanged();
 }

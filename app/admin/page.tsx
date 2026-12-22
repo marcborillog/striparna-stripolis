@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { euro, nowInLjubljana } from "@/lib/format";
-import { moneyIn, range, sourceOf, stripeFee, summarise, vatPct } from "@/lib/finance";
+import { bottlesFinished, moneyIn, range, sourceOf, stripeFee, summarise, vatPct } from "@/lib/finance";
 import { AdminShell, adminLang, adminUser } from "@/components/AdminShell";
 import { saveFixed } from "./actions";
 
@@ -62,7 +62,9 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
       order by days desc, p.title limit 8`,
   ]);
   const fixed = Number(fixedRow?.value ?? 60000);
-  const s = summarise(sales, vat);
+  // Material = drinks sold by the unit (beer) + bottles finished this period (Coca-Cola, tonic… for glasses and cocktails).
+  const s0 = summarise(sales, vat);
+  const s = { ...s0, material: s0.material + await bottlesFinished(from, to) };
   const cash = sales.filter(r => ["shop_cash", "web_pickup"].includes(sourceOf(r))).reduce((a, r) => a + r.qty * r.price_cents, 0);
   const bank = s.rev - cash;
   const cards = new Map<number, number>(); for (const r of sales) if (sourceOf(r) === "web_card") cards.set(r.order_id, r.total_cents);
