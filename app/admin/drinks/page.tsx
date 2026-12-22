@@ -12,14 +12,14 @@ type D = { id: number; title: string; price_cents: number; stock: number; cost_c
 
 const T = {
   sl: {
-    title: "Pijača", lead: "Pijača je zaloga kot stripi. Ko jo kupiš, vpiši koliko enot in koliko je stalo vse skupaj: sistem izračuna ceno na enoto. Prodaš jo v Prodaji. Kot strošek meseca šteje samo prodana pijača; kar ostane, počaka na naslednji dogodek.",
+    title: "Stroški", lead: "Pijača je zaloga kot stripi. Ko jo kupiš, vpiši koliko enot in koliko je stalo vse skupaj: sistem izračuna ceno na enoto. Prodaš jo v Prodaji. Kot strošek meseca šteje samo prodana pijača; kar ostane, počaka na naslednji dogodek.",
     name: "Pijača", price: "Prodajna cena", stock: "Na zalogi", cost: "Stane nas", margin: "Zaslužek na enoto", sold: "Prodano",
     buy: "Kupili smo", units: "Enot", paid: "Plačano skupaj (€)", add: "Dodaj", newT: "Nova pijača", newHint: "Npr. Pivo 0,5 l · 3 €. Prvi nakup lahko vpišeš takoj ali pozneje.",
     edit: "Popravi", save: "Shrani", del: "Odstrani", delQ: "Odstranim to pijačo iz seznama?", none: "Še ni nobene pijače. Dodaj prvo spodaj.",
     err: "Manjka ime, cena ali število enot in znesek.", ok: "Zaloga posodobljena.", unknown: "ni znano", count: "Popravi zalogo (štetje)",
   },
   en: {
-    title: "Drinks", lead: "Drinks are stock, like the comics. When you buy some, enter how many units and what they cost in total: the system works out the cost per unit. Sell them on the Sell page. Only the drinks sold count as a cost in the month; what's left waits for the next event.",
+    title: "Expenses", lead: "Drinks are stock, like the comics. When you buy some, enter how many units and what they cost in total: the system works out the cost per unit. Sell them on the Sell page. Only the drinks sold count as a cost in the month; what's left waits for the next event.",
     name: "Drink", price: "Sale price", stock: "In stock", cost: "Costs us", margin: "Profit per unit", sold: "Sold",
     buy: "We bought", units: "Units", paid: "Paid in total (€)", add: "Add", newT: "New drink", newHint: "E.g. Beer 0.5 l · €3. Enter the first purchase now or later.",
     edit: "Edit", save: "Save", del: "Remove", delQ: "Remove this drink from the list?", none: "No drinks yet. Add the first one below.",
