@@ -10,8 +10,8 @@ export const VISIBLE = sql`online and price_cents > 0 and (kind = 'merch' or coa
  * read from the database once and kept: every admin save, sale and web order clears it at once (revalidateTag("products")),
  * and it is read again at most every 6 hours anyway. Pages take what they need from it instead of asking the database. */
 const productList = unstable_cache(async () => [...await sql<Product[]>`
-    select * from products
-    order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`], ["products-all-10"], { tags: ["products"], revalidate: 21600 });
+    select * from products where kind <> 'drink'   -- drinks are sold in the shop only (Marc, 22 Dec 2026)
+    order by featured desc, hero_rank nulls last, (badge = 'new') desc, author, title`], ["products-all-11"], { tags: ["products"], revalidate: 21600 });
 /** Same rule as VISIBLE, for the cached list. */
 export const isVisible = (p: Product) => p.online && p.price_cents > 0 && (p.kind === "merch" || (p.pages ?? 0) > 0);
 

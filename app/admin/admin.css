@@ -306,3 +306,19 @@ form.li .grow { flex: 1 1 14em; }
 body:has(.tcart) .till { padding-bottom: 8px; }
 main:has(.tcart) { padding-bottom: 320px; }
 .tcart-fold { border: 0; background: none; font: inherit; padding: 0; cursor: pointer; color: inherit; display: inline-flex; gap: 6px; align-items: center; }
+
+/* Drinks (Marc, 22 Dec 2026) */
+.till-drinks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--tint); }
+.till-drinks > b { width: 100%; }
+.tdrink { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font-size: 14px; }
+.tdrink > div { margin-top: 2px !important; }
+.tdrink.out { opacity: .55; }
+.drinks { display: grid; gap: 10px; }
+.drink-top { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; font-size: 14px; }
+.drink-name { font-size: 17px; flex-basis: 100%; }
+.drink-buy, .drink-new { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 10px; }
+.drink-buy label, .drink-new label { display: grid; gap: 2px; }
+.drink-buy .ainput { width: 110px; }
+.drink-new { flex-direction: column; align-items: stretch; max-width: 420px; }
+.drink-new .sbtn { align-self: start; }
+.drink-edit summary { cursor: pointer; margin-top: 10px; }

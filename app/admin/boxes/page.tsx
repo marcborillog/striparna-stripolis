@@ -58,7 +58,7 @@ export default async function Boxes({ searchParams }: { searchParams: Promise<Re
   const isbns = [...new Set(boxes.filter(b => b.status === "coming").flatMap(b => b.lines.map(l => l.isbn)))];
   const byIsbn = new Map((isbns.length ? await sql<P[]>`select id, title, author, isbn, price_cents, price_tbc from products where isbn = any(${isbns})` : []).map(p => [p.isbn, p]));
   const comingLines = boxes.filter(b => b.status === "coming").flatMap(b => b.lines);
-  const catalogue = comingLines.length ? await sql<P[]>`select id, title, author, isbn, price_cents, price_tbc from products where kind <> 'merch' order by title` : [];
+  const catalogue = comingLines.length ? await sql<P[]>`select id, title, author, isbn, price_cents, price_tbc from products where kind not in ('merch', 'drink') order by title` : [];
   const byId = new Map(catalogue.map(p => [p.id, p]));
   /** The suggested match first, then other likely titles, so it's easy to pick the right one. */
   const options = (l: Line) => {

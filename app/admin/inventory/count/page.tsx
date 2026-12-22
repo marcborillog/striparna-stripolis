@@ -11,7 +11,7 @@ export default async function Count({ searchParams }: { searchParams: Promise<{ 
   const sl = lang === "sl";
   const { saved } = await searchParams;
   const [products, [last]] = await Promise.all([
-    sql<Product[]>`select * from products order by author, title`,
+    sql<Product[]>`select * from products where kind <> 'drink' order by author, title`,
     sql<{ value: { at: string } }[]>`select value from settings where key = 'last_count'`,
   ]);
   const lastAt = last?.value?.at ? new Date(last.value.at).toLocaleDateString(sl ? "sl-SI" : "en-GB", { timeZone: "Europe/Ljubljana" }) : null;

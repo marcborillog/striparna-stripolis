@@ -101,16 +101,18 @@ export const SECOND_HAND = /rabljen|second[ -]?hand|segunda mano|antikvar/i;
 /** Revenue, cost of the copies sold and gross profit for a set of sale rows. */
 export function summarise(rows: SaleRow[], vat: number) {
   // Free-amount sales (no title) count as money in but not in the margin: we don't know what they cost.
-  let rev = 0, netRev = 0, cogs = 0, units = 0;
+  let rev = 0, netRev = 0, cogs = 0, units = 0, material = 0;
   for (const r of rows) {
     rev += r.qty * r.price_cents;
     // Marc 16 Dec 2026: second-hand books sold at the till cost us nothing, so they count at 100 % margin.
     if (!r.product_id && !SECOND_HAND.test(r.title || "")) continue;
     netRev += r.qty * net(r.price_cents, vat);
-    cogs += r.product_id ? r.qty * unitCost(r.price_cents, r.cost_cents, r.discount_pct, vat) : 0;
+    const c = r.product_id ? r.qty * unitCost(r.price_cents, r.cost_cents, r.discount_pct, vat) : 0;
+    // Drinks (Marc, 22 Dec 2026): what the ones sold cost us, on its own line ("material"); the rest is comics.
+    if (r.kind === "drink") material += c; else cogs += c;
     units += r.qty;
   }
-  return { rev, netRev, cogs, units, gross: netRev - cogs, margin: netRev ? (netRev - cogs) / netRev : 0 };
+  return { rev, netRev, cogs, material, units, gross: netRev - cogs - material, margin: netRev ? (netRev - cogs - material) / netRev : 0 };
 }
 
 /** Cash that should be in the till: last count + cash sales and cash income since − expenses paid from the till since. */

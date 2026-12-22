@@ -720,7 +720,7 @@ export async function uploadInvoice(f: FormData) {
   if (dup) redirect(`/admin/boxes?err=dup&id=${dup.id}`);
   // Which of our comics is each line? ISBN first, then title (same volume number). Unmatched lines become new titles.
   const { bestMatch } = await import("@/lib/match");
-  const catalogue = await sql<{ id: number; title: string; author: string; isbn: string }[]>`select id, title, author, isbn from products where kind <> 'merch'`;
+  const catalogue = await sql<{ id: number; title: string; author: string; isbn: string }[]>`select id, title, author, isbn from products where kind not in ('merch', 'drink')`;
   const lines: (ReturnType<typeof withUnitCost>[number] & { match_id?: number; match_how?: string })[] =
     withUnitCost(inv.lines, inv.transport_cents).map(l => ({ ...l, title: titleCase(l.title) }));
   for (const l of lines) {
@@ -1181,4 +1181,57 @@ export async function saveTexts(f: FormData) {
   await sql`insert into settings values ('texts', ${sql.json(value)}) on conflict (key) do update set value = excluded.value`;
   revalidateTag("site");
   revalidatePath("/admin/texts");
+}
+
+/* ---------- drinks (Marc, 22 Dec 2026): stock like comics, sold at the till; cost per unit from what we paid ---------- */
+/** A new drink: name, the price we sell it at, and optionally the first purchase (units + what we paid in total). */
+export async function addDrink(f: FormData) {
+  await guard();
+  const name = s(f, "name", 80);
+  const price = euroCents(s(f, "price"));
+  if (!name || !price) redirect("/admin/drinks?err=new");
+  const units = Math.max(0, Math.min(9999, Math.floor(n(f, "units") || 0)));
+  const paid = s(f, "paid") ? euroCents(s(f, "paid"), true) : null;
+  const cost = units > 0 && paid !== null ? Math.round(paid / units) : null;
+  const base = `pijaca-${name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+  const [taken] = await sql`select 1 from products where slug = ${base}`;
+  await sql`insert into products (slug, title, price_cents, kind, stock, min_stock, online, cost_cents, lang)
+    values (${taken ? `${base}-${Date.now() % 10000}` : base}, ${name}, ${price}, 'drink', ${cost !== null ? units : 0}, 0, false, ${cost}, '')`;
+  done("/admin/drinks", "/admin/till");
+  redirect("/admin/drinks");
+}
+/** We bought more: units + what we paid in total. The cost per unit becomes the average of what's on the shelf and the new ones. */
+export async function buyDrink(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const units = Math.max(0, Math.min(9999, Math.floor(n(f, "units") || 0)));
+  const paid = euroCents(s(f, "paid"), true);
+  if (!id || !units || paid === null) redirect("/admin/drinks?err=buy");
+  await sql`update products set
+      cost_cents = round((greatest(stock, 0) * coalesce(cost_cents, 0) + ${paid}) / (greatest(stock, 0) + ${units})::numeric)::int,
+      stock = greatest(stock, 0) + ${units}, updated_at = now()
+    where id = ${id} and kind = 'drink'`;
+  done("/admin/drinks", "/admin/till", "/admin");
+  redirect(`/admin/drinks?ok=${id}`);
+}
+/** Sale price, or a stock correction (a count after an event, a broken bottle…). */
+export async function editDrink(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const price = euroCents(s(f, "price"));
+  const stock = s(f, "stock") === "" ? null : Math.max(0, Math.floor(n(f, "stock")));
+  if (price) await sql`update products set price_cents = ${price}, updated_at = now() where id = ${id} and kind = 'drink'`;
+  if (stock !== null) await sql`update products set stock = ${stock}, updated_at = now() where id = ${id} and kind = 'drink'`;
+  done("/admin/drinks", "/admin/till");
+  redirect("/admin/drinks");
+}
+/** Remove a drink we no longer sell. One that was ever sold stays (its sales need it): it only leaves the till. */
+export async function deleteDrink(f: FormData) {
+  await guard();
+  const id = n(f, "id");
+  const [sold] = await sql`select 1 from order_items where product_id = ${id} limit 1`;
+  if (sold) await sql`update products set stock = 0, min_stock = -1, updated_at = now() where id = ${id} and kind = 'drink'`;
+  else await sql`delete from products where id = ${id} and kind = 'drink'`;
+  done("/admin/drinks", "/admin/till");
+  redirect("/admin/drinks");
 }

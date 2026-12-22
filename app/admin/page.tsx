@@ -13,7 +13,7 @@ const T = {
     hi: (n: string) => (n ? `Živjo, ${n}.` : "Živjo."), month: "Ta mesec", last: "Prejšnji mesec",
     sell: "Prodaj strip", upload: "Naloži račun",
     covered: (f: string) => `${f} pokrito ✓`, profit: "Dobiček", perHead: "na osebo", missing: (f: string) => `Do ${f} manjka še`, of: "pokrito",
-    sales: "Prodaja", cash: "gotovina (blagajna)", bank: "banka (kartica + splet)", vat: "DDV", cogs: "Kaj so nas stali prodani stripi (s prevozom)", fees: "Provizije Stripe (ocena)",
+    sales: "Prodaja", cash: "gotovina (blagajna)", bank: "banka (kartica + splet)", vat: "DDV", cogs: "Kaj so nas stali prodani stripi (s prevozom)", material: "Kaj nas je stal prodani material (pijača)", fees: "Provizije Stripe (ocena)",
     earned: "Zaslužek", fixed: "Najemnina + računi", result: "Ostane", toCover: "Do pokritja fiksnih stroškov še",
     shouldHave: "Ta mesec bi moralo priti", inCash: "v blagajno", inBank: "na banko", paidBoxes: "plačani računi (banka)",
     boxes: "Paketi", onWay: (n: number) => `${n} na poti`, toPay: "za plačati", none: "ni nič odprtega",
@@ -24,7 +24,7 @@ const T = {
     hi: (n: string) => (n ? `Hi, ${n}.` : "Hi."), month: "This month", last: "Last month",
     sell: "Sell a comic", upload: "Upload invoice",
     covered: (f: string) => `${f} covered ✓`, profit: "Profit", perHead: "per head", missing: (f: string) => `Still missing to reach ${f}`, of: "covered",
-    sales: "Sales", cash: "cash (till)", bank: "bank (card + web)", vat: "VAT", cogs: "What the comics sold cost us (incl. transport)", fees: "Stripe fees (estimate)",
+    sales: "Sales", cash: "cash (till)", bank: "bank (card + web)", vat: "VAT", cogs: "What the comics sold cost us (incl. transport)", material: "What the material sold cost us (drinks)", fees: "Stripe fees (estimate)",
     earned: "Earned", fixed: "Rent + bills", result: "Left over", toCover: "Still to cover the fixed costs",
     shouldHave: "This month should have gone", inCash: "into the till", inBank: "into the bank", paidBoxes: "invoices paid (bank)",
     boxes: "Boxes", onWay: (n: number) => `${n} on the way`, toPay: "to pay", none: "nothing open",
@@ -51,14 +51,14 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
         select oi.product_id, sum(oi.qty)::int as sold from order_items oi join orders o on o.id = oi.order_id
         where o.status not in ('cancelled', 'pending_payment') and o.created_at > now() - interval '90 days' and oi.product_id is not null group by 1
       ) s on s.product_id = p.id
-      where p.stock <= 1 and p.kind <> 'merch' order by s.sold desc, p.stock, p.title limit 8`,
+      where p.stock <= 1 and p.kind not in ('merch', 'drink') order by s.sold desc, p.stock, p.title limit 8`,
     // On the shelf for 60+ days without a sale: post it, put it in the surprise box, or make a pack.
     sql<{ id: number; title: string; stock: number; days: number }[]>`
       select p.id, p.title, p.stock, (now()::date - coalesce(l.at, p.created_at)::date) as days from products p left join (
         select oi.product_id, max(o.created_at) as at from order_items oi join orders o on o.id = oi.order_id
         where o.status not in ('cancelled', 'pending_payment') and oi.product_id is not null group by 1
       ) l on l.product_id = p.id
-      where p.stock > 0 and p.kind <> 'merch' and coalesce(l.at, p.created_at) < now() - interval '60 days'
+      where p.stock > 0 and p.kind not in ('merch', 'drink') and coalesce(l.at, p.created_at) < now() - interval '60 days'
       order by days desc, p.title limit 8`,
   ]);
   const fixed = Number(fixedRow?.value ?? 60000);
@@ -68,7 +68,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
   const cards = new Map<number, number>(); for (const r of sales) if (sourceOf(r) === "web_card") cards.set(r.order_id, r.total_cents);
   const fees = [...cards.values()].reduce((a, v) => a + stripeFee(v), 0);
   const vatPart = s.rev - s.rev / (1 + vat / 100);
-  const earned = s.rev - vatPart - s.cogs - fees;
+  const earned = s.rev - vatPart - s.cogs - s.material - fees;
   const left = earned - fixed;
   const e = (c: number) => euro(Math.round(c), lang);
 
@@ -93,6 +93,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
         <div className="li sub"><span className="grow">· {t.bank}</span><span>{e(bank)}</span></div>
         {vat > 0 && <div className="li"><span className="grow">− {t.vat} {vat} %</span><span>{e(vatPart)}</span></div>}
         <div className="li"><span className="grow">− {t.cogs}</span><span>{e(s.cogs)}</span></div>
+        <div className="li"><span className="grow">− {t.material}</span><span>{e(s.material)}</span></div>
         {fees > 0 && <div className="li"><span className="grow">− {t.fees}</span><span>{e(fees)}</span></div>}
         <div className="li"><span className="grow"><b>= {t.earned}</b></span><b>{e(earned)}</b></div>
         <div className="li"><span className="grow">− {t.fixed}</span><span>{e(fixed)}</span></div>

@@ -20,9 +20,9 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
   await releaseStaleCheckouts().catch(() => {});
   const like = `%${q.trim()}%`;
   const today = nowInLjubljana().date;
-  const [products, sales, held] = await Promise.all([
+  const [products, sales, held, drinks] = await Promise.all([
     sql<Product[]>`select * from products
-      where (${q.trim()} = '' or author ilike ${like} or title ilike ${like} or isbn = ${q.trim()})
+      where kind <> 'drink' and (${q.trim()} = '' or author ilike ${like} or title ilike ${like} or isbn = ${q.trim()})
       order by (stock > 0) desc, featured desc, author, title limit ${q.trim() ? 60 : 24}`,
     sql<Sale[]>`select o.id, o.payment, o.status, o.total_cents, to_char(o.created_at at time zone 'Europe/Ljubljana', 'HH24:MI') as time,
         coalesce((select title from order_items where order_id = o.id limit 1), '') as title,
@@ -34,6 +34,8 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
     // Copies held right now by someone paying online (released after 30 minutes if they don't pay).
     sql<{ product_id: number; qty: number }[]>`select oi.product_id, sum(oi.qty)::int as qty from order_items oi join orders o on o.id = oi.order_id
       where o.status = 'pending_payment' and o.stock_taken and oi.product_id is not null group by oi.product_id`,
+    // Drinks (Marc, 22 Dec 2026): always at hand, above the comics.
+    sql<Product[]>`select * from products where kind = 'drink' and min_stock >= 0 order by title`,
   ]);
   const heldFor = (id: number) => held.find(h => h.product_id === id)?.qty ?? 0;
   const shop = sales.filter(x => x.payment === "cash" || x.payment === "card");
@@ -78,6 +80,18 @@ export default async function Till({ searchParams }: { searchParams: Promise<{ q
         <button className="sbtn dark">{sl ? "Išči" : "Search"}</button>
         {q && <Link className="sbtn" href="/admin/till">×</Link>}
       </form>
+
+      {drinks.length > 0 && (
+        <div className="till-drinks">
+          <b className="small">{sl ? "Pijača" : "Drinks"}</b>
+          {drinks.map(d => (
+            <div key={d.id} className={`tdrink ${d.stock <= 0 ? "out" : ""}`}>
+              <span><b>{d.title}</b> <span className="muted small">{euro(d.price_cents, lang)} · {d.stock}</span></span>
+              <AddToCart id={d.id} title={d.title} price={d.price_cents} stock={d.stock} sl={sl} />
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="till">
         {products.map(p => (

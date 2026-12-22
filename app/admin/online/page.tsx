@@ -62,7 +62,7 @@ export default async function Online({ searchParams }: { searchParams: Promise<{
   const lang = await adminLang();
   const t = T[lang];
   const sp = await searchParams;
-  const base = sql`kind <> 'merch' and (stock > 0 or online)`;
+  const base = sql`kind not in ('merch', 'drink') and (stock > 0 or online)`;
   const [counts] = await sql<(Record<List, number> & Record<Sub, number>)[]>`
     select count(*) filter (where ${LISTS.missing})::int as missing, count(*) filter (where ${LISTS.hidden})::int as hidden,
       count(*) filter (where ${LISTS.online})::int as online, count(*)::int as all,
