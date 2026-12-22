@@ -666,6 +666,12 @@ if (n > 0) {
       on conflict (email) do update set lang = 'sl', kids = true`;
     console.log("Added 1 newsletter subscriber by hand (kids).");
   });
+  // Marc 2026-12-22: Slovenian kids' newsletter only. Nobody is emailed.
+  await once("migration:subs-hand-2026-12-22", async () => {
+    await sql`insert into subscribers (email, lang, comics, events, kids) values ('sa.shortcut20@gmail.com', 'sl', false, false, true)
+      on conflict (email) do update set lang = 'sl', kids = true`;
+    console.log("Added 1 newsletter subscriber by hand (kids).");
+  });
   // Marc 2026-12-14: order #444 from the old Ecwid shop (1 Dec 2026), paid by card there, to pick up at Poljanska.
   // Entered as a paid web order waiting for pickup, and its copy is taken off the shelf. Nobody is emailed.
   await once("migration:ecwid-order-444-2026-12-14", async () => {
