@@ -36,11 +36,19 @@ export function zoneOf(code: string): Zone | null {
   return null;
 }
 
+/** Outside the EU (Marc, 22 Dec 2026, after a 916 g parcel to Singapore that the post office would weigh over 1 kg):
+ *  a parcel this close below a band's limit pays the next band, so a heavier envelope or book can't cost us money. */
+export const FAR_MARGIN_G = 100;
+
 /** Postage in cents for a parcel of `grams` (packaging included), or null if too heavy / unknown country. */
 export function postage(code: string, grams: number): number | null {
   const z = zoneOf(code);
   if (!z || grams > MAX_G) return null;
-  return RATES[z].find(([g]) => grams <= g)?.[1] ?? null;
+  const bands = RATES[z];
+  let i = bands.findIndex(([g]) => grams <= g);
+  if (i < 0) return null;
+  if ((z === "europe" || z === "world") && grams > bands[i][0] - FAR_MARGIN_G && i + 1 < bands.length) i++;
+  return bands[i][1];
 }
 
 /** Grams we assume for a product whose weight is still unknown. */
