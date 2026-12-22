@@ -1223,21 +1223,18 @@ export async function editDrink(f: FormData) {
   const stock = s(f, "stock") === "" ? null : Math.max(0, Math.floor(n(f, "stock")));
   if (price) await sql`update products set price_cents = ${price}, updated_at = now() where id = ${id} and kind = 'drink'`;
   if (stock !== null) await sql.begin(async tx => {
-    const [p] = await tx<{ stock: number; cost_cents: number | null }[]>`select stock, cost_cents from products where id = ${id} and kind = 'drink' and not poured for update`;
+    const [p] = await tx<{ stock: number; cost_cents: number | null; sold: number }[]>`select stock, cost_cents,
+        coalesce((select sum(oi.qty) from order_items oi join orders o on o.id = oi.order_id where oi.product_id = products.id and o.status = 'done'), 0)::int as sold
+      from products where id = ${id} and kind = 'drink' and not poured for update`;
     if (!p) return;
-    // Fewer than on the list (we drank some, one broke): those count as material this month at their cost per unit.
-    if (stock < p.stock) await tx`insert into drink_used (product_id, qty, cost_cents) values (${id}, ${p.stock - stock}, ${(p.stock - stock) * (p.cost_cents ?? 0)})`;
+    // Fewer than on the list (Marc, 22 Dec 2026: "we drank one ourselves"): what we paid is spread over the beers
+    // that are sold or still to sell, so each one's cost (and profit) reflects it. Nothing left at all: it's material now.
+    if (stock < p.stock && p.cost_cents !== null) {
+      const before = p.sold + p.stock, after = p.sold + stock;
+      if (after > 0) await tx`update products set cost_cents = ${Math.round(p.cost_cents * before / after)} where id = ${id}`;
+      else await tx`insert into drink_used (product_id, qty, cost_cents) values (${id}, ${p.stock}, ${p.stock * p.cost_cents})`;
+    }
     await tx`update products set stock = ${stock}, updated_at = now() where id = ${id}`;
-  });
-  done("/admin/drinks", "/admin/till", "/admin");
-  redirect("/admin/drinks");
-}
-/** A stock correction made by mistake: put the units back and take their cost off the month. */
-export async function undoDrinkUsed(f: FormData) {
-  await guard();
-  await sql.begin(async tx => {
-    const [u] = await tx<{ product_id: number; qty: number }[]>`delete from drink_used where id = ${n(f, "id")} returning product_id, qty`;
-    if (u) await tx`update products set stock = stock + ${u.qty}, updated_at = now() where id = ${u.product_id}`;
   });
   done("/admin/drinks", "/admin/till", "/admin");
   redirect("/admin/drinks");

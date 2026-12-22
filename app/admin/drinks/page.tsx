@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import { euro } from "@/lib/format";
 import { AdminShell, adminLang } from "@/components/AdminShell";
-import { addDrink, buyDrink, editDrink, deleteDrink, undoDrinkUsed, addBottles, finishBottle, unfinishBottle, removeBottle, setPoured } from "../actions";
+import { addDrink, buyDrink, editDrink, deleteDrink, addBottles, finishBottle, unfinishBottle, removeBottle, setPoured } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,6 @@ type D = { id: number; title: string; price_cents: number; stock: number; cost_c
    bottles: a bottle's whole price counts as material the day someone presses "Bottle finished". */
 type B = { name: string; open: number; cost: number; done_month: number };
 type F = { id: number; name: string; cost_cents: number; at: string };
-type U = { id: number; title: string; qty: number; cost_cents: number; at: string };
 
 const T = {
   sl: {
@@ -21,7 +20,7 @@ const T = {
     name: "Pijača", price: "Prodajna cena", stock: "Na zalogi", cost: "Stane nas", margin: "Zaslužek na enoto", sold: "Prodano",
     buy: "Kupili smo", units: "Enot", paid: "Plačano skupaj (€)", add: "Dodaj", newT: "Nova pijača", newHint: "Npr. Pivo 0,5 l · 3 €. Prvi nakup lahko vpišeš takoj ali pozneje.",
     edit: "Popravi", save: "Shrani", del: "Odstrani", delQ: "Odstranim to pijačo iz seznama?", none: "Še ni nobene pijače. Dodaj prvo spodaj.",
-    err: "Manjka ime, cena ali število enot in znesek.", ok: "Zaloga posodobljena.", unknown: "ni znano", count: "Popravi zalogo (štetje)", countHint: "Če jih je manj (smo jih popili, ena se je razbila), se razlika šteje kot strošek materiala ta mesec.", used: "Brez prodaje ta mesec (popili smo, razbito …)",
+    err: "Manjka ime, cena ali število enot in znesek.", ok: "Zaloga posodobljena.", unknown: "ni znano", count: "Popravi zalogo (štetje)", countHint: "Če jih je manj (smo jih popili, ena se je razbila), se cena paketa razdeli na tiste, ki ostanejo: vsaka stane malo več.",
     poured: "Iz steklenic", pouredHint: "Kozarec ali koktajl: brez zaloge, strošek so steklenice.", pouredBox: "Točimo iz steklenic (kozarec, koktajl)",
     toPoured: "Točimo iz steklenic", toUnits: "Prodajamo po enotah",
     bTitle: "Steklenice", bLead: "Coca-Cola, tonik, alkohol … iz katerih točimo kozarce in koktajle. Ko je steklenica prazna, pritisni »Steklenica je prazna«: takrat se njena cena šteje kot strošek materiala ta mesec. Polne in odprte čakajo na naslednji dogodek.",
@@ -34,7 +33,7 @@ const T = {
     name: "Drink", price: "Sale price", stock: "In stock", cost: "Costs us", margin: "Profit per unit", sold: "Sold",
     buy: "We bought", units: "Units", paid: "Paid in total (€)", add: "Add", newT: "New drink", newHint: "E.g. Beer 0.5 l · €3. Enter the first purchase now or later.",
     edit: "Edit", save: "Save", del: "Remove", delQ: "Remove this drink from the list?", none: "No drinks yet. Add the first one below.",
-    err: "A name, a price, or the units and amount are missing.", ok: "Stock updated.", unknown: "unknown", count: "Correct the stock (count)", countHint: "If there are fewer (we drank them, one broke), the difference counts as material this month.", used: "Without a sale this month (we drank them, broken…)",
+    err: "A name, a price, or the units and amount are missing.", ok: "Stock updated.", unknown: "unknown", count: "Correct the stock (count)", countHint: "If there are fewer (we drank some, one broke), what we paid is spread over the ones left: each costs a bit more.",
     poured: "From the bottles", pouredHint: "A glass or a cocktail: no stock count, the bottles are the cost.", pouredBox: "Poured from bottles (a glass, a cocktail)",
     toPoured: "Poured from bottles", toUnits: "Sold by the unit",
     bTitle: "Bottles", bLead: "Coca-Cola, tonic, alcohol… that we pour glasses and cocktails from. When a bottle is empty, press \"Bottle finished\": then its price counts as material this month. Full and open ones wait for the next event.",
@@ -57,9 +56,6 @@ export default async function Drinks({ searchParams }: { searchParams: Promise<{
     from bottles group by name order by name`;
   const finished = await sql<F[]>`select id, name, cost_cents, to_char(finished_at at time zone 'Europe/Ljubljana', 'DD. MM. HH24:MI') as at from bottles
     where finished_at >= date_trunc('month', now() at time zone 'Europe/Ljubljana') at time zone 'Europe/Ljubljana' order by finished_at desc`;
-  const used = await sql<U[]>`select u.id, p.title, u.qty, u.cost_cents, to_char(u.at at time zone 'Europe/Ljubljana', 'DD. MM. HH24:MI') as at
-    from drink_used u join products p on p.id = u.product_id
-    where u.at >= date_trunc('month', now() at time zone 'Europe/Ljubljana') at time zone 'Europe/Ljubljana' order by u.at desc`;
   const e = (c: number) => euro(c, lang);
   return (
     <AdminShell active="drinks">
@@ -111,19 +107,6 @@ export default async function Drinks({ searchParams }: { searchParams: Promise<{
           </div>
         ))}
       </div>
-
-      {used.length > 0 && (
-        <div className="box" style={{ marginTop: 10 }}>
-          <b className="small">{t.used}</b>
-          {used.map(x => (
-            <form action={undoDrinkUsed} key={x.id} className="li small">
-              <input type="hidden" name="id" value={x.id} />
-              <span className="grow">{x.at} · {x.qty} × {x.title}</span><span>{e(x.cost_cents)}</span>
-              <button className="sbtn">{t.bUndo}</button>
-            </form>
-          ))}
-        </div>
-      )}
 
       <h2 style={{ marginTop: 28 }}>{t.newT}</h2>
       <form action={addDrink} className="box drink-new">
