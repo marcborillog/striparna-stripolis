@@ -220,7 +220,7 @@ export async function addPinceelResult(r: { isbn: string; title: string; author:
 /**
  * A search result into Missing (Marc, 17 Dec 2026): from then on the Restock check, and the weekly email, follow it.
  * We carry that ISBN: it just needs at least 1 on the shelf. New to us: a hidden product with 0 in stock, Pinceel as
- * supplier, price to confirm (Pinceel's price rounded up) and the usual cost estimate (64 % of Pinceel's price).
+ * supplier, price to confirm (Pinceel's price rounded up) and the usual cost estimate (65 % of Pinceel's price: 7 invoices, transport included, Marc 22 Dec 2026).
  */
 export async function addPinceelToMissing(r: { isbn: string; title: string; author: string; price_cents: number; state: string }) {
   await guard();
@@ -237,7 +237,7 @@ export async function addPinceelToMissing(r: { isbn: string; title: string; auth
     const base = slugify(`${author.split(",")[0]} ${title}`) || `knjiga-${r.isbn}`;
     const [{ taken }] = await sql<{ taken: boolean }[]>`select exists(select 1 from products where slug = ${base}) as taken`;
     [{ id }] = await sql<{ id: number }[]>`insert into products (slug, title, author, price_cents, price_tbc, cost_est_cents, isbn, stock, min_stock, online, supplier_id, lang, kind, format, volume)
-      values (${taken ? `${base}-${r.isbn.slice(-4)}` : base}, ${title}, ${author}, ${price}, true, ${r.price_cents > 0 ? Math.round(r.price_cents * 0.64) : null},
+      values (${taken ? `${base}-${r.isbn.slice(-4)}` : base}, ${title}, ${author}, ${price}, true, ${r.price_cents > 0 ? Math.round(r.price_cents * 0.65) : null},
               ${r.isbn}, 0, 1, false, ${pin?.id ?? null}, 'en', 'comic', ${c.format}, ${c.volume}) returning id`;
   }
   // Show Pinceel's answer on the Restock page right away, without a new check.
