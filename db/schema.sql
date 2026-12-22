@@ -272,3 +272,13 @@ create table if not exists bottles (
   bought_at timestamptz not null default now(),
   finished_at timestamptz
 );
+
+-- Drinks that left the stock without a sale (Marc, 22 Dec 2026: "if we drink a beer ourselves"): lowering a drink's stock
+-- by hand records the difference here at its cost per unit; it counts as material that month.
+create table if not exists drink_used (
+  id serial primary key,
+  product_id integer not null references products(id),
+  qty integer not null,
+  cost_cents integer not null default 0,
+  at timestamptz not null default now()
+);
