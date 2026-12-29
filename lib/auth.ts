@@ -7,9 +7,17 @@ export const DAYS = 400;
 
 const enc = new TextEncoder();
 
+/** The key that signs sessions. Never a guessable one in production: a placeholder (Vercel's "[SENSITIVE]" from an
+ *  env pull, Dec 2026 move to Netlify) or a missing value falls back to the database address, which is secret. */
+function sessionSecret() {
+  const own = process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD || "";
+  if (own.length >= 16 && !/SENSITIVE/.test(own)) return own;
+  if (process.env.NODE_ENV === "production" && process.env.DATABASE_URL) return `session:${process.env.DATABASE_URL}`;
+  return "dev-secret";
+}
+
 async function sign(value: string) {
-  const secret = process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD || "dev-secret";
-  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey("raw", enc.encode(sessionSecret()), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(value));
   return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
@@ -42,7 +50,8 @@ export async function verifySession(cookie?: string): Promise<Admin | null> {
 }
 
 export function passwordMatches(user: Admin, given: string) {
-  const want = (user === "Izar" ? process.env.ADMIN_PASSWORD_IZAR : process.env.ADMIN_PASSWORD_MARC || process.env.ADMIN_PASSWORD) || "";
+  const env = (user === "Izar" ? process.env.ADMIN_PASSWORD_IZAR : process.env.ADMIN_PASSWORD_MARC || process.env.ADMIN_PASSWORD) || "";
+  const want = /SENSITIVE/.test(env) ? "" : env; // a placeholder from an env pull is never a password
   if (!want || given.length !== want.length) return false;
   let diff = 0;
   for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ given.charCodeAt(i);

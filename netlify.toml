@@ -1,0 +1,7 @@
+# Netlify (Dec 2026): Vercel's free plan paused the site; Marc chose Netlify's free plan.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[functions]
+  node_bundler = "esbuild"
